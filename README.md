@@ -20,6 +20,7 @@ Open http://localhost:3000.
 |---|---|
 | `NEXT_PUBLIC_API_URL` | Base URL of the FastAPI backend (staging or production) |
 | `NEXT_PUBLIC_USE_MOCK` | `true` = fake data from `lib/api/mock.ts`, `false` = real API |
+| `NEXT_PUBLIC_APK_URL` | Link to the Android APK on the team server (DevOps). Empty = "coming soon" |
 
 `.env` is ignored by git. Only `.env.example` is committed. Never put secrets in either: every
 `NEXT_PUBLIC_` value is visible in the browser.
@@ -32,6 +33,7 @@ Other commands: `npm run lint`, `npm run build`.
 
 | Page | Route | API |
 |---|---|---|
+| Landing page (public, APK download) | `/` | `GET /public/rates`* |
 | Login | `/login` | `POST /auth/login` |
 | Receive package | `/packages/new` | `GET /po-boxes/{number}`*, `POST /packages` |
 | Shipping requests | `/shipments/requests` | `GET /shipments?status=requested`, `PATCH /shipments/{id}/status` |
@@ -51,6 +53,7 @@ Other commands: `npm run lint`, `npm run build`.
 - **Validation** — zod schemas in `lib/validation.ts`, used with react-hook-form. Error messages are translation keys.
 - **Loading** — skeletons (`components/skeleton.tsx`) in the same shape as the content.
 - **Messages** — toasts with sonner: `toast.success(...)` / `toast.error(...)`.
+- **Landing page** — `components/landing/`, animations with Motion (`motion/react`). Respects the "reduce motion" setting.
 - **Languages** — texts in `lib/i18n/ar.ts` and `lib/i18n/en.ts`; use `const { t } = useT()` in components.
   Every key must exist in both files (TypeScript checks this).
 
@@ -84,7 +87,8 @@ components/              shared UI, skeletons, toaster, language switch
 6. **Photo URL** — is `photo_path` a full URL or a path under `NEXT_PUBLIC_API_URL`?
 7. **Rates shape** — we expect `{ cities: [{ id, city, price_per_kg }], delivery_fee }`.
 8. **Currency** — USD or IQD?
-9. **Error messages** — can the API send Arabic messages (e.g. based on `Accept-Language`)?
+9. **Public rates** — the landing page calculator needs rates without login. Add `GET /public/rates` (or make `/shipping/quote` public)?
+10. **Error messages** — can the API send Arabic messages (e.g. based on `Accept-Language`)?
 
 ## Team rules
 

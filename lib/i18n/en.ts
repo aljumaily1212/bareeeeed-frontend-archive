@@ -128,6 +128,66 @@ export const en = {
   "v.cityDuplicate": "This city is listed twice.",
   "v.citiesMin": "Add at least one city.",
   "v.chooseDriver": "Choose a driver first.",
+
+  // ---------- Landing page ----------
+  "landing.nav.how": "How it works",
+  "landing.nav.calculator": "Price calculator",
+  "landing.nav.app": "The app",
+  "landing.nav.staff": "Staff login",
+
+  "landing.hero.badge": "US stores → your door in Iraq",
+  "landing.hero.title1": "Shop from America.",
+  "landing.hero.title2": "We deliver it home.",
+  "landing.hero.subtitle":
+    "Get your own US address in seconds. Buy from stores that don't ship to Iraq, and we bring every package to your door.",
+  "landing.hero.ctaApp": "Download the app",
+  "landing.hero.ctaPrice": "Check the price",
+  "landing.hero.addressLabel": "Your US address",
+  "landing.hero.poBox": "PO Box",
+  "landing.hero.copy": "Copy",
+  "landing.hero.copied": "Copied!",
+  "landing.hero.arrived": "Package arrived · 2.4 kg",
+  "landing.hero.onTheWay": "On the way to Baghdad",
+
+  "landing.how.title": "Three simple steps",
+  "landing.how.subtitle": "From the US store to your home, without the headache.",
+  "landing.how.s1.title": "Sign up, get your box",
+  "landing.how.s1.text": "Create a free account and get a personal US address with your own PO box number.",
+  "landing.how.s2.title": "Shop and ship to it",
+  "landing.how.s2.text": "Buy from any US store and use your Bareeeeed address at checkout. We photo and weigh every package.",
+  "landing.how.s3.title": "Receive it in Iraq",
+  "landing.how.s3.text": "Request shipping from the app, follow every step, and a driver brings it to your door.",
+
+  "landing.journey.title": "Follow every step",
+  "landing.journey.subtitle": "Your shipment only moves forward — and you see each move in the app.",
+
+  "landing.calc.title": "How much will it cost?",
+  "landing.calc.subtitle": "Clear prices: weight × your city's rate + home delivery. No surprises.",
+  "landing.calc.city": "Your city",
+  "landing.calc.weight": "Weight (kg)",
+  "landing.calc.total": "Estimated total",
+  "landing.calc.shipping": "Shipping",
+  "landing.calc.delivery": "Home delivery",
+  "landing.calc.note": "Estimate only. The final price uses the weight measured at our warehouse.",
+  "landing.calc.loadError": "Could not load prices right now.",
+
+  "landing.features.title": "Why Bareeeeed?",
+  "landing.features.photo.title": "A photo of every package",
+  "landing.features.photo.text": "See exactly what arrived, with its weight, before you ship.",
+  "landing.features.price.title": "Clear prices",
+  "landing.features.price.text": "Know the full price before you request shipping.",
+  "landing.features.home.title": "Home delivery",
+  "landing.features.home.text": "Our drivers deliver to your door in your city.",
+  "landing.features.track.title": "Live tracking",
+  "landing.features.track.text": "From our US warehouse to your home, step by step.",
+
+  "landing.app.title": "Your US address, in your pocket",
+  "landing.app.text": "See your packages, check prices, request shipping and track it — all from the Bareeeeed app.",
+  "landing.app.download": "Download for Android",
+  "landing.app.soon": "Coming soon",
+  "landing.app.apk": "APK file · Android",
+
+  "landing.footer.team": "Team 8 · Techies Lab Projects Month · Zain × Computiq",
 } as const;
 
 export type MessageKey = keyof typeof en;

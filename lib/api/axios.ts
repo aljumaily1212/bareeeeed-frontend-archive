@@ -5,7 +5,7 @@ import { ApiError, NETWORK_ERROR } from "./errors";
 import type { ApiEnvelope } from "./types";
 
 /** Endpoints that do NOT need a token. Every other request gets "Authorization: Bearer <token>". */
-const PUBLIC_PATHS = ["/auth/login", "/auth/register"];
+const PUBLIC_PATHS = ["/auth/login", "/auth/register", "/public/"];
 
 export const http = axios.create({
   baseURL: API_URL,

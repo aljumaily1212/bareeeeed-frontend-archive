@@ -44,6 +44,9 @@ export const httpApi = {
 
   getRates: () => http.get<Rates>("/rates").then((r) => r.data),
 
+  /** Public (no login) rates for the landing page calculator. TODO(backend): not in the draft contract yet. */
+  getPublicRates: () => http.get<Rates>("/public/rates").then((r) => r.data),
+
   updateRates: (body: Rates) => http.put<Rates>("/rates", body).then((r) => r.data),
 
   /** Turns a photo_path from the API into a URL the browser can show. */
