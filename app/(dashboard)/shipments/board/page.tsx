@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { api, type Shipment, type ShipmentStatus } from "@/lib/api";
+import { errorText, useT } from "@/lib/i18n";
+import { nextStatus } from "@/lib/status";
+import { useLoad } from "@/lib/useLoad";
+import { BoardSkeleton } from "@/components/skeleton";
+import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/ui";
+
+// "requested" lives on the Shipping requests page, so the board starts at "packing".
+const COLUMNS: ShipmentStatus[] = ["packing", "shipped", "arrived_in_iraq", "out_for_delivery", "delivered"];
+
+export default function ShipmentBoardPage() {
+  const { t } = useT();
+  const { state, reload, setData } = useLoad(() => api.listShipments());
+  const [search, setSearch] = useState("");
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  async function moveForward(s: Shipment) {
+    const to = nextStatus(s.status);
+    if (!to) return;
+    setBusyId(s.id);
+    try {
+      const updated = await api.updateShipmentStatus(s.id, to);
+      setData((d) => ({ ...d, items: d.items.map((x) => (x.id === s.id ? updated : x)) }));
+      toast.success(t("toast.statusMoved", { id: s.id, status: t(`status.${to}`) }));
+    } catch (err) {
+      toast.error(errorText(err, t));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const header = (
+    <PageHeader
+      title={t("board.title")}
+      description={t("board.description")}
+      action={
+        <Button variant="secondary" onClick={reload}>
+          {t("common.refresh")}
+        </Button>
+      }
+    />
+  );
+
+  if (state.status === "loading") return <>{header}<BoardSkeleton /></>;
+  if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
+
+  const q = search.trim().toLowerCase();
+  const items = state.data.items.filter(
+    (s) => !q || [String(s.id), s.customer_name, s.city].some((v) => v.toLowerCase().includes(q)),
+  );
+
+  return (
+    <>
+      {header}
+      <div className="mb-4 max-w-sm">
+        <Input placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
+
+      <div className="-mx-4 overflow-x-auto px-4 pb-2">
+        <div className="grid min-w-[1000px] grid-cols-5 gap-3">
+          {COLUMNS.map((col) => {
+            const cards = items.filter((s) => s.status === col);
+            return (
+              <section key={col} className="rounded-xl bg-slate-100 p-3">
+                <h2 className="mb-3 flex items-center justify-between text-sm font-semibold text-slate-700">
+                  {t(`status.${col}`)}
+                  <span className="rounded-full bg-white px-2 text-xs text-slate-500">{cards.length}</span>
+                </h2>
+                <div className="space-y-2">
+                  {cards.length === 0 && <p className="py-6 text-center text-xs text-slate-400">{t("common.empty")}</p>}
+                  {cards.map((s) => (
+                    <BoardCard key={s.id} shipment={s} busy={busyId === s.id} onMove={() => moveForward(s)} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function BoardCard({ shipment: s, busy, onMove }: { shipment: Shipment; busy: boolean; onMove: () => void }) {
+  const { t, locale } = useT();
+  const to = nextStatus(s.status);
+  return (
+    <article className="rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm">
+      <div className="flex items-center justify-between">
+        <span className="font-semibold">#{s.id}</span>
+        <StatusBadge status={s.status} />
+      </div>
+      <p className="mt-2 text-slate-700">{s.customer_name}</p>
+      <p className="text-xs text-slate-500">
+        {s.city} · {t("common.kg", { n: s.total_weight_kg })} · {money(s.price, locale)}
+      </p>
+
+      {s.status === "out_for_delivery" ? (
+        <div className="mt-3 text-xs">
+          {s.driver_name ? (
+            <p className="text-slate-600">
+              {t("board.driver")} <strong>{s.driver_name}</strong>
+              <br />
+              <span className="text-slate-400">{t("board.driverMarks")}</span>
+            </p>
+          ) : (
+            <Link href="/shipments/assign" className="font-medium text-brand-600 hover:underline">
+              {t("board.assignDriver")} <Arrow />
+            </Link>
+          )}
+        </div>
+      ) : (
+        to && (
+          <Button variant="secondary" className="mt-3 w-full !px-2 !py-1.5 text-xs" loading={busy} onClick={onMove}>
+            {t("board.moveTo", { status: t(`status.${to}`) })} <Arrow />
+          </Button>
+        )
+      )}
+    </article>
+  );
+}

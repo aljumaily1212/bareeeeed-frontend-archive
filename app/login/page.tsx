@@ -1,0 +1,109 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { api } from "@/lib/api";
+import { MOCK_LOGIN } from "@/lib/api/mock";
+import { canUseDashboard, saveSession, useSession } from "@/lib/auth";
+import { USE_MOCK } from "@/lib/config";
+import { errorText, useT } from "@/lib/i18n";
+import { loginSchema, type LoginForm } from "@/lib/validation";
+import { LanguageSwitch } from "@/components/language-switch";
+import { Button, Field, Input } from "@/components/ui";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const { t } = useT();
+  const { session } = useSession();
+  const [error, setError] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
+
+  // Already logged in → go to the dashboard.
+  useEffect(() => {
+    if (session) router.replace("/shipments/requests");
+  }, [session, router]);
+
+  async function onSubmit(values: LoginForm) {
+    setError("");
+    try {
+      const res = await api.login(values);
+      if (!canUseDashboard(res.role)) {
+        setError(t("login.staffOnly"));
+        return;
+      }
+      saveSession({ token: res.access_token, user: res.user });
+      router.replace("/shipments/requests");
+    } catch (err) {
+      setError(errorText(err, t));
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4">
+      <LanguageSwitch className="absolute top-4 end-4" />
+
+      <div className="w-full max-w-sm">
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600 text-xl font-bold text-white">
+            B
+          </div>
+          <h1 className="text-2xl font-semibold">{t("app.name")}</h1>
+          <p className="text-sm text-slate-500">{t("app.subtitle")}</p>
+        </div>
+
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        >
+          <Field label={t("login.phone")} error={errors.phone?.message}>
+            <Input
+              type="tel"
+              inputMode="numeric"
+              dir="ltr"
+              autoComplete="username"
+              placeholder="07XXXXXXXXX"
+              invalid={!!errors.phone}
+              {...register("phone")}
+            />
+          </Field>
+          <Field label={t("login.password")} error={errors.password?.message}>
+            <Input
+              type="password"
+              dir="ltr"
+              autoComplete="current-password"
+              invalid={!!errors.password}
+              {...register("password")}
+            />
+          </Field>
+
+          {error && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+              {error}
+            </p>
+          )}
+
+          <Button type="submit" loading={isSubmitting} className="w-full">
+            {t("login.submit")}
+          </Button>
+        </form>
+
+        {USE_MOCK && (
+          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
+            {t("login.mockHint")}{" "}
+            <span dir="ltr">
+              {MOCK_LOGIN.phone} / {MOCK_LOGIN.password}
+            </span>
+          </p>
+        )}
+      </div>
+    </main>
+  );
+}

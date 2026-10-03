@@ -22,7 +22,7 @@ export const ar: Record<MessageKey, string> = {
   "login.password": "كلمة السر",
   "login.submit": "دخول",
   "login.staffOnly": "هذه اللوحة لموظفي المخزن فقط. الزبائن والسائقون يستخدمون تطبيق الموبايل.",
-  "login.mockHint": "وضع تجريبي — دخول الموظف: {phone} / {password}",
+  "login.mockHint": "وضع تجريبي — دخول الموظف:",
 
   "common.refresh": "تحديث",
   "common.search": "ابحث بالرقم أو اسم الزبون أو المدينة",

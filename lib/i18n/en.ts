@@ -21,7 +21,7 @@ export const en = {
   "login.password": "Password",
   "login.submit": "Log in",
   "login.staffOnly": "Only warehouse staff can use this dashboard. Customers and drivers use the mobile app.",
-  "login.mockHint": "Mock mode — staff login: {phone} / {password}",
+  "login.mockHint": "Mock mode — staff login:",
 
   "common.refresh": "Refresh",
   "common.search": "Search by #, customer or city",
