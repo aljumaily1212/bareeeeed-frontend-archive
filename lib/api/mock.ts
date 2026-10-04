@@ -164,6 +164,8 @@ export const mockApi: Api = {
 
   getRates: () => wait(rates),
 
+  getPublicRates: () => wait(rates),
+
   updateRates: (body: Rates) => {
     rates = { ...body, cities: body.cities.map((c, i) => ({ ...c, id: c.id ?? 1000 + i })) };
     return wait(rates);
