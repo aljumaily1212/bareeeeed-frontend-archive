@@ -37,6 +37,9 @@ export function setLocale(locale: Locale) {
   } catch {
     // ignore
   }
+  // Apply right away (not only in LocaleSync's effect), so the switch animation captures the new direction.
+  document.documentElement.lang = locale;
+  document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
   listeners.forEach((l) => l());
 }
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Toaster } from "@/components/toaster";
 import { DEFAULT_LOCALE, LocaleSync, localeBootScript } from "@/lib/i18n";
+import { ThemeSync, themeBootScript } from "@/lib/theme";
 import "./globals.css";
 
 // One font for both Arabic and English.
@@ -18,13 +19,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // lang/dir are set from the saved language before paint (script) and kept in sync (LocaleSync).
+    // lang/dir and the dark class are set before paint (script) and kept in sync (LocaleSync, ThemeSync).
     <html lang={DEFAULT_LOCALE} dir="rtl" className={`${plexArabic.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: localeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: localeBootScript + themeBootScript }} />
       </head>
       <body className="min-h-full font-sans">
         <LocaleSync />
+        <ThemeSync />
         {children}
         <Toaster />
       </body>

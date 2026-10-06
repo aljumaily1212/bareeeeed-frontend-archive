@@ -12,6 +12,7 @@ import { errorText, useT } from "@/lib/i18n";
 import { loginSchema, type LoginForm } from "@/lib/validation";
 import { LanguageSwitch } from "@/components/language-switch";
 import { LogoMark, Wordmark } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, Field, Input } from "@/components/ui";
 
 export default function LoginPage() {
@@ -48,7 +49,10 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
-      <LanguageSwitch className="absolute top-4 end-4" />
+      <div className="absolute top-4 end-4 flex gap-2">
+        <ThemeToggle />
+        <LanguageSwitch />
+      </div>
 
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">

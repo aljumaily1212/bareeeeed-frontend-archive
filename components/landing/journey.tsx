@@ -20,15 +20,11 @@ const STEP_DELAY = 0.35;
 export function Journey() {
   const { t } = useT();
   return (
-    <section className="relative overflow-hidden bg-slate-900 py-20 text-white md:py-28">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(99,102,241,0.35),transparent_45%),radial-gradient(circle_at_80%_80%,rgba(217,70,239,0.2),transparent_40%)]"
-        aria-hidden
-      />
+    <section className="relative overflow-hidden bg-[#0f172a] py-20 text-white md:py-28">
       <div className="relative mx-auto max-w-6xl px-4 md:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{t("landing.journey.title")}</h2>
-          <p className="mt-3 text-lg text-slate-300">{t("landing.journey.subtitle")}</p>
+          <p className="mt-3 text-lg text-white/70">{t("landing.journey.subtitle")}</p>
         </Reveal>
 
         <div className="relative mt-16">
@@ -36,7 +32,7 @@ export function Journey() {
           <div className="absolute top-7 right-[10%] left-[10%] h-1 rounded-full bg-white/10" aria-hidden />
           <motion.div
             aria-hidden
-            className="absolute top-7 right-[10%] left-[10%] h-1 origin-left rounded-full bg-gradient-to-r from-brand-500 to-fuchsia-500 rtl:origin-right rtl:bg-gradient-to-l"
+            className="absolute top-7 right-[10%] left-[10%] h-1 origin-left rounded-full bg-brand-500 rtl:origin-right"
             initial={{ scaleX: 0 }}
             whileInView={{ scaleX: 1 }}
             viewport={{ once: true, amount: 0.6 }}
@@ -54,7 +50,7 @@ export function Journey() {
                 transition={{ delay: 0.2 + i * STEP_DELAY, duration: 0.3 }}
               >
                 <motion.span
-                  className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-slate-800"
+                  className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-[#1e293b]"
                   initial={{ scale: 0.8, backgroundColor: "#1e293b" }}
                   whileInView={{ scale: [0.8, 1.15, 1], backgroundColor: "#4f46e5" }}
                   viewport={{ once: true, amount: 0.6 }}
@@ -62,7 +58,7 @@ export function Journey() {
                 >
                   <s.icon className="h-6 w-6" aria-hidden />
                 </motion.span>
-                <span className="mt-3 text-xs font-medium text-slate-200 sm:text-sm">{t(`status.${s.status}`)}</span>
+                <span className="mt-3 text-xs font-medium text-white/85 sm:text-sm">{t(`status.${s.status}`)}</span>
               </motion.li>
             ))}
           </ol>

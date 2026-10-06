@@ -7,6 +7,7 @@ import { LogIn } from "lucide-react";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { EASE } from "./motion-helpers";
 
 const LINKS: { href: string; label: MessageKey }[] = [
@@ -49,10 +50,11 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <LanguageSwitch />
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-50 transition-colors hover:bg-slate-700"
           >
             <LogIn className="h-4 w-4 rtl:rotate-180" aria-hidden />
             <span className="hidden sm:inline">{t("landing.nav.staff")}</span>

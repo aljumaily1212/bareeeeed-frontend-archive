@@ -111,8 +111,8 @@ function CalculatorForm({ rates }: { rates: Rates }) {
       </div>
 
       {/* Result */}
-      <div className="mt-7 rounded-2xl bg-gradient-to-br from-brand-600 to-violet-600 p-5 text-white">
-        <div className="space-y-1.5 text-sm text-brand-100">
+      <div className="mt-7 rounded-2xl bg-brand-600 p-5 text-white">
+        <div className="space-y-1.5 text-sm text-white/80">
           <div className="flex justify-between gap-3">
             <span>
               {t("landing.calc.shipping")}{" "}

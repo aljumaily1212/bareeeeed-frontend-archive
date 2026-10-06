@@ -8,6 +8,7 @@ import { USE_MOCK } from "@/lib/config";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/skeleton";
 
 const NAV: { href: string; label: MessageKey }[] = [
@@ -86,7 +87,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <button onClick={logout} className="text-sm text-red-600 hover:underline">
               {t("nav.logout")}
             </button>
-            <LanguageSwitch />
+            <div className="flex gap-2">
+              <ThemeToggle />
+              <LanguageSwitch />
+            </div>
           </div>
         </div>
       </aside>
@@ -95,6 +99,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Small screens: user, language and logout in a top bar */}
         <div className="flex items-center justify-end gap-3 border-b border-slate-200 bg-white px-4 py-2 text-sm md:hidden">
           <span className="text-slate-600">{session.user.name}</span>
+          <ThemeToggle />
           <LanguageSwitch />
           <button onClick={logout} className="text-red-600">
             {t("nav.logout")}

@@ -22,15 +22,14 @@ export function Hero() {
   const { t } = useT();
 
   return (
-    <section className="relative overflow-hidden pt-28 pb-20 md:pt-36 md:pb-28">
-      <Backdrop />
+    <section className="relative overflow-hidden border-b border-slate-200 pt-28 pb-20 md:pt-36 md:pb-28">
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 md:px-8 lg:grid-cols-[1.1fr_1fr]">
         {/* Text */}
         <motion.div variants={container} initial="hidden" animate="show">
           <motion.span
             variants={item}
-            className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/70 px-3 py-1 text-xs font-semibold text-brand-700 backdrop-blur"
+            className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-3 py-1 text-xs font-semibold text-brand-700"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-60" />
@@ -42,7 +41,7 @@ export function Hero() {
           <motion.h1 variants={item} className="mt-6 text-4xl leading-tight font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
             {t("landing.hero.title1")}
             <br />
-            <span className="bg-gradient-to-r from-brand-600 via-violet-500 to-fuchsia-500 bg-clip-text text-transparent rtl:bg-gradient-to-l">
+            <span className="text-brand-600">
               {t("landing.hero.title2")}
             </span>
           </motion.h1>
@@ -80,25 +79,6 @@ export function Hero() {
   );
 }
 
-/** Soft moving color blobs + a faint grid behind the hero. */
-function Backdrop() {
-  return (
-    <div className="pointer-events-none absolute inset-0 -z-0" aria-hidden>
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] opacity-60" />
-      <motion.div
-        className="absolute -top-24 start-[10%] h-80 w-80 rounded-full bg-brand-300/40 blur-3xl"
-        animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
-        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute top-40 end-[5%] h-96 w-96 rounded-full bg-fuchsia-300/30 blur-3xl"
-        animate={{ x: [0, -50, 0], y: [0, -20, 0] }}
-        transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-      />
-    </div>
-  );
-}
-
 function HeroVisual() {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
@@ -118,10 +98,10 @@ function HeroVisual() {
       initial={{ opacity: 0, scale: 0.92, rotate: -2 }}
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ duration: 0.9, delay: 0.3, ease: EASE }}
-      className="relative mx-auto w-full max-w-md"
+      className="tape-stripes relative mx-auto w-full max-w-lg rounded-[2rem] bg-brand-600 p-6 sm:p-10"
     >
       {/* Address card */}
-      <div className="relative rounded-3xl border border-white/60 bg-white/80 p-6 shadow-2xl shadow-brand-900/10 backdrop-blur-xl">
+      <div className="relative rounded-3xl bg-white p-6 shadow-xl shadow-brand-900/20">
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-slate-500">{t("landing.hero.addressLabel")}</p>
           <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
@@ -137,7 +117,7 @@ function HeroVisual() {
           type="button"
           onClick={copy}
           whileTap={{ scale: 0.95 }}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-slate-50 hover:bg-slate-700"
         >
           {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
           {copied ? t("landing.hero.copied") : t("landing.hero.copy")}
@@ -180,7 +160,7 @@ const FLIGHT_PATH = "M 20 58 Q 140 -6 260 58";
 /** Dashed flight path from the US to Iraq with a plane flying along it. Always drawn left → right like a map. */
 function Route() {
   return (
-    <div dir="ltr" className="mt-6 flex justify-center rounded-2xl bg-gradient-to-r from-brand-50 to-fuchsia-50 py-2">
+    <div dir="ltr" className="mt-6 flex justify-center rounded-2xl bg-slate-100 py-2">
       <div className="relative h-20 w-[280px]">
       <svg viewBox="0 0 280 80" width="280" height="80" className="absolute inset-0" aria-hidden>
         <motion.path
