@@ -7,6 +7,7 @@ import { canUseDashboard, clearSession, useSession } from "@/lib/auth";
 import { USE_MOCK } from "@/lib/config";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/language-switch";
+import { Logo } from "@/components/logo";
 import { Skeleton } from "@/components/skeleton";
 
 const NAV: { href: string; label: MessageKey }[] = [
@@ -51,9 +52,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="border-b border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-e">
         <div className="flex items-center justify-between gap-2 px-4 py-4 md:px-5">
-          <Link href="/shipments/requests" className="flex items-center gap-2 font-semibold">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">B</span>
-            {t("app.name")}
+          <Link href="/shipments/requests" className="text-lg">
+            <Logo size={32} />
           </Link>
           {USE_MOCK && (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">

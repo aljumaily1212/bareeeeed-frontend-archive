@@ -11,6 +11,7 @@ import { USE_MOCK } from "@/lib/config";
 import { errorText, useT } from "@/lib/i18n";
 import { loginSchema, type LoginForm } from "@/lib/validation";
 import { LanguageSwitch } from "@/components/language-switch";
+import { LogoMark, Wordmark } from "@/components/logo";
 import { Button, Field, Input } from "@/components/ui";
 
 export default function LoginPage() {
@@ -51,10 +52,10 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600 text-xl font-bold text-white">
-            B
-          </div>
-          <h1 className="text-2xl font-semibold">{t("app.name")}</h1>
+          <LogoMark size={56} className="mx-auto mb-3 shadow-lg shadow-brand-600/30 rounded-2xl" />
+          <h1 className="text-2xl">
+            <Wordmark />
+          </h1>
           <p className="text-sm text-slate-500">{t("app.subtitle")}</p>
         </div>
 

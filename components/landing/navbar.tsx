@@ -6,6 +6,7 @@ import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { LogIn } from "lucide-react";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/language-switch";
+import { Logo } from "@/components/logo";
 import { EASE } from "./motion-helpers";
 
 const LINKS: { href: string; label: MessageKey }[] = [
@@ -31,11 +32,8 @@ export function Navbar() {
       }`}
     >
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-8">
-        <Link href="/" className="flex items-center gap-2 text-lg font-bold">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-md shadow-brand-600/30">
-            B
-          </span>
-          {t("app.name")}
+        <Link href="/" className="text-xl">
+          <Logo size={36} />
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">
