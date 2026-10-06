@@ -4,7 +4,7 @@ import { useId } from "react";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
-// Bareeeeed logo: parcel icon + name where the repeated letters fade like speed lines.
+// Bareeeeed logo: parcel icon + the name in one solid color.
 // The same icon file is in public/brand/icon.svg (and app/icon.svg for the browser tab).
 
 /** The parcel icon. */
@@ -27,42 +27,13 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
   );
 }
 
-// Colors of the fading letters: strong → light (on a light background).
-const FADE_ON_LIGHT = ["#4f46e5", "#6366f1", "#818cf8", "#a5b4fc", "#c7d2fe"];
-const FADE_ON_DARK = ["#e0e7ff", "#c7d2fe", "#a5b4fc", "#818cf8", "#6366f1"];
-
-/** The name: "Bareeeeed" / "بريييد" with fading repeated letters. */
+/** The name: "Bareeeeed" / "بريييد" in one solid color. */
 export function Wordmark({ onDark, className = "" }: { onDark?: boolean; className?: string }) {
-  const { locale } = useT();
+  const { t } = useT();
   const theme = useTheme();
   onDark ??= theme === "dark";
-  const fade = onDark ? FADE_ON_DARK : FADE_ON_LIGHT;
-  const base = onDark ? "text-[#f8fafc]" : "text-[#0f172a]";
-
-  if (locale === "ar") {
-    return (
-      <span className={`font-extrabold ${base} ${className}`}>
-        بر
-        {[1, 2, 3].map((i) => (
-          <span key={i} style={{ color: fade[i] }}>
-            ي
-          </span>
-        ))}
-        د
-      </span>
-    );
-  }
-  return (
-    <span className={`font-extrabold tracking-tight ${base} ${className}`}>
-      Bar
-      {fade.map((color, i) => (
-        <span key={i} style={{ color }}>
-          e
-        </span>
-      ))}
-      d
-    </span>
-  );
+  const color = onDark ? "text-[#f8fafc]" : "text-[#0f172a]";
+  return <span className={`font-extrabold tracking-tight ${color} ${className}`}>{t("app.name")}</span>;
 }
 
 /** Icon + name, side by side. */
