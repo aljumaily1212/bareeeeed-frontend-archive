@@ -84,7 +84,7 @@ export function Hero() {
 function Backdrop() {
   return (
     <div className="pointer-events-none absolute inset-0 -z-0" aria-hidden>
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] opacity-60" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-slate-200)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-slate-200)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] opacity-60" />
       <motion.div
         className="absolute -top-24 start-[10%] h-80 w-80 rounded-full bg-brand-300/40 blur-3xl"
         animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
@@ -137,7 +137,7 @@ function HeroVisual() {
           type="button"
           onClick={copy}
           whileTap={{ scale: 0.95 }}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-slate-50 hover:bg-slate-700"
         >
           {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
           {copied ? t("landing.hero.copied") : t("landing.hero.copy")}

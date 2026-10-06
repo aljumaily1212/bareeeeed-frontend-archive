@@ -97,7 +97,7 @@ function BoardCard({ shipment: s, busy, onMove }: { shipment: Shipment; busy: bo
       </div>
       <p className="mt-2 text-slate-700">{s.customer_name}</p>
       <p className="text-xs text-slate-500">
-        {s.city} · {t("common.kg", { n: s.total_weight_kg })} · {money(s.price, locale)}
+        {s.city} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
       </p>
 
       {s.status === "out_for_delivery" ? (

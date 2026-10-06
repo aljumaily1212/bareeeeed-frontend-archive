@@ -10,13 +10,13 @@ export function DownloadApp() {
   const { t } = useT();
   return (
     <section id="app" className="scroll-mt-20 px-4 py-20 md:px-8 md:py-28">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-700 via-brand-600 to-violet-600 px-6 py-14 text-white md:px-14 md:py-16">
+      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#4338ca] via-[#4f46e5] to-violet-600 px-6 py-14 text-white md:px-14 md:py-16">
         <div className="pointer-events-none absolute -top-20 -end-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" aria-hidden />
 
         <div className="relative grid items-center gap-12 lg:grid-cols-[1.2fr_1fr]">
           <Reveal>
             <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{t("landing.app.title")}</h2>
-            <p className="mt-4 max-w-lg text-lg text-brand-100">{t("landing.app.text")}</p>
+            <p className="mt-4 max-w-lg text-lg text-white/80">{t("landing.app.text")}</p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               {APK_URL ? (
@@ -36,7 +36,7 @@ export function DownloadApp() {
                   {t("landing.app.download")} · {t("landing.app.soon")}
                 </span>
               )}
-              <span className="flex items-center gap-2 text-sm text-brand-100">
+              <span className="flex items-center gap-2 text-sm text-white/80">
                 <Smartphone className="h-4 w-4" aria-hidden />
                 {t("landing.app.apk")}
               </span>
@@ -94,7 +94,7 @@ function PhoneMockup() {
             </motion.div>
           ))}
         </div>
-        <div className="mt-3 rounded-xl bg-slate-900 py-2 text-center text-[11px] font-semibold text-white">
+        <div className="mt-3 rounded-xl bg-slate-900 py-2 text-center text-[11px] font-semibold text-slate-50">
           {t("landing.hero.ctaPrice")}
         </div>
       </motion.div>

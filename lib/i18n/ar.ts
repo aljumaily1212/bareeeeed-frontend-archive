@@ -8,6 +8,8 @@ export const ar: Record<MessageKey, string> = {
   "app.mockBadge": "تجريبي",
 
   "lang.switch": "English",
+  "theme.toDark": "الوضع الغامق",
+  "theme.toLight": "الوضع الفاتح",
 
   "nav.receive": "استلام طرد",
   "nav.requests": "طلبات الشحن",

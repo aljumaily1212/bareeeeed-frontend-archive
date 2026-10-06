@@ -7,6 +7,8 @@ export const en = {
   "app.mockBadge": "MOCK",
 
   "lang.switch": "العربية",
+  "theme.toDark": "Dark mode",
+  "theme.toLight": "Light mode",
 
   "nav.receive": "Receive package",
   "nav.requests": "Shipping requests",

@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { useT } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 
 // Bareeeeed logo: parcel icon + name where the repeated letters fade like speed lines.
 // The same icon file is in public/brand/icon.svg (and app/icon.svg for the browser tab).
@@ -31,10 +32,12 @@ const FADE_ON_LIGHT = ["#4f46e5", "#6366f1", "#818cf8", "#a5b4fc", "#c7d2fe"];
 const FADE_ON_DARK = ["#e0e7ff", "#c7d2fe", "#a5b4fc", "#818cf8", "#6366f1"];
 
 /** The name: "Bareeeeed" / "بريييد" with fading repeated letters. */
-export function Wordmark({ onDark = false, className = "" }: { onDark?: boolean; className?: string }) {
+export function Wordmark({ onDark, className = "" }: { onDark?: boolean; className?: string }) {
   const { locale } = useT();
+  const theme = useTheme();
+  onDark ??= theme === "dark";
   const fade = onDark ? FADE_ON_DARK : FADE_ON_LIGHT;
-  const base = onDark ? "text-white" : "text-slate-900";
+  const base = onDark ? "text-[#f8fafc]" : "text-[#0f172a]";
 
   if (locale === "ar") {
     return (
@@ -63,7 +66,7 @@ export function Wordmark({ onDark = false, className = "" }: { onDark?: boolean;
 }
 
 /** Icon + name, side by side. */
-export function Logo({ size = 32, onDark = false, className = "" }: { size?: number; onDark?: boolean; className?: string }) {
+export function Logo({ size = 32, onDark, className = "" }: { size?: number; onDark?: boolean; className?: string }) {
   const { t } = useT();
   return (
     <span className={`inline-flex items-center gap-2 ${className}`} aria-label={t("app.name")}>
