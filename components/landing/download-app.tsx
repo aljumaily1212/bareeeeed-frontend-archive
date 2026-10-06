@@ -10,8 +10,7 @@ export function DownloadApp() {
   const { t } = useT();
   return (
     <section id="app" className="scroll-mt-20 px-4 py-20 md:px-8 md:py-28">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#4338ca] via-[#4f46e5] to-violet-600 px-6 py-14 text-white md:px-14 md:py-16">
-        <div className="pointer-events-none absolute -top-20 -end-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" aria-hidden />
+      <div className="relative mx-auto max-w-6xl overflow-hidden tape-stripes rounded-[2rem] bg-[#4f46e5] px-6 py-14 text-white md:px-14 md:py-16">
 
         <div className="relative grid items-center gap-12 lg:grid-cols-[1.2fr_1fr]">
           <Reveal>

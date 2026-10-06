@@ -33,6 +33,8 @@ export function setTheme(theme: Theme) {
   } catch {
     // ignore
   }
+  // Apply right away (not only in ThemeSync's effect), so the switch animation captures the new colors.
+  document.documentElement.classList.toggle("dark", theme === "dark");
   listeners.forEach((l) => l());
 }
 

@@ -21,10 +21,6 @@ export function Journey() {
   const { t } = useT();
   return (
     <section className="relative overflow-hidden bg-[#0f172a] py-20 text-white md:py-28">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(99,102,241,0.35),transparent_45%),radial-gradient(circle_at_80%_80%,rgba(217,70,239,0.2),transparent_40%)]"
-        aria-hidden
-      />
       <div className="relative mx-auto max-w-6xl px-4 md:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{t("landing.journey.title")}</h2>
@@ -36,7 +32,7 @@ export function Journey() {
           <div className="absolute top-7 right-[10%] left-[10%] h-1 rounded-full bg-white/10" aria-hidden />
           <motion.div
             aria-hidden
-            className="absolute top-7 right-[10%] left-[10%] h-1 origin-left rounded-full bg-gradient-to-r from-brand-500 to-fuchsia-500 rtl:origin-right rtl:bg-gradient-to-l"
+            className="absolute top-7 right-[10%] left-[10%] h-1 origin-left rounded-full bg-brand-500 rtl:origin-right"
             initial={{ scaleX: 0 }}
             whileInView={{ scaleX: 1 }}
             viewport={{ once: true, amount: 0.6 }}

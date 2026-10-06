@@ -104,3 +104,21 @@ html {
 .dark .border-white\/60 {
   border-color: rgb(255 255 255 / 0.08);
 }
+
+/* Diagonal stripes like packing tape, used on brand panels. */
+.tape-stripes {
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.07) 0 18px, transparent 18px 36px);
+}
+
+/* ---------- Switch animations (see lib/view-transition.ts) ---------- */
+/* Light/dark: the new page is revealed by a growing circle, so turn off the default fade. */
+html[data-vt="circle"]::view-transition-old(root),
+html[data-vt="circle"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* Language: a short cross-fade. */
+html[data-vt="fade"]::view-transition-old(root),
+html[data-vt="fade"]::view-transition-new(root) {
+  animation-duration: 0.35s;
+}
