@@ -19,13 +19,17 @@ Open http://localhost:3000.
 | Variable | Meaning |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | Base URL of the FastAPI backend (staging or production) |
-| `NEXT_PUBLIC_USE_MOCK` | `true` = fake data from `lib/api/mock.ts`, `false` = real API |
+| `NEXT_PUBLIC_USE_MOCK` | `false` = real API (**default**), `true` = fake data from `lib/api/mock.ts` |
 | `NEXT_PUBLIC_APK_URL` | Link to the Android APK on the team server (DevOps). Empty = "coming soon" |
 
 `.env` is ignored by git. Only `.env.example` is committed. Never put secrets in either: every
 `NEXT_PUBLIC_` value is visible in the browser.
 
-**Mock mode login:** phone `07700000000`, password `staff123`. Mock data resets when you reload the page.
+**Real API (default):** log in with a staff account from the backend team.
+
+**Mock mode** (when the API is down or a feature isn't ready yet): set `NEXT_PUBLIC_USE_MOCK=true`,
+restart `npm run dev`, and log in with phone `07700000000`, password `staff123`.
+Mock data resets when you reload the page.
 
 Other commands: `npm run lint`, `npm run build`.
 
