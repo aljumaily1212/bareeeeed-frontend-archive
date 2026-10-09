@@ -25,10 +25,10 @@ const PO_BOXES = ["BR-10001", "BR-10002", "BR-10003"];
 const packages: Package[] = [];
 
 let rates: CityRate[] = [
-  { id: 1, city: "Baghdad", price_per_kg: 9, delivery_fee: 5 },
-  { id: 2, city: "Basra", price_per_kg: 10, delivery_fee: 5 },
-  { id: 3, city: "Erbil", price_per_kg: 10, delivery_fee: 6 },
-  { id: 4, city: "Najaf", price_per_kg: 11, delivery_fee: 6 },
+  { id: 1, city: "Baghdad", price_per_kg: 8000, delivery_fee: 5000 },
+  { id: 2, city: "Basra", price_per_kg: 9000, delivery_fee: 7000 },
+  { id: 3, city: "Erbil", price_per_kg: 9000, delivery_fee: 7000 },
+  { id: 4, city: "Najaf", price_per_kg: 9500, delivery_fee: 7000 },
 ];
 
 /** Business rule 4: price = weight × city rate + home delivery fee (whole number). */

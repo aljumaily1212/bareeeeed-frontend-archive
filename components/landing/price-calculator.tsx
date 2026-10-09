@@ -119,7 +119,7 @@ function CalculatorForm({ rates }: { rates: CityRate[] }) {
             <span>
               {t("landing.calc.shipping")}{" "}
               <span dir="ltr" className="opacity-75">
-                ({weight} kg × {money(rate)})
+                ({weight} kg × {money(rate, locale)})
               </span>
             </span>
             <span dir="ltr">{money(shipping, locale)}</span>

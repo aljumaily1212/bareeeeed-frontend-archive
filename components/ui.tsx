@@ -129,11 +129,13 @@ export function Arrow() {
 // Numbers and dates always use Latin digits so they match what the API and the app show.
 const intlLocale = (locale: Locale) => (locale === "ar" ? "ar-IQ-u-nu-latn" : "en-GB");
 
-// Prices always look like "$23.00" (same as the app) in both languages.
-// Show them inside dir="ltr" when they sit next to Arabic text.
-export function money(value: number, _locale?: Locale) {
-  void _locale;
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY }).format(value);
+// Whole dinars, no decimals: "IQD 21,000" in English, "21,000 د.ع." in Arabic (Latin digits).
+export function money(value: number, locale: Locale = "en") {
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency: CURRENCY,
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 export function shortDate(iso: string, locale: Locale) {
