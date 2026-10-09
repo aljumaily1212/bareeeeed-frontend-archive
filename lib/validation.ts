@@ -28,7 +28,7 @@ const isFile = (v: unknown): v is File => typeof File !== "undefined" && v insta
 export const packageSchema = z.object({
   po_box_number: z.string().trim().min(1, msg("v.required")),
   weight_kg: z.number({ error: msg("v.number") }).positive(msg("v.positive")).max(100, msg("v.weightMax")),
-  size: z.enum(["small", "medium", "large"], { error: msg("v.chooseSize") }),
+  size: z.string().trim().min(1, msg("v.required")).max(50, msg("v.sizeMax")), // free text, e.g. "30x20x10 cm"
   photo: z
     .custom<File>(isFile, { error: msg("v.photoRequired") })
     .refine((f) => f.type.startsWith("image/"), msg("v.photoType"))
@@ -38,6 +38,9 @@ export type PackageForm = z.infer<typeof packageSchema>;
 
 // ---------- Rates ----------
 
+// One row per city. The API only accepts whole numbers of 0 or more.
+const wholeNumber = z.number({ error: msg("v.number") }).int(msg("v.int")).min(0, msg("v.min0"));
+
 export const ratesSchema = z
   .object({
     cities: z
@@ -45,11 +48,11 @@ export const ratesSchema = z
         z.object({
           id: z.number().optional(),
           city: z.string().trim().min(1, msg("v.required")),
-          price_per_kg: z.number({ error: msg("v.number") }).min(0, msg("v.min0")),
+          price_per_kg: wholeNumber,
+          delivery_fee: wholeNumber,
         }),
       )
       .min(1, msg("v.citiesMin")),
-    delivery_fee: z.number({ error: msg("v.number") }).min(0, msg("v.min0")),
   })
   .superRefine((data, ctx) => {
     // The same city can't be listed twice.

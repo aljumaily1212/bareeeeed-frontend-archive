@@ -1,13 +1,12 @@
 import { API_URL } from "../config";
 import { http } from "./axios";
 import type {
+  CityRate,
   CreatePackageRequest,
   LoginRequest,
   LoginResponse,
   Package,
   Paginated,
-  PoBox,
-  Rates,
   Shipment,
   ShipmentStatus,
   User,
@@ -15,12 +14,24 @@ import type {
 
 // The real API. Token, envelope and errors are handled by the interceptors in ./axios.ts.
 
+const PAGE_SIZE = 100; // the API's maximum
+
+/** GET /shipments returns one page at a time; this fetches every page and returns one list. */
+async function allShipments(status?: ShipmentStatus): Promise<Shipment[]> {
+  const items: Shipment[] = [];
+  for (let page = 1; ; page++) {
+    const { data } = await http.get<Paginated<Shipment>>("/shipments", {
+      params: { ...(status ? { status } : {}), page, page_size: PAGE_SIZE },
+    });
+    items.push(...data.items);
+    if (items.length >= data.total || data.items.length === 0) return items;
+  }
+}
+
 export const httpApi = {
   login: (body: LoginRequest) => http.post<LoginResponse>("/auth/login", body).then((r) => r.data),
 
-  lookupPoBox: (number: string) =>
-    http.get<PoBox>(`/po-boxes/${encodeURIComponent(number)}`).then((r) => r.data),
-
+  // Business rule 2 is checked by the API: an unknown PO box is refused with a clear message.
   createPackage: (body: CreatePackageRequest) => {
     const form = new FormData();
     form.set("po_box_number", body.po_box_number);
@@ -30,8 +41,7 @@ export const httpApi = {
     return http.post<Package>("/packages", form).then((r) => r.data);
   },
 
-  listShipments: (status?: ShipmentStatus) =>
-    http.get<Paginated<Shipment>>("/shipments", { params: status ? { status } : {} }).then((r) => r.data),
+  listShipments: allShipments,
 
   updateShipmentStatus: (id: number, status: ShipmentStatus) =>
     http.patch<Shipment>(`/shipments/${id}/status`, { status }).then((r) => r.data),
@@ -39,18 +49,23 @@ export const httpApi = {
   assignDriver: (id: number, driverId: number) =>
     http.post<Shipment>(`/shipments/${id}/driver`, { driver_id: driverId }).then((r) => r.data),
 
-  /** TODO(backend): a list of drivers is not in the draft contract yet. */
-  listDrivers: () => http.get<User[]>("/users", { params: { role: "driver" } }).then((r) => r.data),
+  listDrivers: () => http.get<User[]>("/users/drivers").then((r) => r.data),
 
-  getRates: () => http.get<Rates>("/rates").then((r) => r.data),
+  getRates: () => http.get<CityRate[]>("/rates").then((r) => r.data),
 
-  /** Public (no login) rates for the landing page calculator. TODO(backend): not in the draft contract yet. */
-  getPublicRates: () => http.get<Rates>("/public/rates").then((r) => r.data),
+  /** Sends the full list of cities; the API replaces the old one. */
+  updateRates: (rates: CityRate[]) =>
+    http
+      .put<CityRate[]>("/rates", {
+        rates: rates.map(({ city, price_per_kg, delivery_fee }) => ({ city, price_per_kg, delivery_fee })),
+      })
+      .then((r) => r.data),
 
-  updateRates: (body: Rates) => http.put<Rates>("/rates", body).then((r) => r.data),
+  /** Public (no login) rates for the landing page calculator. TODO(backend): not in the API yet. */
+  getPublicRates: () => http.get<CityRate[]>("/public/rates").then((r) => r.data),
 
-  /** Turns a photo_path from the API into a URL the browser can show. */
-  photoUrl: (path: string) => (/^(https?:|blob:|data:)/.test(path) ? path : `${API_URL}${path}`),
+  /** Turns photo_url from the API into a URL the browser can show (full URL or a path on the API). */
+  photoUrl: (url: string) => (/^(https?:|blob:|data:)/.test(url) ? url : `${API_URL}${url}`),
 };
 
 export type Api = typeof httpApi;

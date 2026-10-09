@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { api, type Shipment, type ShipmentStatus } from "@/lib/api";
+import { api, type Shipment, type ShipmentStatus, type User } from "@/lib/api";
+import { customerName, driverName } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
 import { nextStatus } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
@@ -15,7 +16,11 @@ const COLUMNS: ShipmentStatus[] = ["packing", "shipped", "arrived_in_iraq", "out
 
 export default function ShipmentBoardPage() {
   const { t } = useT();
-  const { state, reload, setData } = useLoad(() => api.listShipments());
+  // Drivers are loaded too, to show the driver name (a shipment only has driver_id).
+  const { state, reload, setData } = useLoad(async () => {
+    const [shipments, drivers] = await Promise.all([api.listShipments(), api.listDrivers()]);
+    return { shipments, drivers };
+  });
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
 
@@ -25,7 +30,7 @@ export default function ShipmentBoardPage() {
     setBusyId(s.id);
     try {
       const updated = await api.updateShipmentStatus(s.id, to);
-      setData((d) => ({ ...d, items: d.items.map((x) => (x.id === s.id ? updated : x)) }));
+      setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === s.id ? updated : x)) }));
       toast.success(t("toast.statusMoved", { id: s.id, status: t(`status.${to}`) }));
     } catch (err) {
       toast.error(errorText(err, t));
@@ -50,8 +55,9 @@ export default function ShipmentBoardPage() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const q = search.trim().toLowerCase();
-  const items = state.data.items.filter(
-    (s) => !q || [String(s.id), s.customer_name, s.city].some((v) => v.toLowerCase().includes(q)),
+  const { drivers } = state.data;
+  const items = state.data.shipments.filter(
+    (s) => !q || [String(s.id), customerName(s, t), s.city].some((v) => v.toLowerCase().includes(q)),
   );
 
   return (
@@ -74,7 +80,7 @@ export default function ShipmentBoardPage() {
                 <div className="space-y-2">
                   {cards.length === 0 && <p className="py-6 text-center text-xs text-slate-400">{t("common.empty")}</p>}
                   {cards.map((s) => (
-                    <BoardCard key={s.id} shipment={s} busy={busyId === s.id} onMove={() => moveForward(s)} />
+                    <BoardCard key={s.id} shipment={s} drivers={drivers} busy={busyId === s.id} onMove={() => moveForward(s)} />
                   ))}
                 </div>
               </section>
@@ -86,25 +92,36 @@ export default function ShipmentBoardPage() {
   );
 }
 
-function BoardCard({ shipment: s, busy, onMove }: { shipment: Shipment; busy: boolean; onMove: () => void }) {
+function BoardCard({
+  shipment: s,
+  drivers,
+  busy,
+  onMove,
+}: {
+  shipment: Shipment;
+  drivers: User[];
+  busy: boolean;
+  onMove: () => void;
+}) {
   const { t, locale } = useT();
   const to = nextStatus(s.status);
+  const driver = driverName(s.driver_id, drivers);
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm">
       <div className="flex items-center justify-between">
         <span className="font-semibold">#{s.id}</span>
         <StatusBadge status={s.status} />
       </div>
-      <p className="mt-2 text-slate-700">{s.customer_name}</p>
+      <p className="mt-2 text-slate-700">{customerName(s, t)}</p>
       <p className="text-xs text-slate-500">
         {s.city} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
       </p>
 
       {s.status === "out_for_delivery" ? (
         <div className="mt-3 text-xs">
-          {s.driver_name ? (
+          {driver ? (
             <p className="text-slate-600">
-              {t("board.driver")} <strong>{s.driver_name}</strong>
+              {t("board.driver")} <strong>{driver}</strong>
               <br />
               <span className="text-slate-400">{t("board.driverMarks")}</span>
             </p>

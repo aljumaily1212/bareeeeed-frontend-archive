@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { MapPin, Scale } from "lucide-react";
-import { api, type Rates } from "@/lib/api";
+import { api, type CityRate } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { Skeleton } from "@/components/skeleton";
@@ -29,7 +29,7 @@ export function PriceCalculator() {
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-brand-900/5 md:p-8">
             {state.status === "loading" && <CalculatorSkeleton />}
             {state.status === "error" && <p className="py-10 text-center text-slate-500">{t("landing.calc.loadError")}</p>}
-            {state.status === "success" && state.data.cities.length > 0 && <CalculatorForm rates={state.data} />}
+            {state.status === "success" && state.data.length > 0 && <CalculatorForm rates={state.data} />}
           </div>
         </Reveal>
       </div>
@@ -37,14 +37,16 @@ export function PriceCalculator() {
   );
 }
 
-function CalculatorForm({ rates }: { rates: Rates }) {
+function CalculatorForm({ rates }: { rates: CityRate[] }) {
   const { t, locale } = useT();
-  const [city, setCity] = useState(rates.cities[0].city);
+  const [city, setCity] = useState(rates[0].city);
   const [weight, setWeight] = useState(2);
 
-  const rate = rates.cities.find((c) => c.city === city)?.price_per_kg ?? 0;
+  // Each city has its own price per kg and delivery fee.
+  const selected = rates.find((c) => c.city === city) ?? rates[0];
+  const rate = selected.price_per_kg;
   const shipping = weight * rate;
-  const total = shipping + rates.delivery_fee;
+  const total = Math.round(shipping + selected.delivery_fee);
 
   return (
     <div>
@@ -54,7 +56,7 @@ function CalculatorForm({ rates }: { rates: Rates }) {
         {t("landing.calc.city")}
       </p>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("landing.calc.city")}>
-        {rates.cities.map((c) => {
+        {rates.map((c) => {
           const active = c.city === city;
           return (
             <button
@@ -124,7 +126,7 @@ function CalculatorForm({ rates }: { rates: Rates }) {
           </div>
           <div className="flex justify-between gap-3">
             <span>{t("landing.calc.delivery")}</span>
-            <span dir="ltr">{money(rates.delivery_fee, locale)}</span>
+            <span dir="ltr">{money(selected.delivery_fee, locale)}</span>
           </div>
         </div>
         <div className="mt-4 flex items-end justify-between border-t border-white/20 pt-4">
