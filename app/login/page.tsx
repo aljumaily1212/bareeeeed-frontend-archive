@@ -40,7 +40,8 @@ export default function LoginPage() {
         setError(t("login.staffOnly"));
         return;
       }
-      saveSession({ token: res.access_token, user: res.user });
+      // The API returns only the token and role, so we keep the phone as the display name.
+      saveSession({ token: res.access_token, user: { id: 0, name: values.phone, phone: values.phone, role: res.role } });
       router.replace("/shipments/requests");
     } catch (err) {
       setError(errorText(err, t));

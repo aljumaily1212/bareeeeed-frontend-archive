@@ -19,29 +19,37 @@ Open http://localhost:3000.
 | Variable | Meaning |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | Base URL of the FastAPI backend (staging or production) |
-| `NEXT_PUBLIC_USE_MOCK` | `true` = fake data from `lib/api/mock.ts`, `false` = real API |
+| `NEXT_PUBLIC_USE_MOCK` | `false` = real API (**default**), `true` = fake data from `lib/api/mock.ts` |
 | `NEXT_PUBLIC_APK_URL` | Link to the Android APK on the team server (DevOps). Empty = "coming soon" |
 
 `.env` is ignored by git. Only `.env.example` is committed. Never put secrets in either: every
 `NEXT_PUBLIC_` value is visible in the browser.
 
-**Mock mode login:** phone `07700000000`, password `staff123`. Mock data resets when you reload the page.
+**Real API (default):** log in with a staff account from the backend team.
+
+**Mock mode** (when the API is down or a feature isn't ready yet): set `NEXT_PUBLIC_USE_MOCK=true`,
+restart `npm run dev`, and log in with phone `07700000000`, password `staff123`.
+Mock data resets when you reload the page.
 
 Other commands: `npm run lint`, `npm run build`.
 
 ## Pages
 
+The API is described on the backend's `/docs` page (staging: `http://178.18.249.160:8008/docs`).
+
 | Page | Route | API |
 |---|---|---|
 | Landing page (public, APK download) | `/` | `GET /public/rates`* |
 | Login | `/login` | `POST /auth/login` |
-| Receive package | `/packages/new` | `GET /po-boxes/{number}`*, `POST /packages` |
+| Receive package | `/packages/new` | `POST /packages` (form-data: po_box_number, weight_kg, size, photo) |
 | Shipping requests | `/shipments/requests` | `GET /shipments?status=requested`, `PATCH /shipments/{id}/status` |
-| Shipment board | `/shipments/board` | `GET /shipments`, `PATCH /shipments/{id}/status` |
-| Assign driver | `/shipments/assign` | `GET /shipments?status=out_for_delivery`, `GET /users?role=driver`*, `POST /shipments/{id}/driver` |
-| Rates | `/rates` | `GET /rates`, `PUT /rates` |
+| Shipment board | `/shipments/board` | `GET /shipments`, `GET /users/drivers`, `PATCH /shipments/{id}/status` |
+| Assign driver | `/shipments/assign` | `GET /shipments?status=out_for_delivery`, `GET /users/drivers`, `POST /shipments/{id}/driver` |
+| Rates | `/rates` | `GET /rates`, `PUT /rates` (one row per city: price_per_kg + delivery_fee) |
 
-\* Not in the draft contract yet. See "Questions for Backend".
+\* Not in the API yet. See "Open requests for Backend".
+
+`GET /shipments` is paginated (max `page_size` 100); `lib/api/http.ts` fetches every page.
 
 ## How it works
 
@@ -77,18 +85,14 @@ lib/
 components/              shared UI, skeletons, toaster, language switch
 ```
 
-## Questions for Backend (agree in the team channel)
+## Open requests for Backend
 
-1. **PO box lookup** — add `GET /po-boxes/{number}` → `{ id, number, customer_id, customer_name }`?
-2. **Drivers list** — add `GET /users?role=driver` (needed for the Assign driver page)?
-3. **First shipment status** — we use `requested` before `packing`. Exact status strings?
-4. **Pagination shape** — we expect `{ items, total, page, size }`.
-5. **Login response** — we expect `{ access_token, token_type, role, user }`.
-6. **Photo URL** — is `photo_path` a full URL or a path under `NEXT_PUBLIC_API_URL`?
-7. **Rates shape** — we expect `{ cities: [{ id, city, price_per_kg }], delivery_fee }`.
-8. **Currency** — USD or IQD?
-9. **Public rates** — the landing page calculator needs rates without login. Add `GET /public/rates` (or make `/shipping/quote` public)?
-10. **Error messages** — can the API send Arabic messages (e.g. based on `Accept-Language`)?
+1. **CORS** — `CORS_ORIGINS` on the server must include `http://localhost:3000` and the dashboard staging URL.
+2. **PO box lookup** — `GET /po-boxes/{number}` (the scope's "Receive package" page has a PO box lookup).
+3. **Names on a shipment** — `customer_name`. Until then the dashboard shows "Customer #id".
+4. **User name on login** — the login returns only token + role, so the sidebar shows the phone number.
+5. **Public rates** — the landing page calculator needs rates without login (`GET /public/rates`).
+6. **Currency** — prices are whole numbers: USD or IQD?
 
 ## Team rules
 

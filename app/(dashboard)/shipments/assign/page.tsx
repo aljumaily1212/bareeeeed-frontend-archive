@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
+import { customerName, driverName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, EmptyState, ErrorState, PageHeader, Select } from "@/components/ui";
@@ -12,7 +13,7 @@ export default function AssignDriverPage() {
   const { t } = useT();
   const { state, reload, setData } = useLoad(async () => {
     const [shipments, drivers] = await Promise.all([api.listShipments("out_for_delivery"), api.listDrivers()]);
-    return { shipments: shipments.items, drivers };
+    return { shipments, drivers };
   });
   const [choice, setChoice] = useState<Record<number, string>>({});
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -27,7 +28,8 @@ export default function AssignDriverPage() {
     try {
       const updated = await api.assignDriver(shipmentId, driverId);
       setData((d) => ({ ...d, shipments: d.shipments.map((s) => (s.id === shipmentId ? updated : s)) }));
-      toast.success(t("toast.driverAssigned", { driver: updated.driver_name ?? "", id: shipmentId }));
+      const name = driverName(updated.driver_id, state.status === "success" ? state.data.drivers : []) ?? "";
+      toast.success(t("toast.driverAssigned", { driver: name, id: shipmentId }));
     } catch (err) {
       toast.error(errorText(err, t));
     } finally {
@@ -67,12 +69,14 @@ export default function AssignDriverPage() {
     <>
       {header}
       <div className="grid gap-3 sm:grid-cols-2">
-        {sorted.map((s) => (
+        {sorted.map((s) => {
+          const driver = driverName(s.driver_id, drivers);
+          return (
           <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-semibold">
-                  #{s.id} · {s.customer_name}
+                  #{s.id} · {customerName(s, t)}
                 </p>
                 <p className="text-sm text-slate-500">
                   {s.address}, {s.city}
@@ -80,15 +84,15 @@ export default function AssignDriverPage() {
               </div>
               <span
                 className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  s.driver_name ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                  driver ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
                 }`}
               >
-                {s.driver_name ? t("assign.assigned") : t("assign.noDriver")}
+                {driver ? t("assign.assigned") : t("assign.noDriver")}
               </span>
             </div>
-            {s.driver_name && (
+            {driver && (
               <p className="mt-2 text-sm">
-                {t("board.driver")} <strong>{s.driver_name}</strong>
+                {t("board.driver")} <strong>{driver}</strong>
               </p>
             )}
             <div className="mt-3 flex gap-2">
@@ -109,7 +113,8 @@ export default function AssignDriverPage() {
               </Button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );

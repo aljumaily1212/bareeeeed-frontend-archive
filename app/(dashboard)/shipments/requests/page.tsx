@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
+import { customerName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { TableSkeleton } from "@/components/skeleton";
 import { Button, EmptyState, ErrorState, Input, PageHeader, money, shortDate } from "@/components/ui";
@@ -19,7 +20,7 @@ export default function ShippingRequestsPage() {
     setBusyId(id);
     try {
       await api.updateShipmentStatus(id, "packing");
-      setData((d) => ({ ...d, items: d.items.filter((s) => s.id !== id), total: d.total - 1 }));
+      setData((d) => d.filter((s) => s.id !== id));
       toast.success(t("toast.statusMoved", { id, status: t("status.packing") }));
     } catch (err) {
       toast.error(errorText(err, t));
@@ -44,8 +45,8 @@ export default function ShippingRequestsPage() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const q = search.trim().toLowerCase();
-  const rows = state.data.items.filter(
-    (s) => !q || [String(s.id), s.customer_name, s.city].some((v) => v.toLowerCase().includes(q)),
+  const rows = state.data.filter(
+    (s) => !q || [String(s.id), customerName(s, t), s.city].some((v) => v.toLowerCase().includes(q)),
   );
 
   return (
@@ -55,7 +56,7 @@ export default function ShippingRequestsPage() {
         <Input placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      {state.data.items.length === 0 ? (
+      {state.data.length === 0 ? (
         <EmptyState title={t("requests.empty")} description={t("requests.emptyHint")} />
       ) : rows.length === 0 ? (
         <EmptyState title={t("common.noResults")} description={t("common.noResultsFor", { q: search })} />
@@ -78,10 +79,10 @@ export default function ShippingRequestsPage() {
                 <Fragment key={s.id}>
                   <tr className="hover:bg-slate-50 [&>td]:px-4 [&>td]:py-3">
                     <td className="font-medium">#{s.id}</td>
-                    <td>{s.customer_name}</td>
+                    <td>{customerName(s, t)}</td>
                     <td>{s.city}</td>
                     <td className="whitespace-nowrap">{t("common.kg", { n: s.total_weight_kg })}</td>
-                    <td className="whitespace-nowrap">{money(s.price, locale)}</td>
+                    <td className="whitespace-nowrap" dir="ltr">{money(s.price, locale)}</td>
                     <td className="whitespace-nowrap text-slate-500">{shortDate(s.created_at, locale)}</td>
                     <td className="whitespace-nowrap text-end">
                       <Button variant="ghost" onClick={() => setOpenId(openId === s.id ? null : s.id)}>
