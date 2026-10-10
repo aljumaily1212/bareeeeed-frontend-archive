@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { Camera, Check, Copy, Download, Plane, Calculator } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { EASE } from "./motion-helpers";
+import { EASE, scrollToSection } from "./motion-helpers";
 
 // Example address shown in the hero (not a real customer).
 const EXAMPLE_ADDRESS = ["Bareeeeed Warehouse", "4120 Commerce Blvd, Suite BR-10001", "Wilmington, DE 19801, USA"];
@@ -53,6 +53,7 @@ export function Hero() {
           <motion.div variants={item} className="mt-8 flex flex-wrap gap-3">
             <motion.a
               href="#app"
+              onClick={scrollToSection}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.97 }}
               className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white shadow-lg shadow-brand-600/30 hover:bg-brand-700"
@@ -62,6 +63,7 @@ export function Hero() {
             </motion.a>
             <motion.a
               href="#calculator"
+              onClick={scrollToSection}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.97 }}
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-semibold text-slate-800 hover:bg-slate-50"

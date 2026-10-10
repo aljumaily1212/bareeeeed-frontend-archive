@@ -9,7 +9,7 @@ import { useT, type MessageKey } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { EASE } from "./motion-helpers";
+import { EASE, scrollToSection } from "./motion-helpers";
 
 const LINKS: { href: string; label: MessageKey }[] = [
   { href: "#how", label: "landing.nav.how" },
@@ -45,6 +45,7 @@ export function Navbar() {
             <a
               key={l.href}
               href={l.href}
+              onClick={scrollToSection}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
               {t(l.label)}
