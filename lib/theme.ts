@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { THEME_KEY } from "./boot";
 
 // Light / dark mode. Saved in localStorage; the first time it follows the device setting.
 
 export type Theme = "light" | "dark";
-export const THEME_KEY = "bareeed.theme";
 
 const listeners = new Set<() => void>();
 
@@ -51,5 +51,3 @@ export function ThemeSync() {
   return null;
 }
 
-/** Inline script for <head>: sets the theme before the page paints, so there is no white flash. */
-export const themeBootScript = `try{var t=localStorage.getItem("${THEME_KEY}");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.classList.toggle("dark",t==="dark")}catch(e){}`;
