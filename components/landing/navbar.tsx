@@ -14,6 +14,7 @@ import { EASE } from "./motion-helpers";
 const LINKS: { href: string; label: MessageKey }[] = [
   { href: "#how", label: "landing.nav.how" },
   { href: "#calculator", label: "landing.nav.calculator" },
+  { href: "#about", label: "landing.nav.about" },
   { href: "#app", label: "landing.nav.app" },
 ];
 

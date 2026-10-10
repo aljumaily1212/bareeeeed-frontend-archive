@@ -5,6 +5,7 @@ import { MotionConfig } from "motion/react";
 import { useIsStaff } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { Logo } from "@/components/logo";
+import { About } from "./about";
 import { DownloadApp } from "./download-app";
 import { Features } from "./features";
 import { Hero } from "./hero";
@@ -28,6 +29,7 @@ export function LandingPage() {
         <Journey />
         <PriceCalculator />
         <Features />
+        <About />
         <DownloadApp />
       </main>
       <footer className="border-t border-slate-200 bg-white">
