@@ -26,6 +26,12 @@ export const en = {
   "login.mockHint": "Mock mode — staff login:",
 
   "common.refresh": "Refresh",
+  "common.backHome": "Back to home",
+  "common.goBack": "Go back",
+  "notFound.title": "Page not found",
+  "notFound.text": "This package got lost on the way. The page you are looking for does not exist or was moved.",
+  "unauth.title": "You need to log in",
+  "unauth.text": "This page is for warehouse staff only. Log in with a staff account to continue.",
   "common.search": "Search by #, customer or city",
   "common.retry": "Try again",
   "common.loadFailed": "Could not load data",
