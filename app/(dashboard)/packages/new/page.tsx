@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { api, type Package } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { MAX_PHOTO_MB, packageSchema, type PackageForm } from "@/lib/validation";
-import { Button, Card, EmptyState, Field, Input, PageHeader } from "@/components/ui";
+import { Button, Card, EmptyState, Field, Input, PageHeader } from "@/components/common";
 
 export default function ReceivePackagePage() {
   const { t } = useT();

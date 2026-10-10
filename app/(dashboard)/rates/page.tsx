@@ -9,7 +9,7 @@ import { errorText, useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { ratesSchema, type RatesForm as RatesFormValues } from "@/lib/validation";
 import { FormSkeleton } from "@/components/skeleton";
-import { Button, Card, ErrorState, Field, FieldError, Input, PageHeader, Select, money } from "@/components/ui";
+import { Button, Card, ErrorState, Field, FieldError, Input, PageHeader, Select, money } from "@/components/common";
 
 export default function RatesPage() {
   const { t } = useT();

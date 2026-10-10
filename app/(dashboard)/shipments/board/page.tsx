@@ -9,7 +9,7 @@ import { errorText, useT } from "@/lib/i18n";
 import { nextStatus } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
 import { BoardSkeleton } from "@/components/skeleton";
-import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/ui";
+import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/common";
 
 // "requested" lives on the Shipping requests page, so the board starts at "packing".
 const COLUMNS: ShipmentStatus[] = ["packing", "shipped", "arrived_in_iraq", "out_for_delivery", "delivered"];

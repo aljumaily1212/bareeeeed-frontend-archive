@@ -7,7 +7,7 @@ import { errorText, useT } from "@/lib/i18n";
 import { customerName, driverName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { CardsSkeleton } from "@/components/skeleton";
-import { Button, EmptyState, ErrorState, PageHeader, Select } from "@/components/ui";
+import { Button, EmptyState, ErrorState, PageHeader, Select } from "@/components/common";
 
 export default function AssignDriverPage() {
   const { t } = useT();

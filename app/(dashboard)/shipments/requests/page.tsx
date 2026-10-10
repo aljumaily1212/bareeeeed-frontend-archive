@@ -7,7 +7,8 @@ import { errorText, useT } from "@/lib/i18n";
 import { customerName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { TableSkeleton } from "@/components/skeleton";
-import { Button, EmptyState, ErrorState, Input, PageHeader, money, shortDate } from "@/components/ui";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button, EmptyState, ErrorState, Input, PageHeader, money, shortDate } from "@/components/common";
 
 export default function ShippingRequestsPage() {
   const { t, locale } = useT();
@@ -61,52 +62,52 @@ export default function ShippingRequestsPage() {
       ) : rows.length === 0 ? (
         <EmptyState title={t("common.noResults")} description={t("common.noResultsFor", { q: search })} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-start text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
-              <tr className="[&>th]:px-4 [&>th]:py-3 [&>th]:text-start [&>th]:font-medium">
-                <th>#</th>
-                <th>{t("requests.col.customer")}</th>
-                <th>{t("requests.col.city")}</th>
-                <th>{t("requests.col.weight")}</th>
-                <th>{t("requests.col.price")}</th>
-                <th>{t("requests.col.date")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+        <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-foreground/10">
+          <Table>
+            <TableHeader className="bg-muted/60">
+              <TableRow className="[&>th]:px-4 [&>th]:text-start [&>th]:text-xs [&>th]:text-muted-foreground">
+                <TableHead>#</TableHead>
+                <TableHead>{t("requests.col.customer")}</TableHead>
+                <TableHead>{t("requests.col.city")}</TableHead>
+                <TableHead>{t("requests.col.weight")}</TableHead>
+                <TableHead>{t("requests.col.price")}</TableHead>
+                <TableHead>{t("requests.col.date")}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((s) => (
                 <Fragment key={s.id}>
-                  <tr className="hover:bg-slate-50 [&>td]:px-4 [&>td]:py-3">
-                    <td className="font-medium">#{s.id}</td>
-                    <td>{customerName(s, t)}</td>
-                    <td>{s.city}</td>
-                    <td className="whitespace-nowrap">{t("common.kg", { n: s.total_weight_kg })}</td>
-                    <td className="whitespace-nowrap" dir="ltr">{money(s.price, locale)}</td>
-                    <td className="whitespace-nowrap text-slate-500">{shortDate(s.created_at, locale)}</td>
-                    <td className="whitespace-nowrap text-end">
+                  <TableRow className="[&>td]:px-4 [&>td]:py-3">
+                    <TableCell className="font-medium">#{s.id}</TableCell>
+                    <TableCell>{customerName(s, t)}</TableCell>
+                    <TableCell>{s.city}</TableCell>
+                    <TableCell className="whitespace-nowrap">{t("common.kg", { n: s.total_weight_kg })}</TableCell>
+                    <TableCell className="whitespace-nowrap" dir="ltr">{money(s.price, locale)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-slate-500">{shortDate(s.created_at, locale)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-end">
                       <Button variant="ghost" onClick={() => setOpenId(openId === s.id ? null : s.id)}>
                         {openId === s.id ? t("common.close") : t("common.open")}
                       </Button>
                       <Button onClick={() => startPacking(s.id)} loading={busyId === s.id}>
                         {t("requests.startPacking")}
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                   {openId === s.id && (
-                    <tr className="bg-slate-50">
-                      <td colSpan={7} className="px-4 py-3 text-slate-600">
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableCell colSpan={7} className="px-4 py-3 whitespace-normal text-muted-foreground">
                         <span className="font-medium text-slate-800">{t("requests.address")}</span> {s.address}, {s.city}
                         <span className="mx-3 text-slate-300">|</span>
                         <span className="font-medium text-slate-800">{t("requests.packages")}</span>{" "}
                         {s.package_ids.map((id) => `#${id}`).join(", ")}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   )}
                 </Fragment>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </>
