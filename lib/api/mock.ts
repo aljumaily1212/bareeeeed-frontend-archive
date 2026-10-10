@@ -1,7 +1,18 @@
 import { isForwardMove } from "../status";
 import { ApiError } from "./errors";
 import type { Api } from "./http";
-import type { CityRate, CreatePackageRequest, LoginRequest, LoginResponse, Package, Shipment, ShipmentStatus, User } from "./types";
+import type {
+  CityRate,
+  CreatePackageRequest,
+  CreateUserRequest,
+  LoginRequest,
+  LoginResponse,
+  ManagedUser,
+  Package,
+  Shipment,
+  ShipmentStatus,
+  UpdateUserRequest,
+} from "./types";
 
 // Fake backend (NEXT_PUBLIC_USE_MOCK=true). Same functions and data shapes as the real API
 // (see /docs), and it enforces the same business rules, so the UI shows the same errors.
@@ -9,16 +20,22 @@ import type { CityRate, CreatePackageRequest, LoginRequest, LoginResponse, Packa
 
 export const MOCK_LOGIN = { phone: "07700000000", password: "staff123" };
 
-const users: (User & { password: string })[] = [
-  { id: 1, name: "Warehouse Staff", phone: MOCK_LOGIN.phone, role: "staff", password: MOCK_LOGIN.password },
-  { id: 2, name: "Ali Hassan", phone: "07701111111", role: "customer", password: "customer123" },
-  { id: 3, name: "Sara Kareem", phone: "07702222222", role: "customer", password: "customer123" },
-  { id: 4, name: "Mustafa Driver", phone: "07703333333", role: "driver", password: "driver123" },
-  { id: 5, name: "Hussein Driver", phone: "07704444444", role: "driver", password: "driver123" },
-  { id: 6, name: "Zahraa Ahmed", phone: "07705555555", role: "customer", password: "customer123" },
+type MockUser = ManagedUser & { password: string };
+
+const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+
+const users: MockUser[] = [
+  { id: 1, name: "Warehouse Staff", phone: MOCK_LOGIN.phone, role: "staff", password: MOCK_LOGIN.password, is_active: true, created_at: ago(40) },
+  { id: 2, name: "Ali Hassan", phone: "07701111111", role: "customer", password: "customer123", is_active: true, created_at: ago(30) },
+  { id: 3, name: "Sara Kareem", phone: "07702222222", role: "customer", password: "customer123", is_active: true, created_at: ago(25) },
+  { id: 4, name: "Mustafa Driver", phone: "07703333333", role: "driver", password: "driver123", is_active: true, created_at: ago(20) },
+  { id: 5, name: "Hussein Driver", phone: "07704444444", role: "driver", password: "driver123", is_active: true, created_at: ago(18) },
+  { id: 6, name: "Zahraa Ahmed", phone: "07705555555", role: "customer", password: "customer123", is_active: true, created_at: ago(12) },
+  { id: 7, name: "Omar Saleh", phone: "07706666666", role: "customer", password: "customer123", is_active: false, created_at: ago(6) },
 ];
 
-const withoutPassword = ({ password: _pw, ...u }: User & { password: string }): User => (void _pw, u);
+const withoutPassword = ({ password: _pw, ...u }: MockUser): ManagedUser => (void _pw, u);
+let nextUserId = 100;
 
 const PO_BOXES = ["BR-10001", "BR-10002", "BR-10003"];
 
@@ -85,6 +102,7 @@ export const mockApi: Api = {
   login: ({ phone, password }: LoginRequest) => {
     const user = users.find((u) => u.phone === phone && u.password === password);
     if (!user) return fail(401, "Wrong phone number or password");
+    if (!user.is_active) return fail(403, "This account is banned");
     return wait<LoginResponse>({ access_token: `mock-token-${user.id}`, token_type: "bearer", role: user.role });
   },
 
@@ -126,7 +144,7 @@ export const mockApi: Api = {
     return wait(s);
   },
 
-  listDrivers: () => wait(users.filter((u) => u.role === "driver").map(withoutPassword)),
+  listDrivers: () => wait(users.filter((u) => u.role === "driver" && u.is_active).map(withoutPassword)),
 
   getRates: () => wait(rates),
 
@@ -136,6 +154,41 @@ export const mockApi: Api = {
   },
 
   getPublicRates: () => wait(rates),
+
+  // ---------- Users ----------
+
+  listUsers: () => wait(users.map(withoutPassword)),
+
+  createUser: (body: CreateUserRequest) => {
+    if (users.some((u) => u.phone === body.phone)) return fail(400, "Phone number is already used");
+    const user: MockUser = { id: nextUserId++, ...body, is_active: true, created_at: new Date().toISOString() };
+    users.push(user);
+    return wait(withoutPassword(user));
+  },
+
+  updateUser: (id: number, body: UpdateUserRequest) => {
+    const user = users.find((u) => u.id === id);
+    if (!user) return fail(404, `User #${id} not found`);
+    if (body.phone && users.some((u) => u.phone === body.phone && u.id !== id)) {
+      return fail(400, "Phone number is already used");
+    }
+    Object.assign(user, body);
+    return wait(withoutPassword(user));
+  },
+
+  resetUserPassword: (id: number, password: string) => {
+    const user = users.find((u) => u.id === id);
+    if (!user) return fail(404, `User #${id} not found`);
+    user.password = password;
+    return wait(undefined);
+  },
+
+  deleteUser: (id: number) => {
+    const i = users.findIndex((u) => u.id === id);
+    if (i < 0) return fail(404, `User #${id} not found`);
+    users.splice(i, 1);
+    return wait(undefined);
+  },
 
   photoUrl: (url: string) => url,
 };
