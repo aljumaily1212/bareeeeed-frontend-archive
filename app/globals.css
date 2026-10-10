@@ -18,6 +18,16 @@
   --color-brand-800: #3730a3;
   --color-brand-900: #312e81;
 
+  /*
+    Softer light mode: the page is a calm blue-grey instead of near-white,
+    so white cards stand out and the screen is easier on the eyes.
+    (Dark mode re-maps these again below.)
+  */
+  --color-slate-50: #eef1f6;
+  --color-slate-100: #e4e8ef;
+  --color-slate-200: #d9dee7;
+  --color-slate-300: #c3cad6;
+
   --font-sans: var(--font-plex-arabic), system-ui, sans-serif;
 }
 
