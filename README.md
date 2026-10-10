@@ -45,6 +45,7 @@ The API is described on the backend's `/docs` page (staging: `http://178.18.249.
 | Shipping requests | `/shipments/requests` | `GET /shipments?status=requested`, `PATCH /shipments/{id}/status` |
 | Shipment board | `/shipments/board` | `GET /shipments`, `GET /users/drivers`, `PATCH /shipments/{id}/status` |
 | Assign driver | `/shipments/assign` | `GET /shipments?status=out_for_delivery`, `GET /users/drivers`, `POST /shipments/{id}/driver` |
+| Users (staff, drivers, customers) | `/users` | `POST /users`, `GET /users`*, `PATCH /users/{id}`*, `PUT /users/{id}/password`*, `DELETE /users/{id}`* |
 | Rates | `/rates` | `GET /rates`, `PUT /rates` (one row per city: price_per_kg + delivery_fee) |
 
 \* Not in the API yet. See "Open requests for Backend".
@@ -93,6 +94,7 @@ components/              shared UI, skeletons, toaster, language switch
 4. **User name on login** — the login returns only token + role, so the sidebar shows the phone number.
 5. **Public rates** — the landing page calculator needs rates without login (`GET /public/rates`).
 6. **Currency** — prices are whole numbers: USD or IQD?
+7. **Users page** (`/users`) — only `POST /users` exists. Needed: `GET /users` (all users with `is_active` and `created_at`), `PATCH /users/{id}` (edit, ban/unban with `is_active`), `PUT /users/{id}/password`, `DELETE /users/{id}`. A banned user must not be able to log in (403).
 
 ## Team rules
 

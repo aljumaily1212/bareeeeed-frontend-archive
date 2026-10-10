@@ -66,3 +66,33 @@ export const ratesSchema = z
     });
   });
 export type RatesForm = z.infer<typeof ratesSchema>;
+
+// ---------- Users ----------
+
+// Same rules as the API: name ≥ 2, phone 10–15 digits (optional +), password ≥ 8.
+const userName = z.string().trim().min(2, msg("v.nameMin"));
+const userPhone = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9]{10,15}$/, msg("v.phoneApi"));
+const userPassword = z.string().min(8, msg("v.passwordMin"));
+
+export const userCreateSchema = z.object({
+  name: userName,
+  phone: userPhone,
+  password: userPassword,
+  role: z.enum(["staff", "driver"]),
+});
+export type UserCreateForm = z.infer<typeof userCreateSchema>;
+
+export const userEditSchema = z.object({
+  name: userName,
+  phone: userPhone,
+  role: z.enum(["staff", "driver", "customer"]),
+});
+export type UserEditForm = z.infer<typeof userEditSchema>;
+
+export const passwordResetSchema = z
+  .object({ password: userPassword, confirm: z.string() })
+  .refine((d) => d.password === d.confirm, { path: ["confirm"], message: msg("v.passwordMatch") });
+export type PasswordResetForm = z.infer<typeof passwordResetSchema>;

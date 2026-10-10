@@ -94,3 +94,27 @@ export interface CityRate {
   price_per_kg: number;
   delivery_fee: number;
 }
+
+// ---------- User management (staff only) ----------
+
+/** A user as shown on the Users page. TODO(backend): GET /users with is_active + created_at. */
+export interface ManagedUser extends User {
+  is_active: boolean;
+  created_at: string;
+}
+
+/** POST /users — staff create staff and driver accounts (customers register themselves). */
+export interface CreateUserRequest {
+  name: string;
+  phone: string;
+  password: string;
+  role: "staff" | "driver";
+}
+
+/** TODO(backend): PATCH /users/{id} — change details or ban/unban (is_active). */
+export interface UpdateUserRequest {
+  name?: string;
+  phone?: string;
+  role?: Role;
+  is_active?: boolean;
+}

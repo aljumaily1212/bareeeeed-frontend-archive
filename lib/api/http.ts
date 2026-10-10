@@ -3,6 +3,9 @@ import { http } from "./axios";
 import type {
   CityRate,
   CreatePackageRequest,
+  CreateUserRequest,
+  ManagedUser,
+  UpdateUserRequest,
   LoginRequest,
   LoginResponse,
   Package,
@@ -63,6 +66,27 @@ export const httpApi = {
 
   /** Public (no login) rates for the landing page calculator. TODO(backend): not in the API yet. */
   getPublicRates: () => http.get<CityRate[]>("/public/rates").then((r) => r.data),
+
+  // ---------- Users (staff only) ----------
+
+  /** TODO(backend): GET /users is not in the API yet (only /users/drivers). */
+  listUsers: () => http.get<ManagedUser[]>("/users").then((r) => r.data),
+
+  /** POST /users exists. The API returns the user without is_active/created_at, so we fill them in. */
+  createUser: (body: CreateUserRequest) =>
+    http
+      .post<User>("/users", body)
+      .then((r): ManagedUser => ({ is_active: true, created_at: new Date().toISOString(), ...r.data })),
+
+  /** TODO(backend): PATCH /users/{id} */
+  updateUser: (id: number, body: UpdateUserRequest) => http.patch<ManagedUser>(`/users/${id}`, body).then((r) => r.data),
+
+  /** TODO(backend): PUT /users/{id}/password */
+  resetUserPassword: (id: number, password: string) =>
+    http.put<null>(`/users/${id}/password`, { password }).then(() => undefined),
+
+  /** TODO(backend): DELETE /users/{id} */
+  deleteUser: (id: number) => http.delete<null>(`/users/${id}`).then(() => undefined),
 
   /** Turns photo_url from the API into a URL the browser can show (full URL or a path on the API). */
   photoUrl: (url: string) => (/^(https?:|blob:|data:)/.test(url) ? url : `${API_URL}${url}`),
