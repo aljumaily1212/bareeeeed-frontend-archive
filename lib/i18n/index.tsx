@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { ApiError, NETWORK_ERROR } from "../api/errors";
+import { DEFAULT_LOCALE as BOOT_LOCALE, LOCALE_KEY } from "../boot";
 import { ar } from "./ar";
 import { en, type MessageKey } from "./en";
 
 export type Locale = "ar" | "en";
 export type { MessageKey };
 
-export const DEFAULT_LOCALE: Locale = "ar";
-export const LOCALE_KEY = "bareeed.locale";
+export const DEFAULT_LOCALE: Locale = BOOT_LOCALE;
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { ar, en };
 
@@ -86,5 +86,3 @@ export function errorText(err: unknown, t: TFunction): string {
   return t("error.generic");
 }
 
-/** Inline script for <head>: sets lang/dir before the page paints, so there is no LTR→RTL flash. */
-export const localeBootScript = `try{var l=localStorage.getItem("${LOCALE_KEY}");if(l!=="en"&&l!=="ar")l="${DEFAULT_LOCALE}";document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}catch(e){}`;

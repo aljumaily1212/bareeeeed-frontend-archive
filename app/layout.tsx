@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Toaster } from "@/components/toaster";
 import { DeployTestBadge } from "@/components/deploy-test-badge";
-import { DEFAULT_LOCALE, LocaleSync, localeBootScript } from "@/lib/i18n";
-import { ThemeSync, themeBootScript } from "@/lib/theme";
+import { bootScript, DEFAULT_LOCALE } from "@/lib/boot";
+import { LocaleSync } from "@/lib/i18n";
+import { ThemeSync } from "@/lib/theme";
 import "./globals.css";
 
 // One font for both Arabic and English.
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // lang/dir and the dark class are set before paint (script) and kept in sync (LocaleSync, ThemeSync).
     <html lang={DEFAULT_LOCALE} dir="rtl" className={`${plexArabic.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: localeBootScript + themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
       <body className="min-h-full font-sans">
         <LocaleSync />
