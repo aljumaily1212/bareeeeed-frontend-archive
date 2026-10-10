@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Toaster } from "@/components/toaster";
-import { DeployTestBadge } from "@/components/deploy-test-badge";
 import { bootScript, DEFAULT_LOCALE } from "@/lib/boot";
 import { LocaleSync } from "@/lib/i18n";
 import { ThemeSync } from "@/lib/theme";
@@ -31,7 +30,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeSync />
         {children}
         <Toaster />
-        <DeployTestBadge />
       </body>
     </html>
   );
