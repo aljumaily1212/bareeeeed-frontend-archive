@@ -7,7 +7,7 @@ import { api, type CityRate } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { Skeleton } from "@/components/skeleton";
-import { money } from "@/components/ui";
+import { money } from "@/components/common";
 import { AnimatedMoney, Reveal } from "./motion-helpers";
 
 export function PriceCalculator() {
@@ -20,9 +20,6 @@ export function PriceCalculator() {
         <Reveal>
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">{t("landing.calc.title")}</h2>
           <p className="mt-3 text-lg text-slate-600">{t("landing.calc.subtitle")}</p>
-          <p className="mt-6 inline-block rounded-xl bg-slate-100 px-4 py-3 font-mono text-sm text-slate-700" dir="ltr">
-            price = weight × city rate + delivery fee
-          </p>
         </Reveal>
 
         <Reveal delay={0.15}>

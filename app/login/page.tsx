@@ -13,7 +13,7 @@ import { loginSchema, type LoginForm } from "@/lib/validation";
 import { LanguageSwitch } from "@/components/language-switch";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Button, Field, Input } from "@/components/ui";
+import { Button, Field, Input } from "@/components/common";
 
 export default function LoginPage() {
   const router = useRouter();

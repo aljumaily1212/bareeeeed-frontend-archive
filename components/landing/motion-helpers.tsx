@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { motion, useSpring, useTransform } from "motion/react";
 import type { Locale } from "@/lib/i18n";
-import { money } from "@/components/ui";
+import { money } from "@/components/common";
 
 /** Smooth "ease out" curve used across the landing page. */
 export const EASE = [0.22, 1, 0.36, 1] as const;
