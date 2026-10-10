@@ -12,6 +12,7 @@ import { HowItWorks } from "./how-it-works";
 import { Journey } from "./journey";
 import { Navbar } from "./navbar";
 import { PriceCalculator } from "./price-calculator";
+import { Warehouse } from "./warehouse";
 
 /** Public landing page (also the APK download page). Animations respect "reduce motion" settings. */
 export function LandingPage() {
@@ -23,6 +24,7 @@ export function LandingPage() {
       <main className="overflow-x-clip">
         <Hero />
         <HowItWorks />
+        <Warehouse />
         <Journey />
         <PriceCalculator />
         <Features />
