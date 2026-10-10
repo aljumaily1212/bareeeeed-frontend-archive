@@ -140,6 +140,7 @@ export const en = {
   "landing.nav.calculator": "Price calculator",
   "landing.nav.app": "The app",
   "landing.nav.staff": "Staff login",
+  "landing.nav.dashboard": "Dashboard",
 
   "landing.hero.badge": "US stores → your door in Iraq",
   "landing.hero.title1": "Shop from America.",
