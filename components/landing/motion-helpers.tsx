@@ -1,12 +1,22 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type MouseEvent, type ReactNode } from "react";
 import { motion, useSpring, useTransform } from "motion/react";
 import type { Locale } from "@/lib/i18n";
 import { money } from "@/components/common";
 
 /** Smooth "ease out" curve used across the landing page. */
 export const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** Smooth-scroll to the section in the link's href (#id) without adding a browser history entry. */
+export function scrollToSection(e: MouseEvent<HTMLAnchorElement>) {
+  const id = e.currentTarget.getAttribute("href")?.slice(1);
+  const el = id && document.getElementById(id);
+  if (!el) return;
+  e.preventDefault();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+}
 
 /** Fades + slides its content in when it scrolls into view (once). */
 export function Reveal({
