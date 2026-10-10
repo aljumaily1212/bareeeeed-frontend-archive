@@ -270,7 +270,7 @@ export const en = {
   "landing.about.value.honest.title": "Honest",
   "landing.about.value.honest.text": "Clear prices and a photo of every package. No hidden fees, no surprises.",
   "landing.about.value.close.title": "Close to you",
-  "landing.about.value.close.text": "An Iraqi team that understands what you need, in Arabic and English.",
+  "landing.about.value.close.text": "An Iraqi team that understands what you need.",
   "landing.about.value.careful.title": "Careful",
   "landing.about.value.careful.text": "We weigh, photograph and pack every package as if it were our own.",
   "landing.about.teamTitle": "The team behind Bareeeeed",
@@ -289,8 +289,6 @@ export const en = {
   "landing.app.download": "Download for Android",
   "landing.app.soon": "Coming soon",
   "landing.app.apk": "APK file · Android",
-
-  "landing.footer.team": "Team 8 · Techies Lab Projects Month · Zain × Computiq",
 } as const;
 
 export type MessageKey = keyof typeof en;

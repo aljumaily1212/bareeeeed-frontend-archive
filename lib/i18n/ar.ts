@@ -271,7 +271,7 @@ export const ar: Record<MessageKey, string> = {
   "landing.about.value.honest.title": "الصدق",
   "landing.about.value.honest.text": "أسعار واضحة وصورة لكل طرد. بدون رسوم مخفية وبدون مفاجآت.",
   "landing.about.value.close.title": "قريبين منك",
-  "landing.about.value.close.text": "فريق عراقي يفهم احتياجك، بالعربي والإنجليزي.",
+  "landing.about.value.close.text": "فريق عراقي يفهم احتياجك.",
   "landing.about.value.careful.title": "الاهتمام",
   "landing.about.value.careful.text": "نوزن ونصوّر ونغلّف كل طرد كأنه طردنا.",
   "landing.about.teamTitle": "الفريق اللي ورا بريييد",
@@ -290,6 +290,4 @@ export const ar: Record<MessageKey, string> = {
   "landing.app.download": "حمّل لأندرويد",
   "landing.app.soon": "قريباً",
   "landing.app.apk": "ملف APK · أندرويد",
-
-  "landing.footer.team": "الفريق 8 · شهر المشاريع Techies Lab · زين × Computiq",
 };

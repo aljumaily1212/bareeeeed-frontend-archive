@@ -7,8 +7,8 @@ import {
   Clock,
   Database,
   Eye,
+  Earth,
   HeartHandshake,
-  Languages,
   Layers,
   Monitor,
   ShieldCheck,
@@ -25,7 +25,7 @@ const STATS: { value: number; label: MessageKey; icon: LucideIcon }[] = [
   { value: 6, label: "landing.about.stat.team", icon: Users },
   { value: 4, label: "landing.about.stat.weeks", icon: Clock },
   { value: 2, label: "landing.about.stat.apps", icon: Layers },
-  { value: 2, label: "landing.about.stat.languages", icon: Languages },
+  { value: 2, label: "landing.about.stat.languages", icon: Earth },
 ];
 
 const VALUES: { icon: LucideIcon; title: MessageKey; text: MessageKey }[] = [
@@ -34,11 +34,11 @@ const VALUES: { icon: LucideIcon; title: MessageKey; text: MessageKey }[] = [
   { icon: ShieldCheck, title: "landing.about.value.careful.title", text: "landing.about.value.careful.text" },
 ];
 
-const TEAM: { icon: LucideIcon; role: MessageKey; does: MessageKey; count: number }[] = [
-  { icon: Monitor, role: "landing.about.team.frontend", does: "landing.about.team.frontend.does", count: 1 },
-  { icon: Database, role: "landing.about.team.backend", does: "landing.about.team.backend.does", count: 1 },
-  { icon: Smartphone, role: "landing.about.team.mobile", does: "landing.about.team.mobile.does", count: 2 },
-  { icon: Cloud, role: "landing.about.team.devops", does: "landing.about.team.devops.does", count: 2 },
+const TEAM: { icon: LucideIcon; role: MessageKey; does: MessageKey }[] = [
+  { icon: Monitor, role: "landing.about.team.frontend", does: "landing.about.team.frontend.does" },
+  { icon: Database, role: "landing.about.team.backend", does: "landing.about.team.backend.does" },
+  { icon: Smartphone, role: "landing.about.team.mobile", does: "landing.about.team.mobile.does" },
+  { icon: Cloud, role: "landing.about.team.devops", does: "landing.about.team.devops.does" },
 ];
 
 // ---------- Section ----------
@@ -127,11 +127,6 @@ export function About() {
               whileHover={{ y: -6 }}
               className="relative rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-900/5 transition-shadow hover:shadow-xl hover:shadow-brand-900/5"
             >
-              {m.count > 1 && (
-                <span dir="ltr" className="absolute top-3 end-3 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">
-                  ×{m.count}
-                </span>
-              )}
               <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
                 <m.icon className="size-6" aria-hidden />
               </span>
