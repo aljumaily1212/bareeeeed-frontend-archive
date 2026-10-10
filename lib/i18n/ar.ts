@@ -141,6 +141,7 @@ export const ar: Record<MessageKey, string> = {
   "landing.nav.calculator": "حاسبة السعر",
   "landing.nav.app": "التطبيق",
   "landing.nav.staff": "دخول الموظفين",
+  "landing.nav.dashboard": "لوحة التحكم",
 
   "landing.hero.badge": "من متاجر أمريكا ← إلى باب بيتك بالعراق",
   "landing.hero.title1": "تسوّق من أمريكا.",

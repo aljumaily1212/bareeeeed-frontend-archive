@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MotionConfig } from "motion/react";
+import { useIsStaff } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { Logo } from "@/components/logo";
 import { DownloadApp } from "./download-app";
@@ -15,6 +16,7 @@ import { PriceCalculator } from "./price-calculator";
 /** Public landing page (also the APK download page). Animations respect "reduce motion" settings. */
 export function LandingPage() {
   const { t } = useT();
+  const isStaff = useIsStaff();
   return (
     <MotionConfig reducedMotion="user">
       <Navbar />
@@ -30,8 +32,8 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 md:px-8">
           <Logo size={28} className="text-base" />
           <p>{t("landing.footer.team")}</p>
-          <Link href="/login" className="font-medium text-brand-600 hover:underline">
-            {t("landing.nav.staff")}
+          <Link href={isStaff ? "/shipments/requests" : "/login"} className="font-medium text-brand-600 hover:underline">
+            {isStaff ? t("landing.nav.dashboard") : t("landing.nav.staff")}
           </Link>
         </div>
       </footer>

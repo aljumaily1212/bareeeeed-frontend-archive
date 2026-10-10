@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
-import { LogIn } from "lucide-react";
+import { LayoutDashboard, LogIn } from "lucide-react";
+import { useIsStaff } from "@/lib/auth";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
@@ -18,6 +19,7 @@ const LINKS: { href: string; label: MessageKey }[] = [
 
 export function Navbar() {
   const { t } = useT();
+  const isStaff = useIsStaff();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   // White background + shadow once the page is scrolled a little.
@@ -52,12 +54,17 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <LanguageSwitch />
+          {/* Logged-in staff go straight to the dashboard; everyone else sees "Staff login". */}
           <Link
-            href="/login"
+            href={isStaff ? "/shipments/requests" : "/login"}
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-50 transition-colors hover:bg-slate-700"
           >
-            <LogIn className="h-4 w-4 rtl:rotate-180" aria-hidden />
-            <span className="hidden sm:inline">{t("landing.nav.staff")}</span>
+            {isStaff ? (
+              <LayoutDashboard className="h-4 w-4" aria-hidden />
+            ) : (
+              <LogIn className="h-4 w-4 rtl:rotate-180" aria-hidden />
+            )}
+            <span className="hidden sm:inline">{isStaff ? t("landing.nav.dashboard") : t("landing.nav.staff")}</span>
           </Link>
         </div>
       </nav>

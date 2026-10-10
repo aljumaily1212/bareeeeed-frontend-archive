@@ -76,3 +76,9 @@ export function useSession(): { session: Session | null; ready: boolean } {
 export function canUseDashboard(role: Role) {
   return role === "staff";
 }
+
+/** True when a staff account is logged in (used to show "Dashboard" instead of "Staff login"). */
+export function useIsStaff(): boolean {
+  const { session } = useSession();
+  return !!session && canUseDashboard(session.user.role);
+}
