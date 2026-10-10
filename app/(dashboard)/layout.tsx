@@ -53,7 +53,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="border-b border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-e">
         <div className="flex items-center justify-between gap-2 px-4 py-4 md:px-5">
-          <Link href="/shipments/requests" className="text-lg">
+          {/* `replace`: moving inside the dashboard doesn't add history, so Back returns to the landing page */}
+          <Link href="/shipments/requests" replace className="text-lg">
             <Logo size={32} />
           </Link>
           {USE_MOCK && (
@@ -70,6 +71,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Link
                 key={item.href}
                 href={item.href}
+                replace
                 className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${
                   active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100"
                 }`}

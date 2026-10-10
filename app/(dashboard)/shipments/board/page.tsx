@@ -126,7 +126,7 @@ function BoardCard({
               <span className="text-slate-400">{t("board.driverMarks")}</span>
             </p>
           ) : (
-            <Link href="/shipments/assign" className="font-medium text-brand-600 hover:underline">
+            <Link href="/shipments/assign" replace className="font-medium text-brand-600 hover:underline">
               {t("board.assignDriver")} <Arrow />
             </Link>
           )}
