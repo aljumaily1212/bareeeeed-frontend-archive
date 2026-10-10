@@ -27,6 +27,12 @@ export const ar: Record<MessageKey, string> = {
   "login.mockHint": "وضع تجريبي — دخول الموظف:",
 
   "common.refresh": "تحديث",
+  "common.backHome": "الرجوع للرئيسية",
+  "common.goBack": "رجوع",
+  "notFound.title": "الصفحة غير موجودة",
+  "notFound.text": "يبدو إن هذا الطرد ضاع بالطريق. الصفحة اللي تدورها غير موجودة أو انتقلت لمكان ثاني.",
+  "unauth.title": "لازم تسجّل دخول",
+  "unauth.text": "هذه الصفحة لموظفي المخزن فقط. سجّل دخولك بحساب موظف حتى تكمل.",
   "common.search": "ابحث بالرقم أو اسم الزبون أو المدينة",
   "common.retry": "حاول مرة أخرى",
   "common.loadFailed": "تعذّر تحميل البيانات",
