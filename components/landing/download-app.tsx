@@ -70,7 +70,7 @@ function PhoneMockup() {
         <div className="rounded-2xl bg-brand-600 p-3 text-white">
           <p className="text-[10px] opacity-80">{t("landing.hero.addressLabel")}</p>
           <p className="mt-1 font-mono text-sm font-semibold" dir="ltr">
-            BR-10001
+            BRD-100001
           </p>
         </div>
         <div className="mt-3 space-y-2">

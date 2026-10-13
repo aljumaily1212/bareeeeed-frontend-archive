@@ -9,6 +9,7 @@ import type {
   LoginResponse,
   ManagedUser,
   Package,
+  PoBox,
   Shipment,
   ShipmentStatus,
   UpdateUserRequest,
@@ -37,7 +38,8 @@ const users: MockUser[] = [
 const withoutPassword = ({ password: _pw, ...u }: MockUser): ManagedUser => (void _pw, u);
 let nextUserId = 100;
 
-const PO_BOXES = ["BR-10001", "BR-10002", "BR-10003"];
+// PO box number → customer id (same number format as the real API).
+const PO_BOXES: Record<string, number> = { "BRD-100001": 2, "BRD-100002": 3, "BRD-100003": 6, "BRD-100004": 7 };
 
 const packages: Package[] = [];
 
@@ -106,10 +108,24 @@ export const mockApi: Api = {
     return wait<LoginResponse>({ access_token: `mock-token-${user.id}`, token_type: "bearer", role: user.role });
   },
 
+  lookupPoBox: (input: string) => {
+    const number = input.trim().toUpperCase();
+    const customer = users.find((u) => u.id === PO_BOXES[number]);
+    if (!customer) return fail(404, `PO box ${input} does not exist`);
+    return wait<PoBox>({
+      number,
+      customer_id: customer.id,
+      customer_name: customer.name,
+      customer_phone: customer.phone,
+      customer_is_active: customer.is_active,
+      packages_waiting: packages.filter((p) => p.po_box_number === number && p.status === "arrived").length,
+    });
+  },
+
   // Business rule 2: a package can only be registered to an existing PO box.
   createPackage: (body: CreatePackageRequest) => {
     const number = body.po_box_number.trim().toUpperCase();
-    if (!PO_BOXES.includes(number)) return fail(400, `PO box ${body.po_box_number} does not exist`);
+    if (!(number in PO_BOXES)) return fail(400, `PO box ${body.po_box_number} does not exist`);
     const pkg: Package = {
       id: nextPackageId++,
       po_box_number: number,
@@ -157,7 +173,13 @@ export const mockApi: Api = {
 
   // ---------- Users ----------
 
-  listUsers: () => wait(users.map(withoutPassword)),
+  listUsers: () =>
+    wait(
+      users.map((u) => ({
+        ...withoutPassword(u),
+        po_box_number: Object.keys(PO_BOXES).find((n) => PO_BOXES[n] === u.id) ?? null,
+      })),
+    ),
 
   createUser: (body: CreateUserRequest) => {
     if (users.some((u) => u.phone === body.phone)) return fail(400, "Phone number is already used");
