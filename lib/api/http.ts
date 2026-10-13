@@ -10,6 +10,7 @@ import type {
   LoginResponse,
   Package,
   Paginated,
+  PoBox,
   Shipment,
   ShipmentStatus,
   User,
@@ -19,13 +20,11 @@ import type {
 
 const PAGE_SIZE = 100; // the API's maximum
 
-/** GET /shipments returns one page at a time; this fetches every page and returns one list. */
-async function allShipments(status?: ShipmentStatus): Promise<Shipment[]> {
-  const items: Shipment[] = [];
+/** Lists like GET /shipments and GET /users come one page at a time; this fetches every page and returns one list. */
+async function allPages<T>(url: string, params: Record<string, string> = {}): Promise<T[]> {
+  const items: T[] = [];
   for (let page = 1; ; page++) {
-    const { data } = await http.get<Paginated<Shipment>>("/shipments", {
-      params: { ...(status ? { status } : {}), page, page_size: PAGE_SIZE },
-    });
+    const { data } = await http.get<Paginated<T>>(url, { params: { ...params, page, page_size: PAGE_SIZE } });
     items.push(...data.items);
     if (items.length >= data.total || data.items.length === 0) return items;
   }
@@ -33,6 +32,9 @@ async function allShipments(status?: ShipmentStatus): Promise<Shipment[]> {
 
 export const httpApi = {
   login: (body: LoginRequest) => http.post<LoginResponse>("/auth/login", body).then((r) => r.data),
+
+  /** Who owns a PO box. 404 when the number doesn't exist. */
+  lookupPoBox: (number: string) => http.get<PoBox>(`/po-boxes/${encodeURIComponent(number)}`).then((r) => r.data),
 
   // Business rule 2 is checked by the API: an unknown PO box is refused with a clear message.
   createPackage: (body: CreatePackageRequest) => {
@@ -44,7 +46,7 @@ export const httpApi = {
     return http.post<Package>("/packages", form).then((r) => r.data);
   },
 
-  listShipments: allShipments,
+  listShipments: (status?: ShipmentStatus) => allPages<Shipment>("/shipments", status ? { status } : {}),
 
   updateShipmentStatus: (id: number, status: ShipmentStatus) =>
     http.patch<Shipment>(`/shipments/${id}/status`, { status }).then((r) => r.data),
@@ -69,8 +71,7 @@ export const httpApi = {
 
   // ---------- Users (staff only) ----------
 
-  /** TODO(backend): GET /users is not in the API yet (only /users/drivers). */
-  listUsers: () => http.get<ManagedUser[]>("/users").then((r) => r.data),
+  listUsers: () => allPages<ManagedUser>("/users"),
 
   /** POST /users exists. The API returns the user without is_active/created_at, so we fill them in. */
   createUser: (body: CreateUserRequest) =>
@@ -78,14 +79,12 @@ export const httpApi = {
       .post<User>("/users", body)
       .then((r): ManagedUser => ({ is_active: true, created_at: new Date().toISOString(), ...r.data })),
 
-  /** TODO(backend): PATCH /users/{id} */
+  /** Edit, and ban/unban with is_active. */
   updateUser: (id: number, body: UpdateUserRequest) => http.patch<ManagedUser>(`/users/${id}`, body).then((r) => r.data),
 
-  /** TODO(backend): PUT /users/{id}/password */
   resetUserPassword: (id: number, password: string) =>
     http.put<null>(`/users/${id}/password`, { password }).then(() => undefined),
 
-  /** TODO(backend): DELETE /users/{id} */
   deleteUser: (id: number) => http.delete<null>(`/users/${id}`).then(() => undefined),
 
   /** Turns photo_url from the API into a URL the browser can show (full URL or a path on the API). */

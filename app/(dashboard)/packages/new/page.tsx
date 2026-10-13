@@ -4,22 +4,30 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { api, type Package } from "@/lib/api";
+import { Package as PackageIcon, Phone, Search, UserRound } from "lucide-react";
+import { api, ApiError, type Package, type PoBox } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { MAX_PHOTO_MB, packageSchema, type PackageForm } from "@/lib/validation";
-import { Button, Card, EmptyState, Field, Input, PageHeader } from "@/components/common";
+import { Button, Card, EmptyState, Field, FieldError, Input, PageHeader } from "@/components/common";
 
 export default function ReceivePackagePage() {
   const { t } = useT();
   const [fileKey, setFileKey] = useState(0); // changing it clears the file input
   const [preview, setPreview] = useState<string | null>(null);
   const [received, setReceived] = useState<Package[]>([]);
+  // Step 1: find the PO box. Step 2 (the rest of the form) opens once we know who owns it.
+  const [box, setBox] = useState<PoBox | null>(null);
+  const [looking, setLooking] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
 
   const {
     register,
     control,
     handleSubmit,
     reset,
+    trigger,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<PackageForm>({ resolver: zodResolver(packageSchema) });
 
@@ -30,19 +38,45 @@ export default function ReceivePackagePage() {
     };
   }, [preview]);
 
+  async function lookup() {
+    setLookupError(null);
+    if (!(await trigger("po_box_number"))) return;
+    setLooking(true);
+    try {
+      const found = await api.lookupPoBox(getValues("po_box_number").trim());
+      setBox(found);
+      setValue("po_box_number", found.number);
+    } catch (err) {
+      setBox(null);
+      setLookupError(err instanceof ApiError && err.status === 404 ? t("receive.notFound") : errorText(err, t));
+    } finally {
+      setLooking(false);
+    }
+  }
+
   async function onSubmit(values: PackageForm) {
+    if (!box) return;
     try {
       const pkg = await api.createPackage(values);
       setReceived((r) => [pkg, ...r]);
       toast.success(t("toast.packageCreated", { id: pkg.id, box: pkg.po_box_number }));
-      // Reset the form for the next package
-      reset();
+      // Ready for the next package: same customer, empty weight/size/photo.
+      reset({ po_box_number: box.number, weight_kg: NaN, size: "" }); // NaN = empty number input
+      setBox({ ...box, packages_waiting: box.packages_waiting + 1 });
       setPreview(null);
       setFileKey((k) => k + 1);
     } catch (err) {
       toast.error(errorText(err, t));
     }
   }
+
+  const poBoxField = register("po_box_number", {
+    // Typing a different number closes step 2 until the new box is found.
+    onChange: () => {
+      setLookupError(null);
+      if (box) setBox(null);
+    },
+  });
 
   return (
     <>
@@ -51,54 +85,100 @@ export default function ReceivePackagePage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card>
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-            <Field label={t("receive.poBox")} error={errors.po_box_number?.message} hint={t("receive.poBoxHint")}>
-              <Input dir="ltr" placeholder="BR-10001" invalid={!!errors.po_box_number} {...register("po_box_number")} />
+            <Field label={t("receive.poBox")} hint={t("receive.poBoxHint")}>
+              <div className="flex gap-2">
+                <Input
+                  dir="ltr"
+                  placeholder="BRD-100001"
+                  invalid={!!errors.po_box_number || !!lookupError}
+                  {...poBoxField}
+                  onKeyDown={(e) => {
+                    // Enter searches the PO box instead of submitting the form.
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      lookup();
+                    }
+                  }}
+                />
+                <Button type="button" variant="secondary" loading={looking} onClick={lookup} className="shrink-0">
+                  {!looking && <Search className="size-4" aria-hidden />}
+                  {t("receive.lookup")}
+                </Button>
+              </div>
+              <FieldError error={errors.po_box_number?.message} />
+              {lookupError && <span className="block text-xs text-destructive">{lookupError}</span>}
             </Field>
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field label={t("receive.weight")} error={errors.weight_kg?.message}>
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  inputMode="decimal"
-                  invalid={!!errors.weight_kg}
-                  {...register("weight_kg", { valueAsNumber: true })}
+            {box ? (
+              <>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm">
+                  <span className="flex items-center gap-2 font-semibold text-slate-900">
+                    <UserRound className="size-4 text-brand-600" aria-hidden />
+                    {box.customer_name}
+                  </span>
+                  <span className="flex items-center gap-2 text-slate-600">
+                    <Phone className="size-4 text-brand-600" aria-hidden />
+                    <span dir="ltr">{box.customer_phone}</span>
+                  </span>
+                  <span className="flex items-center gap-2 text-slate-600">
+                    <PackageIcon className="size-4 text-brand-600" aria-hidden />
+                    {t("receive.waiting", { n: box.packages_waiting })}
+                  </span>
+                  {!box.customer_is_active && (
+                    <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                      {t("receive.banned")}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label={t("receive.weight")} error={errors.weight_kg?.message}>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      inputMode="decimal"
+                      invalid={!!errors.weight_kg}
+                      {...register("weight_kg", { valueAsNumber: true })}
+                    />
+                  </Field>
+                  <Field label={t("receive.size")} error={errors.size?.message} hint={t("receive.sizeHint")}>
+                    <Input dir="ltr" placeholder="30x20x10 cm" invalid={!!errors.size} {...register("size")} />
+                  </Field>
+                </div>
+
+                <Controller
+                  control={control}
+                  name="photo"
+                  render={({ field, fieldState }) => (
+                    <Field label={t("receive.photo")} error={fieldState.error?.message} hint={t("receive.photoHint", { mb: MAX_PHOTO_MB })}>
+                      <input
+                        key={fileKey}
+                        type="file"
+                        accept="image/*"
+                        onBlur={field.onBlur}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          field.onChange(file);
+                          setPreview(file ? URL.createObjectURL(file) : null);
+                        }}
+                        className="block w-full text-sm text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200"
+                      />
+                    </Field>
+                  )}
                 />
-              </Field>
-              <Field label={t("receive.size")} error={errors.size?.message} hint={t("receive.sizeHint")}>
-                <Input dir="ltr" placeholder="30x20x10 cm" invalid={!!errors.size} {...register("size")} />
-              </Field>
-            </div>
+                {preview && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={preview} alt="" className="h-40 w-40 rounded-lg border border-slate-200 object-cover" />
+                )}
 
-            <Controller
-              control={control}
-              name="photo"
-              render={({ field, fieldState }) => (
-                <Field label={t("receive.photo")} error={fieldState.error?.message} hint={t("receive.photoHint", { mb: MAX_PHOTO_MB })}>
-                  <input
-                    key={fileKey}
-                    type="file"
-                    accept="image/*"
-                    onBlur={field.onBlur}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      field.onChange(file);
-                      setPreview(file ? URL.createObjectURL(file) : null);
-                    }}
-                    className="block w-full text-sm text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200"
-                  />
-                </Field>
-              )}
-            />
-            {preview && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="" className="h-40 w-40 rounded-lg border border-slate-200 object-cover" />
+                <Button type="submit" loading={isSubmitting}>
+                  {t("receive.submit")}
+                </Button>
+              </>
+            ) : (
+              <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">{t("receive.lookupFirst")}</p>
             )}
-
-            <Button type="submit" loading={isSubmitting}>
-              {t("receive.submit")}
-            </Button>
           </form>
         </Card>
 

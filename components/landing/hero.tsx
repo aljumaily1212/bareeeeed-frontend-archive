@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 import { EASE, scrollToSection } from "./motion-helpers";
 
 // Example address shown in the hero (not a real customer).
-const EXAMPLE_ADDRESS = ["Bareeeeed Warehouse", "4120 Commerce Blvd, Suite BR-10001", "Wilmington, DE 19801, USA"];
+const EXAMPLE_ADDRESS = ["Bareeeeed Warehouse", "4120 Commerce Blvd, Suite BRD-100001", "Wilmington, DE 19801, USA"];
 
 const container = {
   hidden: {},
@@ -107,7 +107,7 @@ function HeroVisual() {
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-slate-500">{t("landing.hero.addressLabel")}</p>
           <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
-            {t("landing.hero.poBox")} · <span dir="ltr">BR-10001</span>
+            {t("landing.hero.poBox")} · <span dir="ltr">BRD-100001</span>
           </span>
         </div>
         <div dir="ltr" className="mt-4 space-y-1 text-left font-mono text-[15px] text-slate-800">

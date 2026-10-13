@@ -1,6 +1,7 @@
 import axios, { AxiosError, type AxiosResponse } from "axios";
 import { API_URL } from "../config";
 import { clearSession, getToken } from "../auth";
+import { DEFAULT_LOCALE, LOCALE_KEY } from "../boot";
 import { ApiError, NETWORK_ERROR } from "./errors";
 import type { ApiEnvelope } from "./types";
 
@@ -12,13 +13,23 @@ export const http = axios.create({
   timeout: 20_000,
 });
 
-// ---------- Request interceptor: attach the token ----------
+/** The language picked on the site, so the API sends its messages in the same language. */
+function currentLocale() {
+  try {
+    return localStorage.getItem(LOCALE_KEY) ?? DEFAULT_LOCALE;
+  } catch {
+    return DEFAULT_LOCALE;
+  }
+}
+
+// ---------- Request interceptor: attach the token and the language ----------
 http.interceptors.request.use((config) => {
   const isPublic = PUBLIC_PATHS.some((p) => config.url?.startsWith(p));
   const token = getToken();
   if (!isPublic && token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  config.headers["Accept-Language"] = currentLocale();
   return config;
 });
 

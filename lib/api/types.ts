@@ -51,6 +51,16 @@ export interface Package {
   arrived_at: string;
 }
 
+/** GET /po-boxes/{number}: who owns a PO box and how many packages are waiting in the warehouse. */
+export interface PoBox {
+  number: string;
+  customer_id: number;
+  customer_name: string;
+  customer_phone: string;
+  customer_is_active: boolean;
+  packages_waiting: number;
+}
+
 /** Sent as multipart/form-data to POST /packages. `size` is free text, e.g. "30x20x10 cm". */
 export interface CreatePackageRequest {
   po_box_number: string;
@@ -97,10 +107,11 @@ export interface CityRate {
 
 // ---------- User management (staff only) ----------
 
-/** A user as shown on the Users page. TODO(backend): GET /users with is_active + created_at. */
+/** A user as shown on the Users page (GET /users). Customers also have their PO box number. */
 export interface ManagedUser extends User {
   is_active: boolean;
   created_at: string;
+  po_box_number?: string | null;
 }
 
 /** POST /users — staff create staff and driver accounts (customers register themselves). */
