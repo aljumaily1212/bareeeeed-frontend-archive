@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { MapPin, Scale } from "lucide-react";
 import { api, type CityRate } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { cityName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { Skeleton } from "@/components/skeleton";
 import { money } from "@/components/common";
@@ -73,7 +74,7 @@ function CalculatorForm({ rates }: { rates: CityRate[] }) {
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
                 />
               )}
-              <span className="relative">{c.city}</span>
+              <span className="relative">{cityName(c, locale)}</span>
             </button>
           );
         })}

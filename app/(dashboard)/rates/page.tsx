@@ -5,6 +5,7 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { api, type CityRate } from "@/lib/api";
+import { cityName } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { ratesSchema, type RatesForm as RatesFormValues } from "@/lib/validation";
@@ -141,7 +142,9 @@ function PriceCheck({ rates }: { rates: CityRate[] }) {
         <Field label={t("rates.city")}>
           <Select value={city} onChange={(e) => setCity(e.target.value)}>
             {rates.map((c) => (
-              <option key={c.city}>{c.city}</option>
+              <option key={c.city} value={c.city}>
+                {cityName(c, locale)}
+              </option>
             ))}
           </Select>
         </Field>

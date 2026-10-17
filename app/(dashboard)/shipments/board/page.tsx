@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { api, type Shipment, type ShipmentStatus, type User } from "@/lib/api";
 import { customerName, driverName } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
-import { nextStatus } from "@/lib/status";
+import { nextStaffStatus } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
 import { BoardSkeleton } from "@/components/skeleton";
 import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/common";
@@ -25,7 +25,7 @@ export default function ShipmentBoardPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
 
   async function moveForward(s: Shipment) {
-    const to = nextStatus(s.status);
+    const to = nextStaffStatus(s.status);
     if (!to) return;
     setBusyId(s.id);
     try {
@@ -57,7 +57,7 @@ export default function ShipmentBoardPage() {
   const q = search.trim().toLowerCase();
   const { drivers } = state.data;
   const items = state.data.shipments.filter(
-    (s) => !q || [String(s.id), customerName(s, t), s.city].some((v) => v.toLowerCase().includes(q)),
+    (s) => !q || [String(s.id), customerName(s, t), s.customer_phone ?? "", s.city].some((v) => v.toLowerCase().includes(q)),
   );
 
   return (
@@ -104,7 +104,7 @@ function BoardCard({
   onMove: () => void;
 }) {
   const { t, locale } = useT();
-  const to = nextStatus(s.status);
+  const to = nextStaffStatus(s.status);
   const driver = driverName(s.driver_id, drivers);
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm">
@@ -117,20 +117,21 @@ function BoardCard({
         {s.city} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
       </p>
 
-      {s.status === "out_for_delivery" ? (
-        <div className="mt-3 text-xs">
-          {driver ? (
-            <p className="text-slate-600">
+      {s.status === "arrived_in_iraq" ? (
+        // Assigning a driver is what sends it out for delivery (done on the Assign driver page).
+        <Link href="/shipments/assign" replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
+          {t("board.assignDriver")} <Arrow />
+        </Link>
+      ) : s.status === "out_for_delivery" ? (
+        <p className="mt-3 text-xs text-slate-600">
+          {driver && (
+            <>
               {t("board.driver")} <strong>{driver}</strong>
               <br />
-              <span className="text-slate-400">{t("board.driverMarks")}</span>
-            </p>
-          ) : (
-            <Link href="/shipments/assign" replace className="font-medium text-brand-600 hover:underline">
-              {t("board.assignDriver")} <Arrow />
-            </Link>
+            </>
           )}
-        </div>
+          <span className="text-slate-400">{t("board.driverMarks")}</span>
+        </p>
       ) : (
         to && (
           <Button variant="secondary" className="mt-3 w-full !px-2 !py-1.5 text-xs" loading={busy} onClick={onMove}>

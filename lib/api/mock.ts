@@ -1,4 +1,4 @@
-import { isForwardMove } from "../status";
+import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
 import type { Api } from "./http";
 import type {
@@ -44,10 +44,10 @@ const PO_BOXES: Record<string, number> = { "BRD-100001": 2, "BRD-100002": 3, "BR
 const packages: Package[] = [];
 
 let rates: CityRate[] = [
-  { id: 1, city: "Baghdad", price_per_kg: 8000, delivery_fee: 5000 },
-  { id: 2, city: "Basra", price_per_kg: 9000, delivery_fee: 7000 },
-  { id: 3, city: "Erbil", price_per_kg: 9000, delivery_fee: 7000 },
-  { id: 4, city: "Najaf", price_per_kg: 9500, delivery_fee: 7000 },
+  { id: 1, city: "Baghdad", city_ar: "بغداد", price_per_kg: 8000, delivery_fee: 5000 },
+  { id: 2, city: "Basra", city_ar: "البصرة", price_per_kg: 9000, delivery_fee: 7000 },
+  { id: 3, city: "Erbil", city_ar: "أربيل", price_per_kg: 9000, delivery_fee: 7000 },
+  { id: 4, city: "Najaf", city_ar: "النجف", price_per_kg: 9500, delivery_fee: 7000 },
 ];
 
 /** Business rule 4: price = weight × city rate + home delivery fee (whole number). */
@@ -68,9 +68,12 @@ function ship(
   age: number,
   driverId: number | null = null,
 ): Shipment {
+  const customer = users.find((u) => u.id === customerId);
   return {
     id,
     customer_id: customerId,
+    customer_name: customer?.name,
+    customer_phone: customer?.phone,
     package_ids: [id * 10 + 1],
     city,
     address,
@@ -89,7 +92,7 @@ const shipments: Shipment[] = [
   ship(104, 2, "Baghdad", "Al-Karrada, St 62", 3.2, "packing", 2),
   ship(105, 3, "Basra", "Al-Jazair St, House 41", 0.8, "shipped", 4),
   ship(106, 6, "Najaf", "Al-Kufa Rd, House 9", 4.5, "arrived_in_iraq", 6),
-  ship(107, 2, "Baghdad", "Zayouna, St 5, House 18", 1.9, "out_for_delivery", 8),
+  ship(107, 2, "Baghdad", "Zayouna, St 5, House 18", 1.9, "arrived_in_iraq", 8),
   ship(108, 3, "Basra", "Al-Tuwaisa, House 3", 2.0, "out_for_delivery", 8, 4),
   ship(109, 6, "Erbil", "Ainkawa, House 77", 6.3, "delivered", 12, 5),
 ];
@@ -142,21 +145,27 @@ export const mockApi: Api = {
   listShipments: (status?: ShipmentStatus) => wait(shipments.filter((s) => !status || s.status === status)),
 
   // Business rule 5: status only moves forward, one step at a time.
+  // Staff can only set packing / shipped / arrived_in_iraq; out_for_delivery comes from assigning a driver.
   updateShipmentStatus: (id: number, status: ShipmentStatus) => {
     const s = shipments.find((x) => x.id === id);
     if (!s) return fail(404, `Shipment #${id} not found`);
-    if (!isForwardMove(s.status, status)) return fail(400, `Cannot move from "${s.status}" to "${status}"`);
+    if (status === "out_for_delivery") return fail(400, "Assign a driver instead: that sends the shipment out for delivery");
+    if (!STAFF_STATUSES.includes(status) || !isForwardMove(s.status, status)) {
+      return fail(400, `Cannot move from "${s.status}" to "${status}"`);
+    }
     s.status = status;
     return wait(s);
   },
 
+  // Assigning a driver sends an arrived shipment out for delivery.
   assignDriver: (id: number, driverId: number) => {
     const s = shipments.find((x) => x.id === id);
     const driver = users.find((u) => u.id === driverId && u.role === "driver");
     if (!s) return fail(404, `Shipment #${id} not found`);
-    if (!driver) return fail(400, "That user is not a driver");
-    if (s.status !== "out_for_delivery") return fail(400, "Only shipments out for delivery can get a driver");
+    if (!driver || !driver.is_active) return fail(400, "This driver is not available");
+    if (s.status !== "arrived_in_iraq") return fail(400, "Only shipments that arrived in Iraq can get a driver");
     s.driver_id = driver.id;
+    s.status = "out_for_delivery";
     return wait(s);
   },
 
