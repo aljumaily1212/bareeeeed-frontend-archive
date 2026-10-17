@@ -66,8 +66,8 @@ export const httpApi = {
       })
       .then((r) => r.data),
 
-  /** Public (no login) rates for the landing page calculator. TODO(backend): not in the API yet. */
-  getPublicRates: () => http.get<CityRate[]>("/public/rates").then((r) => r.data),
+  /** Rates for the landing page calculator. GET /rates is public (no login needed); only PUT needs staff. */
+  getPublicRates: () => http.get<CityRate[]>("/rates").then((r) => r.data),
 
   // ---------- Users (staff only) ----------
 

@@ -47,7 +47,7 @@ export default function ShippingRequestsPage() {
 
   const q = search.trim().toLowerCase();
   const rows = state.data.filter(
-    (s) => !q || [String(s.id), customerName(s, t), s.city].some((v) => v.toLowerCase().includes(q)),
+    (s) => !q || [String(s.id), customerName(s, t), s.customer_phone ?? "", s.city].some((v) => v.toLowerCase().includes(q)),
   );
 
   return (
@@ -80,7 +80,14 @@ export default function ShippingRequestsPage() {
                 <Fragment key={s.id}>
                   <TableRow className="[&>td]:px-4 [&>td]:py-3">
                     <TableCell className="font-medium">#{s.id}</TableCell>
-                    <TableCell>{customerName(s, t)}</TableCell>
+                    <TableCell>
+                      {customerName(s, t)}
+                      {s.customer_phone && (
+                        <span className="block text-xs text-muted-foreground" dir="ltr">
+                          {s.customer_phone}
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell>{s.city}</TableCell>
                     <TableCell className="whitespace-nowrap">{t("common.kg", { n: s.total_weight_kg })}</TableCell>
                     <TableCell className="whitespace-nowrap" dir="ltr">{money(s.price, locale)}</TableCell>

@@ -71,7 +71,11 @@ export interface CreatePackageRequest {
 
 // ---------- Shipments ----------
 
-/** Forward-only flow (business rule 5). */
+/**
+ * Forward-only flow (business rule 5). Staff move packing → shipped → arrived_in_iraq by hand;
+ * assigning a driver sends it out_for_delivery; the driver marks it delivered in the app.
+ * A failed delivery goes back to arrived_in_iraq so staff can assign a driver again.
+ */
 export type ShipmentStatus =
   | "requested"
   | "packing"
@@ -91,16 +95,18 @@ export interface Shipment {
   status: ShipmentStatus;
   driver_id: number | null;
   created_at: string;
-  /** Not sent by the API yet (asked backend). Shown when present, otherwise "Customer #id". */
+  /** Sent by the staff endpoints (GET /shipments, status, driver). Optional so older data still works. */
   customer_name?: string;
+  customer_phone?: string;
 }
 
 // ---------- Rates ----------
 
-/** One row per city. Prices are whole numbers. */
+/** One row per city. Prices are whole numbers. `city_ar` is the Arabic name (sent by the API, not saved by us). */
 export interface CityRate {
   id?: number;
   city: string;
+  city_ar?: string;
   price_per_kg: number;
   delivery_fee: number;
 }

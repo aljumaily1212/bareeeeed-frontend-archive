@@ -10,6 +10,9 @@ export const STATUS_FLOW: ShipmentStatus[] = [
   "delivered",
 ];
 
+/** The statuses staff set by hand (PATCH /shipments/{id}/status). Out for delivery comes from assigning a driver. */
+export const STAFF_STATUSES: ShipmentStatus[] = ["packing", "shipped", "arrived_in_iraq"];
+
 export const STATUS_COLOR: Record<ShipmentStatus, string> = {
   requested: "bg-slate-100 text-slate-700",
   packing: "bg-amber-100 text-amber-800",
@@ -22,6 +25,12 @@ export const STATUS_COLOR: Record<ShipmentStatus, string> = {
 export function nextStatus(status: ShipmentStatus): ShipmentStatus | null {
   const i = STATUS_FLOW.indexOf(status);
   return i >= 0 && i < STATUS_FLOW.length - 1 ? STATUS_FLOW[i + 1] : null;
+}
+
+/** The next status staff can set with a button, or null (arrived → assign a driver; out for delivery → the driver). */
+export function nextStaffStatus(status: ShipmentStatus): ShipmentStatus | null {
+  const to = nextStatus(status);
+  return to && STAFF_STATUSES.includes(to) ? to : null;
 }
 
 export function isForwardMove(from: ShipmentStatus, to: ShipmentStatus) {
