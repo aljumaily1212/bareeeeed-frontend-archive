@@ -39,16 +39,14 @@ The API is described on the backend's `/docs` page (staging: `https://178.18.249
 
 | Page | Route | API |
 |---|---|---|
-| Landing page (public, APK download) | `/` | `GET /public/rates`* |
+| Landing page (public, APK download) | `/` | `GET /rates` (public, no login) |
 | Login | `/login` | `POST /auth/login` |
 | Receive package | `/packages/new` | `GET /po-boxes/{number}` (who owns it), then `POST /packages` (form-data: po_box_number, weight_kg, size, photo) |
-| Shipping requests | `/shipments/requests` | `GET /shipments?status=requested`, `PATCH /shipments/{id}/status` |
-| Shipment board | `/shipments/board` | `GET /shipments`, `GET /users/drivers`, `PATCH /shipments/{id}/status` |
-| Assign driver | `/shipments/assign` | `GET /shipments?status=out_for_delivery`, `GET /users/drivers`, `POST /shipments/{id}/driver` |
+| Shipping requests | `/shipments/requests` | `GET /shipments?status=requested` (with customer name + phone), `PATCH /shipments/{id}/status` |
+| Shipment board | `/shipments/board` | `GET /shipments`, `GET /users/drivers`, `PATCH /shipments/{id}/status` (staff set packing / shipped / arrived_in_iraq only) |
+| Assign driver | `/shipments/assign` | `GET /shipments?status=arrived_in_iraq`, `GET /users/drivers`, `POST /shipments/{id}/driver` (assigns and sends it out for delivery) |
 | Users (staff, drivers, customers) | `/users` | `GET /users`, `POST /users`, `PATCH /users/{id}` (edit, ban with `is_active`), `PUT /users/{id}/password`, `DELETE /users/{id}` |
 | Rates | `/rates` | `GET /rates`, `PUT /rates` (one row per city: price_per_kg + delivery_fee) |
-
-\* Not in the API yet. See "Open requests for Backend".
 
 `GET /shipments` and `GET /users` are paginated (max `page_size` 100); `lib/api/http.ts` fetches every page.
 Package photos: `photo_url` from the API is a path, shown as `NEXT_PUBLIC_API_URL + photo_url`.
@@ -91,9 +89,7 @@ components/              shared UI, skeletons, toaster, language switch
 ## Open requests for Backend
 
 1. **CORS** — `CORS_ORIGINS` on the server must include `http://localhost:3000` and the dashboard staging URL (now `https://178.18.249.160:3008`).
-2. **Names on a shipment** — `customer_name`. Until then the dashboard shows "Customer #id".
-3. **User name on login** — the login returns only token + role, so the sidebar shows the phone number.
-4. **Public rates** — the landing page calculator needs rates without login (`GET /public/rates`).
+2. **User name on login** — the login returns only token + role, so the sidebar shows the phone number.
 
 ## Team rules
 
