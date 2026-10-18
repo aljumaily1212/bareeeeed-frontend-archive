@@ -4,15 +4,22 @@ import type {
   CityRate,
   CreatePackageRequest,
   CreateUserRequest,
+  Address,
   ManagedUser,
+  MyShipment,
   UpdateUserRequest,
   LoginRequest,
   LoginResponse,
   Package,
+  PackageStatus,
   Paginated,
   PoBox,
+  Quote,
+  RegisterRequest,
+  RegisterResult,
   Shipment,
   ShipmentStatus,
+  ShippingRequest,
   User,
 } from "./types";
 
@@ -86,6 +93,26 @@ export const httpApi = {
     http.put<null>(`/users/${id}/password`, { password }).then(() => undefined),
 
   deleteUser: (id: number) => http.delete<null>(`/users/${id}`).then(() => undefined),
+
+  // ---------- Customer (same endpoints as the mobile app) ----------
+
+  /** Creates a customer account (public). The customer gets their own PO box number. */
+  register: (body: RegisterRequest) => http.post<RegisterResult>("/auth/register", body).then((r) => r.data),
+
+  myAddress: () => http.get<Address>("/me/address").then((r) => r.data),
+
+  /** Newest first. status=arrived → the ones that can still be shipped. */
+  myPackages: (status?: PackageStatus) =>
+    http.get<Package[]>("/me/packages", { params: status ? { status } : {} }).then((r) => r.data),
+
+  /** Each shipment with its tracking timeline and (while out for delivery) the delivery code. */
+  myShipments: () => http.get<MyShipment[]>("/me/shipments").then((r) => r.data),
+
+  /** Business rule 3: only the customer's own arrived packages. The server calculates the price. */
+  requestShipping: (body: ShippingRequest) => http.post<Shipment>("/shipments", body).then((r) => r.data),
+
+  quote: (weight: number, city: string) =>
+    http.get<Quote>("/shipping/quote", { params: { weight, city } }).then((r) => r.data),
 
   /** Turns photo_url from the API into a URL the browser can show (full URL or a path on the API). */
   photoUrl: (url: string) => (/^(https?:|blob:|data:)/.test(url) ? url : `${API_URL}${url}`),

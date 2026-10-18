@@ -1,0 +1,164 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { api, type CityRate } from "@/lib/api";
+import { cityName } from "@/lib/display";
+import { errorText, useT } from "@/lib/i18n";
+import { useLoad } from "@/lib/useLoad";
+import { shippingSchema, type ShippingForm } from "@/lib/validation";
+import { PackageInfo } from "@/components/account";
+import { CardsSkeleton } from "@/components/skeleton";
+import { Button, Card, EmptyState, ErrorState, Field, Input, PageHeader, Select, money } from "@/components/common";
+
+export default function MyPackagesPage() {
+  const { t } = useT();
+  const { state, reload } = useLoad(async () => {
+    const [packages, rates] = await Promise.all([api.myPackages(), api.getPublicRates()]);
+    return { packages, rates };
+  });
+  const [selected, setSelected] = useState<number[]>([]);
+
+  const header = <PageHeader title={t("account.packages.title")} description={t("account.packages.description")} />;
+
+  if (state.status === "loading") return <>{header}<CardsSkeleton /></>;
+  if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
+
+  const { packages, rates } = state.data;
+  if (packages.length === 0) {
+    return (
+      <>
+        {header}
+        <EmptyState title={t("account.packages.empty")} description={t("account.packages.emptyHint")} />
+      </>
+    );
+  }
+
+  const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  // Only packages still in the warehouse can be shipped (business rule 3).
+  const weight = Math.round(packages.filter((p) => selected.includes(p.id)).reduce((sum, p) => sum + p.weight_kg, 0) * 100) / 100;
+
+  return (
+    <>
+      {header}
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <ul className="space-y-2">
+          {packages.map((p) => {
+            const canShip = p.status === "arrived";
+            const checked = selected.includes(p.id);
+            return (
+              <li key={p.id}>
+                <label
+                  className={`flex items-center gap-3 rounded-xl border bg-white p-3 ${
+                    checked ? "border-brand-400 ring-2 ring-brand-100" : "border-slate-200"
+                  } ${canShip ? "cursor-pointer" : "opacity-70"}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="size-4 shrink-0 accent-brand-600"
+                    checked={checked}
+                    disabled={!canShip}
+                    onChange={() => toggle(p.id)}
+                    aria-label={t("account.packages.select", { id: p.id })}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <PackageInfo pkg={p} />
+                  </div>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+
+        <RequestShipping packageIds={selected} weight={weight} rates={rates} />
+      </div>
+    </>
+  );
+}
+
+/** City + address in Iraq, the price for the chosen packages, then POST /shipments. */
+function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; weight: number; rates: CityRate[] }) {
+  const router = useRouter();
+  const { t, locale } = useT();
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ShippingForm>({ resolver: zodResolver(shippingSchema), defaultValues: { city: rates[0]?.city ?? "", address: "" } });
+  const city = useWatch({ control, name: "city" });
+
+  // The price from the API for this weight and city (the same quote the mobile app shows).
+  const { state: quote } = useLoad(
+    () => (weight > 0 && city ? api.quote(weight, city) : Promise.resolve(null)),
+    `${weight}|${city}`,
+  );
+
+  async function onSubmit(values: ShippingForm) {
+    if (packageIds.length === 0) {
+      toast.error(t("account.ship.pickFirst"));
+      return;
+    }
+    try {
+      const shipment = await api.requestShipping({ package_ids: packageIds, city: values.city, address: values.address });
+      toast.success(t("toast.shippingRequested", { id: shipment.id }));
+      router.replace("/account/shipments");
+    } catch (err) {
+      toast.error(errorText(err, t));
+    }
+  }
+
+  return (
+    <Card className="h-fit lg:sticky lg:top-36">
+      <h2 className="font-semibold">{t("account.ship.title")}</h2>
+      <p className="mb-4 text-sm text-slate-500">
+        {packageIds.length === 0
+          ? t("account.ship.pickFirst")
+          : t("account.packages.selected", { n: packageIds.length, kg: weight })}
+      </p>
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <Field label={t("account.ship.city")} error={errors.city?.message}>
+          <Select {...register("city")}>
+            {rates.map((r) => (
+              <option key={r.city} value={r.city}>
+                {cityName(r, locale)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("account.ship.address")} error={errors.address?.message}>
+          <Input placeholder={t("account.ship.addressHint")} invalid={!!errors.address} {...register("address")} />
+        </Field>
+
+        {packageIds.length > 0 && (
+          <div className="rounded-lg bg-slate-50 p-3 text-sm">
+            <p className="text-slate-500">{t("account.ship.price")}</p>
+            {quote.status === "success" && quote.data ? (
+              <>
+                <p className="text-xs text-slate-500" dir="ltr">
+                  {quote.data.weight_kg} kg × {money(quote.data.price_per_kg, locale)} + {money(quote.data.delivery_fee, locale)}
+                </p>
+                <p className="mt-1 text-xl font-semibold" dir="ltr">
+                  {money(quote.data.price, locale)}
+                </p>
+              </>
+            ) : quote.status === "error" ? (
+              <p className="text-red-600">{errorText(quote.error, t)}</p>
+            ) : (
+              <p className="mt-1 h-7 w-28 animate-pulse rounded bg-slate-200" aria-hidden />
+            )}
+            <p className="mt-2 text-xs text-slate-400">{t("account.ship.priceHint")}</p>
+          </div>
+        )}
+
+        <Button type="submit" loading={isSubmitting} disabled={packageIds.length === 0} className="w-full">
+          {t("account.ship.submit")}
+        </Button>
+      </form>
+    </Card>
+  );
+}

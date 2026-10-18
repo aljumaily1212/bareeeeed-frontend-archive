@@ -27,9 +27,9 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
 
-  // Already logged in → go to the dashboard.
+  // Already logged in as staff → go to the dashboard (a logged-in customer can still log in here as staff).
   useEffect(() => {
-    if (session) router.replace("/shipments/requests");
+    if (session && canUseDashboard(session.user.role)) router.replace("/shipments/requests");
   }, [session, router]);
 
   async function onSubmit(values: LoginForm) {

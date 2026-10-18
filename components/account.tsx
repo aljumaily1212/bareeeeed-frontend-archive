@@ -1,0 +1,71 @@
+"use client";
+
+import Link from "next/link";
+import { api, type Package } from "@/lib/api";
+import { useT } from "@/lib/i18n";
+import { shortDate } from "@/components/common";
+import { LanguageSwitch } from "@/components/language-switch";
+import { LogoMark, Wordmark } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+/** Frame for the customer login and sign-up pages: logo, title, the form, and a link under it. */
+export function AuthShell({
+  title,
+  subtitle,
+  children,
+  footer,
+}: {
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="absolute top-4 end-4 flex gap-2">
+        <ThemeToggle />
+        <LanguageSwitch />
+      </div>
+
+      <div className="w-full max-w-sm">
+        <div className="mb-8 text-center">
+          <Link href="/" className="inline-block">
+            <LogoMark size={56} className="mx-auto mb-3 rounded-2xl shadow-lg shadow-brand-600/30" />
+            <span className="text-2xl">
+              <Wordmark />
+            </span>
+          </Link>
+          <h1 className="mt-4 text-xl font-semibold">{title}</h1>
+          <p className="text-sm text-slate-500">{subtitle}</p>
+        </div>
+        {children}
+        {footer && <p className="mt-4 text-center text-sm text-slate-600">{footer}</p>}
+      </div>
+    </main>
+  );
+}
+
+/** A package with its photo, weight, size and status (used on the home page and on My packages). */
+export function PackageInfo({ pkg }: { pkg: Package }) {
+  const { t, locale } = useT();
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={api.photoUrl(pkg.photo_url)} alt="" className="size-14 shrink-0 rounded-lg border border-slate-200 object-cover" />
+      <div className="min-w-0 text-sm">
+        <p className="font-medium">#{pkg.id}</p>
+        <p className="text-slate-500">
+          {t("common.kg", { n: pkg.weight_kg })} · <span dir="ltr">{pkg.size}</span>
+        </p>
+        <p className="text-xs text-slate-400">{shortDate(pkg.arrived_at, locale)}</p>
+      </div>
+      <span
+        className={`ms-auto whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${
+          pkg.status === "arrived" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+        }`}
+      >
+        {t(`packageStatus.${pkg.status}`)}
+      </span>
+    </div>
+  );
+}

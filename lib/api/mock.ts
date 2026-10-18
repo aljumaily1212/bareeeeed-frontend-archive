@@ -1,17 +1,25 @@
+import { getToken } from "../auth";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
 import type { Api } from "./http";
 import type {
+  Address,
   CityRate,
   CreatePackageRequest,
   CreateUserRequest,
   LoginRequest,
   LoginResponse,
   ManagedUser,
+  MyShipment,
   Package,
+  PackageStatus,
   PoBox,
+  Quote,
+  RegisterRequest,
   Shipment,
   ShipmentStatus,
+  ShippingRequest,
+  TimelineEntry,
   UpdateUserRequest,
 } from "./types";
 
@@ -20,6 +28,8 @@ import type {
 // Data lives in memory: a full page reload resets it.
 
 export const MOCK_LOGIN = { phone: "07700000000", password: "staff123" };
+/** Mock customer (Ali Hassan, PO box BRD-100001) for the customer area. */
+export const MOCK_CUSTOMER_LOGIN = { phone: "07701111111", password: "customer123" };
 
 type MockUser = ManagedUser & { password: string };
 
@@ -101,7 +111,64 @@ const wait = <T>(value: T, ms = 600) => new Promise<T>((r) => setTimeout(() => r
 const fail = (status: number, message: string) =>
   new Promise<never>((_, reject) => setTimeout(() => reject(new ApiError(status, message)), 600));
 
-let nextPackageId = 1;
+// ---------- Customer data (same shapes as /me/* on the real API) ----------
+
+// A simple box picture so mock packages have a photo.
+const BOX_PHOTO =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#eef2ff"/><path d="M60 24 L92 40 L60 56 L28 40 Z" fill="#c7d2fe"/><path d="M28 40 L60 56 L60 96 L28 80 Z" fill="#a5b4fc"/><path d="M92 40 L92 80 L60 96 L60 56 Z" fill="#818cf8"/></svg>`,
+  );
+
+const boxOf = (customerId: number) => Object.keys(PO_BOXES).find((n) => PO_BOXES[n] === customerId) ?? null;
+
+// Every shipment holds one package; customer 2 (Ali, BRD-100001) also has two packages waiting in the warehouse.
+for (const s of shipments) {
+  const box = boxOf(s.customer_id);
+  if (!box) continue;
+  packages.push({
+    id: s.package_ids[0],
+    po_box_number: box,
+    weight_kg: s.total_weight_kg,
+    size: "30x20x10 cm",
+    photo_url: BOX_PHOTO,
+    status: "in_shipment",
+    arrived_at: daysAgo(14),
+  });
+}
+packages.push(
+  { id: 1, po_box_number: "BRD-100001", weight_kg: 1.2, size: "25x15x10 cm", photo_url: BOX_PHOTO, status: "arrived", arrived_at: daysAgo(1) },
+  { id: 2, po_box_number: "BRD-100001", weight_kg: 3.4, size: "40x30x20 cm", photo_url: BOX_PHOTO, status: "arrived", arrived_at: daysAgo(3) },
+);
+
+let nextPackageId = 3;
+let nextShipmentId = 200;
+let nextBox = 100005;
+
+/** The logged-in customer, from the mock token "mock-token-<id>". */
+function me() {
+  const id = Number(getToken()?.replace("mock-token-", ""));
+  return users.find((u) => u.id === id && u.role === "customer") ?? null;
+}
+
+/** Tracking history: one "status_changed" step per status reached so far, an hour apart. */
+function timeline(s: Shipment): TimelineEntry[] {
+  const flow: ShipmentStatus[] = ["requested", "packing", "shipped", "arrived_in_iraq", "out_for_delivery", "delivered"];
+  const start = new Date(s.created_at).getTime();
+  return flow.slice(0, flow.indexOf(s.status) + 1).map((status, i) => ({
+    event: "status_changed",
+    status,
+    reason: null,
+    note: null,
+    at: new Date(start + i * 3_600_000).toISOString(),
+  }));
+}
+
+const asMine = (s: Shipment): MyShipment => ({
+  ...s,
+  delivery_code: s.status === "out_for_delivery" ? "4821" : null,
+  timeline: timeline(s),
+});
 
 export const mockApi: Api = {
   login: ({ phone, password }: LoginRequest) => {
@@ -219,6 +286,83 @@ export const mockApi: Api = {
     if (i < 0) return fail(404, `User #${id} not found`);
     users.splice(i, 1);
     return wait(undefined);
+  },
+
+  // ---------- Customer ----------
+
+  register: (body: RegisterRequest) => {
+    if (users.some((u) => u.phone === body.phone)) return fail(400, "Phone number is already used");
+    const user: MockUser = { id: nextUserId++, ...body, role: "customer", is_active: true, created_at: new Date().toISOString() };
+    users.push(user);
+    const box = `BRD-${nextBox++}`;
+    PO_BOXES[box] = user.id;
+    return wait({ user: { id: user.id, name: user.name, phone: user.phone, role: user.role }, po_box_number: box });
+  },
+
+  myAddress: () => {
+    const user = me();
+    const box = user && boxOf(user.id);
+    if (!user || !box) return fail(401, "Please log in again");
+    return wait<Address>({
+      name: user.name,
+      po_box_number: box,
+      street: `4120 Commerce Blvd, Suite ${box}`,
+      city: "Wilmington",
+      state: "DE",
+      zip_code: "19801",
+      country: "USA",
+      full_address: `${user.name}\n4120 Commerce Blvd, Suite ${box}\nWilmington, DE 19801, USA`,
+    });
+  },
+
+  myPackages: (status?: PackageStatus) => {
+    const box = boxOf(me()?.id ?? -1);
+    const mine = packages.filter((p) => p.po_box_number === box && (!status || p.status === status));
+    return wait([...mine].sort((a, b) => b.arrived_at.localeCompare(a.arrived_at)));
+  },
+
+  myShipments: () => {
+    const id = me()?.id;
+    const mine = shipments.filter((s) => s.customer_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return wait(mine.map(asMine));
+  },
+
+  // Business rule 3: only the customer's own arrived packages. The server calculates the price.
+  requestShipping: (body: ShippingRequest) => {
+    const user = me();
+    const box = user && boxOf(user.id);
+    if (!user || !box) return fail(401, "Please log in again");
+    const chosen = packages.filter((p) => body.package_ids.includes(p.id));
+    if (chosen.length !== body.package_ids.length || chosen.some((p) => p.po_box_number !== box)) {
+      return fail(404, "Package not found");
+    }
+    if (chosen.some((p) => p.status !== "arrived")) return fail(400, "This package is already in a shipment");
+    if (!rates.some((r) => r.city === body.city)) return fail(400, "We don't deliver to this city yet");
+    const weight = Math.round(chosen.reduce((sum, p) => sum + p.weight_kg, 0) * 100) / 100;
+    const s: Shipment = {
+      id: nextShipmentId++,
+      customer_id: user.id,
+      customer_name: user.name,
+      customer_phone: user.phone,
+      package_ids: chosen.map((p) => p.id),
+      city: body.city,
+      address: body.address,
+      total_weight_kg: weight,
+      price: quote(weight, body.city),
+      status: "requested",
+      driver_id: null,
+      created_at: new Date().toISOString(),
+    };
+    shipments.push(s);
+    chosen.forEach((p) => (p.status = "in_shipment"));
+    return wait(s, 900);
+  },
+
+  quote: (weight: number, city: string) => {
+    const r = rates.find((c) => c.city === city);
+    if (!r) return fail(400, "We don't deliver to this city yet");
+    if (!(weight > 0) || weight > 500) return fail(422, "Weight must be between 0 and 500 kg");
+    return wait<Quote>({ city, weight_kg: weight, price_per_kg: r.price_per_kg, delivery_fee: r.delivery_fee, price: quote(weight, city) });
   },
 
   photoUrl: (url: string) => url,

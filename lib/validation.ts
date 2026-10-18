@@ -96,3 +96,23 @@ export const passwordResetSchema = z
   .object({ password: userPassword, confirm: z.string() })
   .refine((d) => d.password === d.confirm, { path: ["confirm"], message: msg("v.passwordMatch") });
 export type PasswordResetForm = z.infer<typeof passwordResetSchema>;
+
+// ---------- Customer account ----------
+
+// Iraqi mobile number (same as the login), name ≥ 2, password ≥ 8, typed twice.
+export const registerSchema = z
+  .object({
+    name: userName,
+    phone: loginSchema.shape.phone,
+    password: userPassword,
+    confirm: z.string(),
+  })
+  .refine((d) => d.password === d.confirm, { path: ["confirm"], message: msg("v.passwordMatch") });
+export type RegisterForm = z.infer<typeof registerSchema>;
+
+// Request shipping: the packages are picked with checkboxes; the form holds the city and the address in Iraq.
+export const shippingSchema = z.object({
+  city: z.string().min(1, msg("v.required")),
+  address: z.string().trim().min(5, msg("v.addressMin")).max(200, msg("v.addressMax")),
+});
+export type ShippingForm = z.infer<typeof shippingSchema>;
