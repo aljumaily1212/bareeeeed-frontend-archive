@@ -135,3 +135,62 @@ export interface UpdateUserRequest {
   role?: Role;
   is_active?: boolean;
 }
+
+// ---------- Customer (the same endpoints the mobile app uses) ----------
+
+/** POST /auth/register — creates a customer account with its own PO box. */
+export interface RegisterRequest {
+  name: string;
+  phone: string;
+  password: string;
+}
+
+export interface RegisterResult {
+  user: User;
+  po_box_number: string;
+}
+
+/** GET /me/address — the customer's US address (the one they use at checkout in US stores). */
+export interface Address {
+  name: string;
+  po_box_number: string;
+  street: string;
+  city: string;
+  state: string;
+  zip_code: string;
+  country?: string;
+  full_address: string;
+}
+
+export type FailReason = "not_home" | "wrong_address" | "refused" | "other";
+
+/** One step in a shipment's tracking history. A failed delivery has a reason and sends it back to arrived_in_iraq. */
+export interface TimelineEntry {
+  event: "status_changed" | "delivery_failed";
+  status: ShipmentStatus | null;
+  reason: FailReason | null;
+  note: string | null;
+  at: string;
+}
+
+/** GET /me/shipments — delivery_code is only filled while the shipment is out for delivery. */
+export interface MyShipment extends Shipment {
+  delivery_code: string | null;
+  timeline: TimelineEntry[];
+}
+
+/** POST /shipments — the customer picks arrived packages, a city and a delivery address. The server sets the price. */
+export interface ShippingRequest {
+  package_ids: number[];
+  city: string;
+  address: string;
+}
+
+/** GET /shipping/quote?weight=&city= — price = weight × city rate + delivery fee. */
+export interface Quote {
+  city: string;
+  weight_kg: number;
+  price_per_kg: number;
+  delivery_fee: number;
+  price: number;
+}

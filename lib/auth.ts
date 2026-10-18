@@ -82,3 +82,9 @@ export function useIsStaff(): boolean {
   const { session } = useSession();
   return !!session && canUseDashboard(session.user.role);
 }
+
+/** True when a customer account is logged in (the customer area at /account). */
+export function useIsCustomer(): boolean {
+  const { session } = useSession();
+  return session?.user.role === "customer";
+}

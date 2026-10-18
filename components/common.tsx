@@ -142,3 +142,12 @@ export function money(value: number, locale: Locale = "en") {
 export function shortDate(iso: string, locale: Locale) {
   return new Date(iso).toLocaleDateString(intlLocale(locale), { day: "numeric", month: "short", year: "numeric" });
 }
+
+export function dateTime(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleString(intlLocale(locale), {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

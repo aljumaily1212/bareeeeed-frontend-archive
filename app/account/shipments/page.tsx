@@ -1,0 +1,120 @@
+"use client";
+
+import { Check, CircleAlert } from "lucide-react";
+import { api, type MyShipment } from "@/lib/api";
+import { errorText, useT } from "@/lib/i18n";
+import { STATUS_FLOW } from "@/lib/status";
+import { useLoad } from "@/lib/useLoad";
+import { CardsSkeleton } from "@/components/skeleton";
+import { Button, EmptyState, ErrorState, PageHeader, StatusBadge, dateTime, money, shortDate } from "@/components/common";
+
+/** The customer's shipments with their tracking timeline (like the Track tab in the app). */
+export default function MyShipmentsPage() {
+  const { t } = useT();
+  const { state, reload } = useLoad(() => api.myShipments());
+
+  const header = (
+    <PageHeader
+      title={t("account.shipments.title")}
+      description={t("account.shipments.description")}
+      action={
+        <Button variant="secondary" onClick={reload}>
+          {t("common.refresh")}
+        </Button>
+      }
+    />
+  );
+
+  if (state.status === "loading") return <>{header}<CardsSkeleton count={2} /></>;
+  if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
+  if (state.data.length === 0) {
+    return (
+      <>
+        {header}
+        <EmptyState title={t("account.shipments.empty")} description={t("account.shipments.emptyHint")} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {header}
+      <div className="space-y-4">
+        {state.data.map((s) => (
+          <ShipmentCard key={s.id} shipment={s} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ShipmentCard({ shipment: s }: { shipment: MyShipment }) {
+  const { t, locale } = useT();
+  // Statuses not reached yet are shown greyed after the real history.
+  const upcoming = STATUS_FLOW.slice(STATUS_FLOW.indexOf(s.status) + 1);
+
+  return (
+    <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold">
+            #{s.id} · {s.city}
+          </p>
+          <p className="text-sm text-slate-500">{s.address}</p>
+          <p className="text-sm text-slate-500">
+            {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span> · {shortDate(s.created_at, locale)}
+          </p>
+          <p className="text-xs text-slate-400">
+            {t("account.shipments.packages")} {s.package_ids.map((id) => `#${id}`).join(", ")}
+          </p>
+        </div>
+        <StatusBadge status={s.status} />
+      </div>
+
+      {/* Shown only while out for delivery: the customer tells this code to the driver. */}
+      {s.delivery_code && (
+        <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50 p-4 text-center">
+          <p className="text-sm font-medium text-brand-700">{t("account.code.title")}</p>
+          <p dir="ltr" className="my-1 font-mono text-4xl font-bold tracking-[0.3em] text-brand-800">
+            {s.delivery_code}
+          </p>
+          <p className="text-xs text-brand-700">{t("account.code.hint")}</p>
+        </div>
+      )}
+
+      <ol className="mt-5 space-y-3">
+        {s.timeline.map((e, i) => {
+          const failed = e.event === "delivery_failed";
+          return (
+            <li key={i} className="flex gap-3">
+              <span
+                className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
+                  failed ? "bg-red-100 text-red-600" : "bg-brand-600 text-white"
+                }`}
+              >
+                {failed ? <CircleAlert className="size-3.5" aria-hidden /> : <Check className="size-3.5" aria-hidden />}
+              </span>
+              <div className="text-sm">
+                <p className={`font-medium ${failed ? "text-red-700" : "text-slate-800"}`}>
+                  {failed
+                    ? t("account.failed", { reason: t(`fail.${e.reason ?? "other"}`) })
+                    : e.status
+                      ? t(`status.${e.status}`)
+                      : ""}
+                </p>
+                {e.note && <p className="text-slate-500">{e.note}</p>}
+                <p className="text-xs text-slate-400">{dateTime(e.at, locale)}</p>
+              </div>
+            </li>
+          );
+        })}
+        {upcoming.map((status) => (
+          <li key={status} className="flex gap-3 opacity-50">
+            <span className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-slate-300" aria-hidden />
+            <p className="text-sm text-slate-500">{t(`status.${status}`)}</p>
+          </li>
+        ))}
+      </ol>
+    </article>
+  );
+}

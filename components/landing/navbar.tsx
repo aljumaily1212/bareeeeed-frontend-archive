@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
-import { LayoutDashboard, LogIn } from "lucide-react";
-import { useIsStaff } from "@/lib/auth";
+import { LayoutDashboard, LogIn, UserRound } from "lucide-react";
+import { useIsCustomer, useIsStaff } from "@/lib/auth";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
@@ -21,6 +21,7 @@ const LINKS: { href: string; label: MessageKey }[] = [
 export function Navbar() {
   const { t } = useT();
   const isStaff = useIsStaff();
+  const isCustomer = useIsCustomer();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   // White background + shadow once the page is scrolled a little.
@@ -56,6 +57,14 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <LanguageSwitch />
+          {/* Customers: their account (same as the mobile app), or the customer login. */}
+          <Link
+            href={isCustomer ? "/account" : "/account/login"}
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-brand-700"
+          >
+            <UserRound className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">{isCustomer ? t("landing.nav.account") : t("landing.nav.customer")}</span>
+          </Link>
           {/* Logged-in staff go straight to the dashboard; everyone else sees "Staff login". */}
           <Link
             href={isStaff ? "/shipments/requests" : "/login"}

@@ -1,6 +1,6 @@
 # Bareeeeed — Web dashboard
 
-Warehouse-staff dashboard for **Bareeeeed** (Team 8): register packages that arrive at the US warehouse,
+Website for **Bareeeeed** (Team 8): a landing page, a customer area, and the warehouse-staff dashboard. Staff: register packages that arrive at the US warehouse,
 handle shipping requests, move shipments through their statuses, assign drivers, and set rates.
 
 Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · axios · zod + react-hook-form · sonner.
@@ -28,7 +28,7 @@ Open http://localhost:3000.
 **Real API (default):** log in with a staff account from the backend team.
 
 **Mock mode** (when the API is down or a feature isn't ready yet): set `NEXT_PUBLIC_USE_MOCK=true`,
-restart `npm run dev`, and log in with phone `07700000000`, password `staff123`.
+restart `npm run dev`, and log in with phone `07700000000`, password `staff123` (staff) or `07701111111`, `customer123` (customer).
 Mock data resets when you reload the page.
 
 Other commands: `npm run lint`, `npm run build`.
@@ -47,6 +47,15 @@ The API is described on the backend's `/docs` page (staging: `https://178.18.249
 | Assign driver | `/shipments/assign` | `GET /shipments?status=arrived_in_iraq`, `GET /users/drivers`, `POST /shipments/{id}/driver` (assigns and sends it out for delivery) |
 | Users (staff, drivers, customers) | `/users` | `GET /users`, `POST /users`, `PATCH /users/{id}` (edit, ban with `is_active`), `PUT /users/{id}/password`, `DELETE /users/{id}` |
 | Rates | `/rates` | `GET /rates`, `PUT /rates` (one row per city: price_per_kg + delivery_fee) |
+
+**Customer area** (the same things the mobile app does, for customer accounts):
+
+| Page | Route | API |
+|---|---|---|
+| Customer login / sign-up | `/account/login`, `/account/register` | `POST /auth/login`, `POST /auth/register` (then logs in) |
+| Home: US address, recent packages, shipments on the way | `/account` | `GET /me/address`, `GET /me/packages`, `GET /me/shipments` |
+| My packages + request shipping | `/account/packages` | `GET /me/packages`, `GET /rates`, `GET /shipping/quote`, `POST /shipments` |
+| My shipments (timeline + delivery code) | `/account/shipments` | `GET /me/shipments` |
 
 `GET /shipments` and `GET /users` are paginated (max `page_size` 100); `lib/api/http.ts` fetches every page.
 Package photos: `photo_url` from the API is a path, shown as `NEXT_PUBLIC_API_URL + photo_url`.

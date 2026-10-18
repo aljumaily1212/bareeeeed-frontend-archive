@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { House, Package, Truck } from "lucide-react";
+import { clearSession, useSession } from "@/lib/auth";
+import { USE_MOCK } from "@/lib/config";
+import { useT, type MessageKey } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/language-switch";
+import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Skeleton } from "@/components/skeleton";
+
+const NAV: { href: string; label: MessageKey; icon: typeof House }[] = [
+  { href: "/account", label: "account.nav.home", icon: House },
+  { href: "/account/packages", label: "account.nav.packages", icon: Package },
+  { href: "/account/shipments", label: "account.nav.shipments", icon: Truck },
+];
+
+// Login and sign-up live under /account too, but they are open to everyone.
+const PUBLIC = ["/account/login", "/account/register"];
+
+/** The customer area: the same things the mobile app does, on the web. Only for customer accounts. */
+export default function AccountLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { t } = useT();
+  const { session, ready } = useSession();
+  const isPublic = PUBLIC.includes(pathname);
+  const allowed = session?.user.role === "customer";
+  const [leaving, setLeaving] = useState(false);
+
+  // Not logged in as a customer (or the session expired) → customer login.
+  useEffect(() => {
+    if (!isPublic && ready && !allowed) router.replace("/account/login");
+  }, [isPublic, ready, allowed, router]);
+
+  if (isPublic) return children;
+
+  if (!ready || !allowed || leaving) {
+    return (
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-8">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  function logout() {
+    setLeaving(true);
+    clearSession();
+    router.replace("/");
+  }
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-2">
+            <Link href="/" className="text-lg">
+              <Logo size={32} />
+            </Link>
+            {USE_MOCK && (
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">{t("app.mockBadge")}</span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-sm text-slate-600 sm:inline" dir="auto">
+              {session.user.name}
+            </span>
+            <ThemeToggle />
+            <LanguageSwitch />
+            <button onClick={logout} className="text-sm text-red-600 hover:underline">
+              {t("nav.logout")}
+            </button>
+          </div>
+        </div>
+
+        {/* Tabs, like the bottom bar of the mobile app. `replace` keeps Back going to the landing page. */}
+        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2">
+          {NAV.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                replace
+                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${
+                  active ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <Icon className="size-4" aria-hidden />
+                {t(label)}
+              </Link>
+            );
+          })}
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-6 md:py-8">{children}</main>
+    </div>
+  );
+}
