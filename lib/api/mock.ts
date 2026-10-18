@@ -1,4 +1,4 @@
-import { getToken } from "../auth";
+import { clearSession, getToken } from "../auth";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
 import type { Api } from "./http";
@@ -110,6 +110,12 @@ const shipments: Shipment[] = [
 const wait = <T>(value: T, ms = 600) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), ms));
 const fail = (status: number, message: string) =>
   new Promise<never>((_, reject) => setTimeout(() => reject(new ApiError(status, message)), 600));
+
+/** Like a 401 from the real API: the token is no longer valid, so the session is cleared (the page sends you to login). */
+const loggedOut = () => {
+  clearSession();
+  return fail(401, "Please log in again");
+};
 
 // ---------- Customer data (same shapes as /me/* on the real API) ----------
 
@@ -302,7 +308,7 @@ export const mockApi: Api = {
   myAddress: () => {
     const user = me();
     const box = user && boxOf(user.id);
-    if (!user || !box) return fail(401, "Please log in again");
+    if (!user || !box) return loggedOut();
     return wait<Address>({
       name: user.name,
       po_box_number: box,
@@ -331,7 +337,7 @@ export const mockApi: Api = {
   requestShipping: (body: ShippingRequest) => {
     const user = me();
     const box = user && boxOf(user.id);
-    if (!user || !box) return fail(401, "Please log in again");
+    if (!user || !box) return loggedOut();
     const chosen = packages.filter((p) => body.package_ids.includes(p.id));
     if (chosen.length !== body.package_ids.length || chosen.some((p) => p.po_box_number !== box)) {
       return fail(404, "Package not found");
