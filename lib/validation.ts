@@ -25,10 +25,28 @@ export type LoginForm = z.infer<typeof loginSchema>;
 
 const isFile = (v: unknown): v is File => typeof File !== "undefined" && v instanceof File;
 
+// Size = length × width × height in cm, e.g. "30x20x10", "30 × 20 × 10 cm" or "30*20*10".
+// Each side is 1–999 (decimals allowed). It is sent in one clean form: "30x20x10 cm".
+// The API still takes free text today (asked backend to check it too).
+const SIZE = /^(\d{1,3}(?:\.\d+)?)\s*[x×*]\s*(\d{1,3}(?:\.\d+)?)\s*[x×*]\s*(\d{1,3}(?:\.\d+)?)\s*(?:cm)?$/i;
+const packageSize = z
+  .string()
+  .trim()
+  .min(1, msg("v.required"))
+  // One check (zod runs every check even after one fails, so match() must not be trusted blindly).
+  .refine((s) => {
+    const m = s.match(SIZE);
+    return !!m && m.slice(1, 4).every((n) => Number(n) > 0);
+  }, msg("v.sizeFormat"))
+  .transform((s) => {
+    const m = s.match(SIZE);
+    return m ? `${m[1]}x${m[2]}x${m[3]} cm` : s;
+  });
+
 export const packageSchema = z.object({
   po_box_number: z.string().trim().min(1, msg("v.required")),
   weight_kg: z.number({ error: msg("v.number") }).positive(msg("v.positive")).max(100, msg("v.weightMax")),
-  size: z.string().trim().min(1, msg("v.required")).max(50, msg("v.sizeMax")), // free text, e.g. "30x20x10 cm"
+  size: packageSize,
   photo: z
     .custom<File>(isFile, { error: msg("v.photoRequired") })
     .refine((f) => f.type.startsWith("image/"), msg("v.photoType"))
