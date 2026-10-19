@@ -9,7 +9,7 @@ import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { PackageInfo } from "@/components/account";
 import { CardsSkeleton } from "@/components/skeleton";
-import { Arrow, ErrorState, StatusBadge, money } from "@/components/common";
+import { Arrow, ErrorState, LiveBadge, StatusBadge, money } from "@/components/common";
 
 /**
  * Customer home: their US address (to use in US stores), quick links to My packages / My shipments,
@@ -17,7 +17,8 @@ import { Arrow, ErrorState, StatusBadge, money } from "@/components/common";
  */
 export default function AccountHomePage() {
   const { t, locale } = useT();
-  const { state, reload } = useLoad(async () => {
+  // Refreshes itself every 30 s so the counts and "on the way" stay live.
+  const { state, reload, updatedAt } = useLoad(async () => {
     const [address, packages, shipments, rates] = await Promise.all([
       api.myAddress(),
       api.myPackages(),
@@ -25,7 +26,7 @@ export default function AccountHomePage() {
       api.getPublicRates(),
     ]);
     return { address, packages, shipments, rates };
-  });
+  }, "", { every: 30_000 });
   const [copied, setCopied] = useState(false);
 
   if (state.status === "loading") return <CardsSkeleton count={3} />;
@@ -120,7 +121,7 @@ export default function AccountHomePage() {
         </section>
 
         <section>
-          <SectionTitle title={t("account.activeShipments")} href="/account/shipments" />
+          <SectionTitle title={t("account.activeShipments")} href="/account/shipments" extra={<LiveBadge updatedAt={updatedAt} />} />
           {onTheWay.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">{t("account.shipments.emptyHint")}</p>
           ) : (
@@ -218,11 +219,14 @@ function GoCard({ href, icon: Icon, title, text }: { href: string; icon: LucideI
   );
 }
 
-function SectionTitle({ title, href }: { title: string; href: string }) {
+function SectionTitle({ title, href, extra }: { title: string; href: string; extra?: React.ReactNode }) {
   const { t } = useT();
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="font-semibold">{title}</h2>
+      <h2 className="flex flex-wrap items-center gap-2 font-semibold">
+        {title}
+        {extra}
+      </h2>
       <Link href={href} replace className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">
         {t("account.seeAll")} <Arrow />
       </Link>

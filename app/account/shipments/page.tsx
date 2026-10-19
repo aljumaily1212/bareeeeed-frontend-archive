@@ -1,26 +1,51 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Check, CircleAlert } from "lucide-react";
-import { api, type MyShipment } from "@/lib/api";
+import { toast } from "sonner";
+import { api, type MyShipment, type ShipmentStatus } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
 import { CardsSkeleton } from "@/components/skeleton";
-import { Button, EmptyState, ErrorState, PageHeader, StatusBadge, dateTime, money, shortDate } from "@/components/common";
+import { Button, EmptyState, ErrorState, LiveBadge, PageHeader, StatusBadge, dateTime, money, shortDate } from "@/components/common";
+
+/** Live tracking: the list refreshes itself in the background every 20 seconds and when the tab is opened again. */
+const REFRESH_MS = 20_000;
 
 /** The customer's shipments with their tracking timeline (like the Track tab in the app). */
 export default function MyShipmentsPage() {
   const { t } = useT();
-  const { state, reload } = useLoad(() => api.myShipments());
+  const { state, reload, updatedAt } = useLoad(() => api.myShipments(), "", { every: REFRESH_MS });
+  const shipments = state.status === "success" ? state.data : null;
+
+  // Tell the customer when a refresh brings news: a new status, or the delivery code.
+  const seen = useRef<Map<number, { status: ShipmentStatus; code: string | null }> | null>(null);
+  useEffect(() => {
+    if (!shipments) return;
+    const before = seen.current;
+    if (before) {
+      for (const s of shipments) {
+        const old = before.get(s.id);
+        if (!old) continue;
+        if (s.delivery_code && !old.code) toast.success(t("toast.codeReady", { id: s.id, code: s.delivery_code }));
+        else if (s.status !== old.status) toast.success(t("toast.statusMoved", { id: s.id, status: t(`status.${s.status}`) }));
+      }
+    }
+    seen.current = new Map(shipments.map((s) => [s.id, { status: s.status, code: s.delivery_code }]));
+  }, [shipments, t]);
 
   const header = (
     <PageHeader
       title={t("account.shipments.title")}
       description={t("account.shipments.description")}
       action={
-        <Button variant="secondary" onClick={reload}>
-          {t("common.refresh")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <LiveBadge updatedAt={updatedAt} />
+          <Button variant="secondary" onClick={reload}>
+            {t("common.refresh")}
+          </Button>
+        </div>
       }
     />
   );
@@ -51,7 +76,9 @@ export default function MyShipmentsPage() {
 function ShipmentCard({ shipment: s }: { shipment: MyShipment }) {
   const { t, locale } = useT();
   // Statuses not reached yet are shown greyed after the real history.
-  const upcoming = STATUS_FLOW.slice(STATUS_FLOW.indexOf(s.status) + 1);
+  const step = STATUS_FLOW.indexOf(s.status);
+  const upcoming = STATUS_FLOW.slice(step + 1);
+  const progress = Math.round((step / (STATUS_FLOW.length - 1)) * 100);
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -69,6 +96,18 @@ function ShipmentCard({ shipment: s }: { shipment: MyShipment }) {
           </p>
         </div>
         <StatusBadge status={s.status} />
+      </div>
+
+      {/* How far along the 6 steps the shipment is; the width animates when a refresh moves it. */}
+      <div
+        className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress}
+        aria-label={t(`status.${s.status}`)}
+      >
+        <div className="h-full rounded-full bg-brand-600 transition-all duration-700" style={{ width: `${Math.max(progress, 4)}%` }} />
       </div>
 
       {/* Shown only while out for delivery: the customer tells this code to the driver. */}
