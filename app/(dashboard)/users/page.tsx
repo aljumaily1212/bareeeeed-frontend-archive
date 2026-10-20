@@ -4,11 +4,12 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Ban, KeyRound, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2, UserCheck, Users as UsersIcon, Truck } from "lucide-react";
+import { Ban, Check, KeyRound, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2, UserCheck, Users as UsersIcon, Truck, X } from "lucide-react";
 import { api, type ManagedUser, type Role } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
+import { ROLE_PERMISSIONS, ROLES, blockedReason, type UserAction } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import {
   passwordResetSchema,
@@ -64,7 +65,6 @@ export default function UsersPage() {
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<DialogState>(null);
 
-  // You can't ban or delete your own account.
   const isMe = (u: ManagedUser) => session?.user.phone === u.phone;
   const replaceUser = (u: ManagedUser) => setData((list) => list.map((x) => (x.id === u.id ? u : x)));
 
@@ -85,6 +85,8 @@ export default function UsersPage() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const users = state.data;
+  // Safety rules (lib/permissions.ts): why an action is disabled for this user, or null.
+  const blocked = (action: UserAction, u: ManagedUser) => blockedReason(action, u, users, session?.user.phone);
   const q = search.trim().toLowerCase();
   const rows = users
     .filter((u) => (filter === "all" ? true : filter === "banned" ? !u.is_active : u.role === filter))
@@ -201,7 +203,7 @@ export default function UsersPage() {
                           <MoreHorizontal className="size-4" aria-hidden />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuContent align="end" className="w-56">
                         <DropdownMenuItem onSelect={() => setDialog({ kind: "edit", user: u })}>
                           <Pencil aria-hidden /> {t("users.edit")}
                         </DropdownMenuItem>
@@ -210,7 +212,7 @@ export default function UsersPage() {
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         {u.is_active ? (
-                          <DropdownMenuItem disabled={isMe(u)} onSelect={() => setDialog({ kind: "ban", user: u })}>
+                          <DropdownMenuItem disabled={!!blocked("ban", u)} onSelect={() => setDialog({ kind: "ban", user: u })}>
                             <Ban aria-hidden /> {t("users.ban")}
                           </DropdownMenuItem>
                         ) : (
@@ -220,11 +222,15 @@ export default function UsersPage() {
                         )}
                         <DropdownMenuItem
                           variant="destructive"
-                          disabled={isMe(u)}
+                          disabled={!!blocked("delete", u)}
                           onSelect={() => setDialog({ kind: "delete", user: u })}
                         >
                           <Trash2 aria-hidden /> {t("users.delete")}
                         </DropdownMenuItem>
+                        {/* Say why something is greyed out, instead of leaving the user guessing. */}
+                        {blocked("delete", u) && (
+                          <p className="px-2 pt-1 pb-1.5 text-xs leading-snug text-muted-foreground">{t(blocked("delete", u)!)}</p>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -234,6 +240,8 @@ export default function UsersPage() {
           </Table>
         </div>
       )}
+
+      <PermissionsCard />
 
       {/* ---------- Dialogs ---------- */}
       {dialog?.kind === "create" && (
@@ -248,6 +256,7 @@ export default function UsersPage() {
       {dialog?.kind === "edit" && (
         <EditUserDialog
           user={dialog.user}
+          roleLocked={blocked("changeRole", dialog.user)}
           onClose={() => setDialog(null)}
           onSaved={(u) => {
             replaceUser(u);
@@ -356,7 +365,18 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
   );
 }
 
-function EditUserDialog({ user, onClose, onSaved }: { user: ManagedUser; onClose: () => void; onSaved: (u: ManagedUser) => void }) {
+function EditUserDialog({
+  user,
+  roleLocked,
+  onClose,
+  onSaved,
+}: {
+  user: ManagedUser;
+  /** Why the role can't be changed (safety rules), or null. */
+  roleLocked: MessageKey | null;
+  onClose: () => void;
+  onSaved: (u: ManagedUser) => void;
+}) {
   const { t } = useT();
   const {
     register,
@@ -390,9 +410,9 @@ function EditUserDialog({ user, onClose, onSaved }: { user: ManagedUser; onClose
           <Field label={t("users.form.phone")} error={errors.phone?.message}>
             <Input dir="ltr" inputMode="tel" invalid={!!errors.phone} {...register("phone")} />
           </Field>
-          <Field label={t("users.form.role")}>
-            {/* Customers stay customers (they sign up from the app). */}
-            <Select disabled={user.role === "customer"} {...register("role")}>
+          <Field label={t("users.form.role")} hint={roleLocked ? t(roleLocked) : undefined}>
+            {/* Locked for customers, your own account and the last active staff member (lib/permissions.ts). */}
+            <Select disabled={!!roleLocked} {...register("role")}>
               {user.role === "customer" && <option value="customer">{t("users.role.customer")}</option>}
               <option value="driver">{t("users.role.driver")}</option>
               <option value="staff">{t("users.role.staff")}</option>
@@ -510,5 +530,65 @@ function ConfirmDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+/** What each role can do: ✓ / ✗ per role, with words for screen readers (never color alone). */
+function PermissionsCard() {
+  const { t } = useT();
+  return (
+    <section className="mt-8 overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-foreground/10">
+      <div className="px-5 pt-5 pb-3">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <ShieldCheck className="size-4 text-brand-600" aria-hidden />
+          {t("users.perm.title")}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("users.perm.subtitle")}</p>
+      </div>
+      <Table>
+        <TableHeader className="bg-muted/60">
+          <TableRow className="[&>th]:px-5 [&>th]:text-xs [&>th]:text-muted-foreground">
+            <TableHead>{t("users.perm.action")}</TableHead>
+            {ROLES.map((r) => (
+              <TableHead key={r} className="text-center">
+                {t(`users.role.${r}`)}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {ROLE_PERMISSIONS.map((p) => (
+            <TableRow key={p.label} className="[&>td]:px-5 [&>td]:py-2.5">
+              <TableCell className="whitespace-normal">{t(p.label)}</TableCell>
+              {ROLES.map((r) => {
+                const ok = p.roles.includes(r);
+                return (
+                  <TableCell key={r} className="text-center">
+                    <span
+                      className={cn(
+                        "inline-flex size-6 items-center justify-center rounded-full",
+                        ok ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400",
+                      )}
+                      title={ok ? t("users.perm.allowed") : t("users.perm.denied")}
+                    >
+                      {ok ? <Check className="size-3.5" aria-hidden /> : <X className="size-3.5" aria-hidden />}
+                      <span className="sr-only">{ok ? t("users.perm.allowed") : t("users.perm.denied")}</span>
+                    </span>
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <div className="border-t border-slate-200 px-5 py-4">
+        <h3 className="text-sm font-semibold">{t("users.rules.title")}</h3>
+        <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
+          <li>{t("users.rules.self")}</li>
+          <li>{t("users.rules.lastStaff")}</li>
+          <li>{t("users.rules.customerRole")}</li>
+        </ul>
+      </div>
+    </section>
   );
 }
