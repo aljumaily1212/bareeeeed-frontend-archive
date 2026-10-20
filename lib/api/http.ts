@@ -80,6 +80,9 @@ export const httpApi = {
 
   listUsers: () => allPages<ManagedUser>("/users"),
 
+  /** Every package in the warehouse system (staff), newest first. Used by the analytics page. */
+  listPackages: () => allPages<Package>("/packages"),
+
   /** POST /users exists. The API returns the user without is_active/created_at, so we fill them in. */
   createUser: (body: CreateUserRequest) =>
     http

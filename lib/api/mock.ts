@@ -255,6 +255,8 @@ export const mockApi: Api = {
 
   // ---------- Users ----------
 
+  listPackages: () => wait([...packages].sort((a, b) => b.arrived_at.localeCompare(a.arrived_at))),
+
   listUsers: () =>
     wait(
       users.map((u) => ({
