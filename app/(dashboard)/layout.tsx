@@ -18,6 +18,7 @@ const NAV: { href: string; label: MessageKey }[] = [
   { href: "/shipments/board", label: "nav.board" },
   { href: "/shipments/assign", label: "nav.assign" },
   { href: "/rates", label: "nav.rates" },
+  { href: "/analytics", label: "nav.analytics" },
   { href: "/users", label: "nav.users" },
 ];
 
