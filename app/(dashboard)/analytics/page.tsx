@@ -82,7 +82,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Headline numbers */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <StatTile icon={Banknote} label={t("analytics.revenue")} value={money(sum.revenue, locale)} note={t("analytics.revenueNote")} />
         <StatTile icon={Truck} label={t("analytics.shipments")} value={String(sum.shipments)} note={t("analytics.shipmentsNote")} />
         <StatTile icon={Banknote} label={t("analytics.avgPrice")} value={money(sum.avgPrice, locale)} />

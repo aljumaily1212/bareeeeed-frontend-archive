@@ -9,14 +9,15 @@ import type { LucideIcon } from "lucide-react";
 /** A headline number with its label (and an optional small note under it). */
 export function StatTile({ label, value, note, icon: Icon }: { label: string; value: string; note?: string; icon: LucideIcon }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-slate-500">{label}</p>
         <span className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
           <Icon className="size-4" aria-hidden />
         </span>
       </div>
-      <p className="mt-2 text-2xl font-bold tracking-tight" dir="ltr">
+      {/* Big amounts (e.g. IQD 3,967,000) wrap inside the card instead of spilling out. */}
+      <p className="mt-2 break-words text-xl font-bold leading-tight tracking-tight sm:text-2xl" dir="ltr">
         {value}
       </p>
       {note && <p className="mt-0.5 text-xs text-slate-400">{note}</p>}
@@ -47,7 +48,7 @@ export function ColumnChart({ columns, title }: { columns: Column[]; title: stri
         <span className="absolute -top-2.5 left-0 bg-white px-1 text-[10px] text-slate-400">{max}</span>
 
         <div className="flex h-44 items-end gap-0.5 ps-6">
-          {columns.map((c) => (
+          {columns.map((c, i) => (
             <div key={c.key} className="group relative flex h-full flex-1 items-end">
               {/* Hit target is the whole column height, bigger than the bar itself. */}
               <div
@@ -57,7 +58,11 @@ export function ColumnChart({ columns, title }: { columns: Column[]; title: stri
               <span
                 role="tooltip"
                 dir="auto"
-                className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-white shadow-lg group-hover:block"
+                // Fixed dark colors (not slate-900, which turns light in dark mode). Near the edges the box
+                // lines up with the column instead of centering, so it never goes outside the chart.
+                className={`pointer-events-none absolute bottom-full z-10 mb-2 hidden whitespace-nowrap rounded-md bg-[#0f172a] px-2.5 py-1.5 text-xs font-medium text-[#f8fafc] shadow-lg ring-1 ring-[#334155] group-hover:block ${
+                  i < columns.length / 4 ? "left-0" : i >= (columns.length * 3) / 4 ? "right-0" : "left-1/2 -translate-x-1/2"
+                }`}
               >
                 {c.tooltip}
               </span>
