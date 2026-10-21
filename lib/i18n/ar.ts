@@ -21,7 +21,6 @@ export const ar: Record<MessageKey, string> = {
   "nav.logout": "طلوع",
   "nav.staff": "موظف",
 
-  "login.title": "تسجيل الدخول",
   "login.phone": "رقم الموبايل",
   "login.password": "الباسوورد",
   "login.submit": "دخول",
@@ -41,7 +40,6 @@ export const ar: Record<MessageKey, string> = {
   "common.loadFailed": "ما گدرنا نحمّل البيانات",
   "common.noResults": "ماكو نتائج",
   "common.noResultsFor": "ماكو شي يطابق \"{q}\".",
-  "common.choose": "اختار…",
   "common.kg": "{n} كغم",
   "common.customer": "زبون #{id}",
   "common.open": "فتح",
@@ -260,7 +258,6 @@ export const ar: Record<MessageKey, string> = {
   "account.nav.home": "الرئيسية",
   "account.nav.packages": "طرودي",
   "account.nav.shipments": "شحناتي",
-  "account.customer": "زبون",
 
   "account.login.title": "دخول الزبائن",
   "account.login.subtitle": "تابع طرودك وشحناتك.",
