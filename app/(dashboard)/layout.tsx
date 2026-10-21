@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { canUseDashboard, clearSession, useSession } from "@/lib/auth";
@@ -10,7 +10,6 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/skeleton";
-import { StatusPage } from "@/components/status-page";
 
 const NAV: { href: string; label: MessageKey }[] = [
   { href: "/packages/new", label: "nav.receive" },
@@ -28,10 +27,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { t } = useT();
   const { session, ready } = useSession();
   const allowed = !!session && canUseDashboard(session.user.role);
-  // True while logging out on purpose, so the 401 page doesn't flash before we reach /login.
+  // True while logging out on purpose, so nothing else flashes before we reach /login.
   const [leaving, setLeaving] = useState(false);
 
-  if (!ready || leaving) {
+  // Not logged in, session expired (the API answered 401 and axios cleared the session),
+  // or not a staff account → straight back to the login page (scope: "a 401 sends the user back to login").
+  useEffect(() => {
+    if (ready && !allowed) router.replace("/login");
+  }, [ready, allowed, router]);
+
+  // While we don't know yet, or while we are on our way to /login, show the skeleton.
+  if (!ready || leaving || !allowed) {
     return (
       <div className="flex min-h-screen">
         <Skeleton className="hidden h-screen w-60 rounded-none md:block" />
@@ -43,9 +49,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </div>
     );
   }
-
-  // Not logged in, session expired (API 401), or not a staff account → 401 page with a login button.
-  if (!allowed) return <StatusPage code={401} />;
 
   function logout() {
     setLeaving(true);

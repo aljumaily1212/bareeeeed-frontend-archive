@@ -20,7 +20,6 @@ export const en = {
   "nav.logout": "Log out",
   "nav.staff": "Staff",
 
-  "login.title": "Log in",
   "login.phone": "Phone number",
   "login.password": "Password",
   "login.submit": "Log in",
@@ -40,7 +39,6 @@ export const en = {
   "common.loadFailed": "Could not load data",
   "common.noResults": "No results",
   "common.noResultsFor": "Nothing matches \"{q}\".",
-  "common.choose": "Choose…",
   "common.kg": "{n} kg",
   "common.customer": "Customer #{id}",
   "common.open": "Open",
@@ -259,7 +257,6 @@ export const en = {
   "account.nav.home": "Home",
   "account.nav.packages": "My packages",
   "account.nav.shipments": "My shipments",
-  "account.customer": "Customer",
 
   "account.login.title": "Customer login",
   "account.login.subtitle": "Track your packages and shipments.",

@@ -128,7 +128,7 @@ export interface CreateUserRequest {
   role: "staff" | "driver";
 }
 
-/** TODO(backend): PATCH /users/{id} — change details or ban/unban (is_active). */
+/** PATCH /users/{id} — change details, or ban/unban with is_active. */
 export interface UpdateUserRequest {
   name?: string;
   phone?: string;

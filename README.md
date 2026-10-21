@@ -45,8 +45,9 @@ The API is described on the backend's `/docs` page (staging: `https://178.18.249
 | Shipping requests | `/shipments/requests` | `GET /shipments?status=requested` (with customer name + phone), `PATCH /shipments/{id}/status` |
 | Shipment board | `/shipments/board` | `GET /shipments`, `GET /users/drivers`, `PATCH /shipments/{id}/status` (staff set packing / shipped / arrived_in_iraq only) |
 | Assign driver | `/shipments/assign` | `GET /shipments?status=arrived_in_iraq`, `GET /users/drivers`, `POST /shipments/{id}/driver` (assigns and sends it out for delivery) |
-| Users (staff, drivers, customers) | `/users` | `GET /users`, `POST /users`, `PATCH /users/{id}` (edit, ban with `is_active`), `PUT /users/{id}/password`, `DELETE /users/{id}` |
+| Users (staff, drivers, customers) | `/users` | `GET /users`, `POST /users`, `PATCH /users/{id}` (edit, ban with `is_active`), `PUT /users/{id}/password`, `DELETE /users/{id}`. Shows a role-permissions table; safety rules stop you banning/deleting/changing your own account or the last active staff (`lib/permissions.ts`) |
 | Rates | `/rates` | `GET /rates`, `PUT /rates` (one row per city: price_per_kg + delivery_fee) |
+| Analytics | `/analytics` | `GET /shipments`, `GET /packages`, `GET /users`, `GET /rates` — revenue, shipments over time, by status and city, top customers, for 7/30/90 days or all (worked out in `lib/analytics.ts`) |
 
 **Customer area** (the same things the mobile app does, for customer accounts):
 
@@ -55,7 +56,7 @@ The API is described on the backend's `/docs` page (staging: `https://178.18.249
 | Customer login / sign-up | `/account/login`, `/account/register` | `POST /auth/login`, `POST /auth/register` (then logs in) |
 | Home: US address, recent packages, shipments on the way | `/account` | `GET /me/address`, `GET /me/packages`, `GET /me/shipments` |
 | My packages + request shipping | `/account/packages` | `GET /me/packages`, `GET /rates`, `GET /shipping/quote`, `POST /shipments` |
-| My shipments (timeline + delivery code) | `/account/shipments` | `GET /me/shipments` |
+| My shipments (timeline + delivery code) | `/account/shipments` | `GET /me/shipments` — live: refreshes itself every 20 s and when the tab is opened again, with a toast when a status changes |
 
 `GET /shipments` and `GET /users` are paginated (max `page_size` 100); `lib/api/http.ts` fetches every page.
 Package photos: `photo_url` from the API is a path, shown as `NEXT_PUBLIC_API_URL + photo_url`.
@@ -99,6 +100,10 @@ components/              shared UI, skeletons, toaster, language switch
 
 1. **CORS** — `CORS_ORIGINS` on the server must include `http://localhost:3000` and the dashboard staging URL (now `https://178.18.249.160:3008`).
 2. **User name on login** — the login returns only token + role, so the sidebar shows the phone number.
+
+## Deploy
+
+- **Merge to `main` → `Deploy Frontend to Staging`** (`.github/workflows/deploy-staging.yml`). Merge one pull request at a time and wait for its deploy to finish before the next.
 
 ## Team rules
 
