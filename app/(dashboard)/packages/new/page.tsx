@@ -4,11 +4,21 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Package as PackageIcon, Phone, Search, UserRound } from "lucide-react";
+import { Package as PackageIcon, Phone, Search, Trash2, UserRound } from "lucide-react";
 import { api, ApiError, type Package, type PoBox } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { MAX_PHOTO_MB, packageSchema, type PackageForm } from "@/lib/validation";
 import { Button, Card, EmptyState, Field, FieldError, Input, PageHeader } from "@/components/common";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function ReceivePackagePage() {
   const { t } = useT();
@@ -19,6 +29,9 @@ export default function ReceivePackagePage() {
   const [box, setBox] = useState<PoBox | null>(null);
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  // A package registered by mistake, waiting for the delete confirmation.
+  const [toDelete, setToDelete] = useState<Package | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const {
     register,
@@ -67,6 +80,24 @@ export default function ReceivePackagePage() {
       setFileKey((k) => k + 1);
     } catch (err) {
       toast.error(errorText(err, t));
+    }
+  }
+
+  // DELETE /packages/{id}: only while the package is still in the warehouse (the API checks it too).
+  async function deletePackage(e: React.MouseEvent) {
+    e.preventDefault(); // keep the dialog open until the request finishes
+    if (!toDelete) return;
+    setDeleting(true);
+    try {
+      await api.deletePackage(toDelete.id);
+      setReceived((r) => r.filter((p) => p.id !== toDelete.id));
+      if (box && box.number === toDelete.po_box_number) setBox({ ...box, packages_waiting: Math.max(0, box.packages_waiting - 1) });
+      toast.success(t("toast.packageDeleted", { id: toDelete.id }));
+      setToDelete(null);
+    } catch (err) {
+      toast.error(errorText(err, t));
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -192,7 +223,7 @@ export default function ReceivePackagePage() {
                 <li key={p.id} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={api.photoUrl(p.photo_url)} alt="" className="h-14 w-14 rounded-md object-cover" />
-                  <div className="text-sm">
+                  <div className="min-w-0 flex-1 text-sm">
                     <p className="font-medium">
                       #{p.id} · <span dir="ltr">{p.po_box_number}</span>
                     </p>
@@ -200,12 +231,37 @@ export default function ReceivePackagePage() {
                       {t("common.kg", { n: p.weight_kg })} · <span dir="ltr">{p.size}</span>
                     </p>
                   </div>
+                  <Button
+                    variant="ghost"
+                    className="size-8 shrink-0 px-0 text-red-600"
+                    aria-label={t("receive.delete", { id: p.id })}
+                    title={t("receive.delete", { id: p.id })}
+                    onClick={() => setToDelete(p)}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
         </div>
       </div>
+
+      <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && !deleting && setToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("receive.deleteTitle", { id: toDelete?.id ?? "" })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("receive.deleteText")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={deletePackage} disabled={deleting} className="bg-destructive text-white hover:bg-destructive/90">
+              {deleting && <span className="inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
+              {t("users.delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

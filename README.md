@@ -40,8 +40,8 @@ The API is described on the backend's `/docs` page (staging: `https://178.18.249
 | Page | Route | API |
 |---|---|---|
 | Landing page (public, APK download) | `/` | `GET /rates` (public, no login) |
-| Login | `/login` | `POST /auth/login` |
-| Receive package | `/packages/new` | `GET /po-boxes/{number}` (who owns it), then `POST /packages` (form-data: po_box_number, weight_kg, size, photo) |
+| Login | `/login` | `POST /auth/login` (after 5 wrong passwords the API answers 429; the page shows how many seconds to wait from `Retry-After`) |
+| Receive package | `/packages/new` | `GET /po-boxes/{number}` (who owns it), then `POST /packages` (form-data: po_box_number, weight_kg, size, photo); `DELETE /packages/{id}` for one registered by mistake (only while still in the warehouse) |
 | Shipping requests | `/shipments/requests` | `GET /shipments?status=requested` (with customer name + phone), `PATCH /shipments/{id}/status` |
 | Shipment board | `/shipments/board` | `GET /shipments`, `GET /users/drivers`, `PATCH /shipments/{id}/status` (staff set packing / shipped / arrived_in_iraq only) |
 | Assign driver | `/shipments/assign` | `GET /shipments?status=arrived_in_iraq`, `GET /users/drivers`, `POST /shipments/{id}/driver` (assigns and sends it out for delivery) |

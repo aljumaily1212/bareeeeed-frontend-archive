@@ -63,6 +63,9 @@ export const en = {
   "receive.recent": "Received this session",
   "receive.recentEmpty": "No packages yet",
   "receive.recentEmptyHint": "Packages you register will show here.",
+  "receive.delete": "Delete package #{id}",
+  "receive.deleteTitle": "Delete package #{id}?",
+  "receive.deleteText": "For a package registered by mistake. The package and its photo are removed for good. Only possible while it is still in the warehouse (not in a shipment).",
 
   "requests.title": "Shipping requests",
   "requests.description": "Customers asked to ship these packages. Open one and start packing.",
@@ -213,6 +216,7 @@ export const en = {
   "analytics.empty": "No data in this period.",
 
   "toast.packageCreated": "Package #{id} registered to {box}.",
+  "toast.packageDeleted": "Package #{id} deleted.",
   "toast.statusMoved": "Shipment #{id} moved to {status}.",
   "toast.driverAssigned": "{driver} will deliver shipment #{id}. It is now out for delivery.",
   "toast.ratesSaved": "Rates saved.",
@@ -229,6 +233,7 @@ export const en = {
   "error.403": "You don't have permission to do this.",
   "error.404": "Not found.",
   "error.422": "Some fields are invalid.",
+  "error.429": "Too many wrong passwords. Wait {s} seconds and try again.",
   "error.generic": "Something went wrong. Please try again.",
 
   "v.required": "This field is required.",

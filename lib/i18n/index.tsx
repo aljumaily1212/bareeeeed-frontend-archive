@@ -79,6 +79,8 @@ export function useT() {
 export function errorText(err: unknown, t: TFunction): string {
   if (err instanceof ApiError) {
     if (err.status === NETWORK_ERROR) return t("error.network");
+    // Locked out for a while: say exactly how long (clearer than a generic server message).
+    if (err.status === 429 && err.retryAfter) return t("error.429", { s: err.retryAfter });
     if (err.message) return err.message;
     const key = `error.${err.status}` as MessageKey;
     return key in en ? t(key) : t("error.generic");

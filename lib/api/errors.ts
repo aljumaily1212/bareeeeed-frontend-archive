@@ -4,6 +4,8 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public errors?: Record<string, unknown>,
+    /** Seconds to wait before trying again (from the Retry-After header, e.g. after 5 wrong passwords → 429). */
+    public retryAfter?: number,
   ) {
     super(message);
     this.name = "ApiError";
