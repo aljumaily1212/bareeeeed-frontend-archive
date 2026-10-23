@@ -97,6 +97,9 @@ export const httpApi = {
 
   deleteUser: (id: number) => http.delete<null>(`/users/${id}`).then(() => undefined),
 
+  /** A package registered by mistake (staff). Only while it is still in the warehouse (arrived). */
+  deletePackage: (id: number) => http.delete<null>(`/packages/${id}`).then(() => undefined),
+
   // ---------- Customer (same endpoints as the mobile app) ----------
 
   /** Creates a customer account (public). The customer gets their own PO box number. */

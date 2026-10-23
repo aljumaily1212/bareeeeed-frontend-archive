@@ -54,6 +54,8 @@ http.interceptors.response.use(
     }
     const message = data && data.success === false ? data.message : "";
     const errors = data && data.success === false ? data.errors : undefined;
-    throw new ApiError(status, message, errors);
+    // 429 = too many tries (e.g. 5 wrong passwords). The server says how long to wait in Retry-After.
+    const retryAfter = Number(err.response.headers["retry-after"]) || undefined;
+    throw new ApiError(status, message, errors, retryAfter);
   },
 );

@@ -64,6 +64,9 @@ export const ar: Record<MessageKey, string> = {
   "receive.recent": "اللي استلمتها هسه",
   "receive.recentEmpty": "بعد ماكو طرود",
   "receive.recentEmptyHint": "الطرود اللي تسجّلها راح تطلع هنا.",
+  "receive.delete": "امسح الطرد #{id}",
+  "receive.deleteTitle": "تمسح الطرد #{id}؟",
+  "receive.deleteText": "للطرد اللي انسجّل بالغلط. الطرد وصورته ينمسحون نهائياً. يصير بس إذا الطرد بعده بالمخزن (مو بشحنة).",
 
   "requests.title": "طلبات الشحن",
   "requests.description": "الزبائن طلبوا يشحنون هاي الطرود. افتح الطلب وابدي بالتغليف.",
@@ -214,6 +217,7 @@ export const ar: Record<MessageKey, string> = {
   "analytics.empty": "ماكو بيانات بهالفترة.",
 
   "toast.packageCreated": "انسجّل الطرد #{id} على {box}.",
+  "toast.packageDeleted": "انمسح الطرد #{id}.",
   "toast.statusMoved": "الشحنة #{id} صارت: {status}.",
   "toast.driverAssigned": "{driver} راح يوصّل الشحنة #{id}، وطلعت للتوصيل.",
   "toast.ratesSaved": "انحفظت الأسعار.",
@@ -230,6 +234,7 @@ export const ar: Record<MessageKey, string> = {
   "error.403": "ما عندك صلاحية لهالشي.",
   "error.404": "مو موجود.",
   "error.422": "كم حقل مو صحيح.",
+  "error.429": "جرّبت باسوورد غلط هواية مرات. انتظر {s} ثانية وجرّب مرة لخ.",
   "error.generic": "صار خطأ. جرّب مرة لخ.",
 
   "v.required": "هذا الحقل لازم.",

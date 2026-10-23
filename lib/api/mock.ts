@@ -108,8 +108,13 @@ const shipments: Shipment[] = [
 ];
 
 const wait = <T>(value: T, ms = 600) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), ms));
-const fail = (status: number, message: string) =>
-  new Promise<never>((_, reject) => setTimeout(() => reject(new ApiError(status, message)), 600));
+const fail = (status: number, message: string, retryAfter?: number) =>
+  new Promise<never>((_, reject) => setTimeout(() => reject(new ApiError(status, message, undefined, retryAfter)), 600));
+
+// Like the real API: 5 wrong passwords for a phone → 429 for a minute (Retry-After in seconds).
+const LOCK_AFTER = 5;
+const LOCK_MS = 60_000;
+const wrongTries = new Map<string, { count: number; until: number }>();
 
 /** Like a 401 from the real API: the token is no longer valid, so the session is cleared (the page sends you to login). */
 const loggedOut = () => {
@@ -178,8 +183,17 @@ const asMine = (s: Shipment): MyShipment => ({
 
 export const mockApi: Api = {
   login: ({ phone, password }: LoginRequest) => {
+    const lock = wrongTries.get(phone);
+    if (lock && lock.until > Date.now()) {
+      return fail(429, "Too many wrong passwords", Math.ceil((lock.until - Date.now()) / 1000));
+    }
     const user = users.find((u) => u.phone === phone && u.password === password);
-    if (!user) return fail(401, "Wrong phone number or password");
+    if (!user) {
+      const count = (lock && lock.until <= Date.now() && lock.until > 0 ? 0 : (lock?.count ?? 0)) + 1;
+      wrongTries.set(phone, { count, until: count >= LOCK_AFTER ? Date.now() + LOCK_MS : 0 });
+      return fail(401, "Wrong phone number or password");
+    }
+    wrongTries.delete(phone);
     if (!user.is_active) return fail(403, "This account is banned");
     return wait<LoginResponse>({ access_token: `mock-token-${user.id}`, token_type: "bearer", role: user.role });
   },
@@ -286,6 +300,15 @@ export const mockApi: Api = {
     const user = users.find((u) => u.id === id);
     if (!user) return fail(404, `User #${id} not found`);
     user.password = password;
+    return wait(undefined);
+  },
+
+  // Only a package still in the warehouse can be deleted (not one already in a shipment).
+  deletePackage: (id: number) => {
+    const i = packages.findIndex((p) => p.id === id);
+    if (i < 0) return fail(404, `Package #${id} not found`);
+    if (packages[i].status !== "arrived") return fail(400, "This package is already in a shipment");
+    packages.splice(i, 1);
     return wait(undefined);
   },
 
