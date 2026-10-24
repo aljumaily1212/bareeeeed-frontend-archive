@@ -369,6 +369,12 @@ export const en = {
 
   "landing.journey.title": "Follow every step",
   "landing.journey.subtitle": "Your shipment only moves forward — and you see each move in the app.",
+  "landing.status.requested": "Requested",
+  "landing.status.packing": "Packing",
+  "landing.status.shipped": "Shipped",
+  "landing.status.arrived_in_iraq": "Arrived in Iraq",
+  "landing.status.out_for_delivery": "Out for delivery",
+  "landing.status.delivered": "Delivered",
 
   "landing.calc.title": "How much will it cost?",
   "landing.calc.subtitle": "Clear prices: weight × your city's rate + home delivery. No surprises.",

@@ -58,7 +58,7 @@ export function Journey() {
                 >
                   <s.icon className="h-6 w-6" aria-hidden />
                 </motion.span>
-                <span className="mt-3 text-xs font-medium text-white/85 sm:text-sm">{t(`status.${s.status}`)}</span>
+                <span className="mt-3 text-xs font-medium text-white/85 sm:text-sm">{t(`landing.status.${s.status}`)}</span>
               </motion.li>
             ))}
           </ol>
