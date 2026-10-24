@@ -25,6 +25,8 @@ export const ar: Record<MessageKey, string> = {
   "login.phone": "رقم الهاتف",
   "login.password": "كلمة المرور",
   "login.submit": "تسجيل الدخول",
+  "login.isCustomer": "هذا حساب زبون. سجّل الدخول من صفحة دخول الزبائن.",
+  "login.goCustomer": "الانتقال إلى دخول الزبائن",
   "login.staffOnly": "هذه اللوحة مخصصة لموظفي المستودع فقط. يستخدم الزبائن والسائقون تطبيق الهاتف.",
   "login.mockHint": "الوضع التجريبي — دخول الموظف:",
 
@@ -267,6 +269,8 @@ export const ar: Record<MessageKey, string> = {
 
   "account.login.title": "دخول الزبائن",
   "account.login.subtitle": "تابع طرودك وشحناتك.",
+  "account.login.isStaff": "هذا حساب موظف. سجّل الدخول من صفحة دخول الموظفين.",
+  "account.login.goStaff": "الانتقال إلى دخول الموظفين",
   "account.login.customersOnly": "هذا الدخول مخصص للزبائن. يدخل الموظفون من صفحة دخول الموظفين.",
   "account.login.noAccount": "ليس لديك حساب؟",
   "account.login.register": "أنشئ حساباً",
