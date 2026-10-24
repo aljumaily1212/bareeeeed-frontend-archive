@@ -45,8 +45,8 @@ export function AuthShell({
   );
 }
 
-/** A package with its photo, weight, size and status (used on the home page and on My packages). */
-export function PackageInfo({ pkg }: { pkg: Package }) {
+/** A package with its photo, weight, size and status (home page, My packages, and inside each shipment). */
+export function PackageInfo({ pkg, showStatus = true }: { pkg: Package; showStatus?: boolean }) {
   const { t, locale } = useT();
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -59,13 +59,15 @@ export function PackageInfo({ pkg }: { pkg: Package }) {
         </p>
         <p className="text-xs text-slate-400">{shortDate(pkg.arrived_at, locale)}</p>
       </div>
-      <span
-        className={`ms-auto whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${
-          pkg.status === "arrived" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
-        }`}
-      >
-        {t(`packageStatus.${pkg.status}`)}
-      </span>
+      {showStatus && (
+        <span
+          className={`ms-auto whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${
+            pkg.status === "arrived" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+          }`}
+        >
+          {t(`packageStatus.${pkg.status}`)}
+        </span>
+      )}
     </div>
   );
 }
