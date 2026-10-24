@@ -18,7 +18,7 @@ export const ar: Record<MessageKey, string> = {
   "nav.rates": "الأسعار",
   "nav.users": "المستخدمين",
   "nav.analytics": "التحليلات",
-  "nav.logout": "طلوع",
+  "nav.logout": "تسجيل خروج",
   "nav.staff": "موظف",
 
   "login.phone": "رقم الموبايل",
