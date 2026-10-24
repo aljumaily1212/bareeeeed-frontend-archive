@@ -96,6 +96,8 @@ export const en = {
   "assign.noDriver": "No driver",
   "assign.chooseDriver": "Choose driver…",
   "assign.assign": "Assign",
+  "assign.onlyOne": "Showing shipment #{id} only.",
+  "assign.showAll": "Show all shipments",
 
   "rates.title": "Rates",
   "rates.description": "Price per kg and home delivery fee for each city.",

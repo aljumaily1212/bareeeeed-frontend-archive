@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
@@ -9,8 +11,20 @@ import { useLoad } from "@/lib/useLoad";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, EmptyState, ErrorState, PageHeader, Select } from "@/components/common";
 
+// useSearchParams needs a Suspense boundary around the page.
 export default function AssignDriverPage() {
+  return (
+    <Suspense>
+      <AssignDriver />
+    </Suspense>
+  );
+}
+
+function AssignDriver() {
   const { t } = useT();
+  const router = useRouter();
+  // Opened from the board with ?id=N: show only that shipment.
+  const onlyId = Number(useSearchParams().get("id")) || null;
   // Shipments that arrived in Iraq wait here for a driver. Assigning one sends the shipment
   // out for delivery, so it leaves this list. A failed delivery comes back here.
   const { state, reload, setData } = useLoad(async () => {
@@ -32,6 +46,8 @@ export default function AssignDriverPage() {
       setData((d) => ({ ...d, shipments: d.shipments.filter((s) => s.id !== shipmentId) }));
       const name = driverName(updated.driver_id, state.status === "success" ? state.data.drivers : []) ?? "";
       toast.success(t("toast.driverAssigned", { driver: name, id: shipmentId }));
+      // Came from the board for this one shipment: go back to the board.
+      if (onlyId) router.replace("/shipments/board");
     } catch (err) {
       toast.error(errorText(err, t));
     } finally {
@@ -54,12 +70,19 @@ export default function AssignDriverPage() {
   if (state.status === "loading") return <>{header}<CardsSkeleton /></>;
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
-  const { shipments, drivers } = state.data;
+  const { drivers } = state.data;
+  const shipments = onlyId ? state.data.shipments.filter((s) => s.id === onlyId) : state.data.shipments;
+  const showAll = onlyId && (
+    <Link href="/shipments/assign" replace className="text-sm font-medium text-brand-600 hover:underline">
+      {t("assign.showAll")}
+    </Link>
+  );
   if (shipments.length === 0) {
     return (
       <>
         {header}
         <EmptyState title={t("assign.empty")} description={t("assign.emptyHint")} />
+        {showAll && <p className="mt-4 text-center">{showAll}</p>}
       </>
     );
   }
@@ -67,6 +90,11 @@ export default function AssignDriverPage() {
   return (
     <>
       {header}
+      {showAll && (
+        <p className="mb-4 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+          {t("assign.onlyOne", { id: onlyId })} {showAll}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         {shipments.map((s) => (
           <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4">
