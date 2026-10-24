@@ -119,7 +119,7 @@ function BoardCard({
 
       {s.status === "arrived_in_iraq" ? (
         // Assigning a driver is what sends it out for delivery (done on the Assign driver page).
-        <Link href="/shipments/assign" replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
+        <Link href={`/shipments/assign?id=${s.id}`} replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
           {t("board.assignDriver")} <Arrow />
         </Link>
       ) : s.status === "out_for_delivery" ? (

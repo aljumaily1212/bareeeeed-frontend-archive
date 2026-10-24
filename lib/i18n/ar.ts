@@ -98,6 +98,8 @@ export const ar: Record<MessageKey, string> = {
   "assign.noDriver": "بدون سائق",
   "assign.chooseDriver": "اختر سائقاً…",
   "assign.assign": "تعيين",
+  "assign.onlyOne": "تُعرض الشحنة #{id} فقط.",
+  "assign.showAll": "عرض كل الشحنات",
 
   "rates.title": "الأسعار",
   "rates.description": "سعر الكيلوغرام وأجرة التوصيل إلى المنزل لكل مدينة.",
