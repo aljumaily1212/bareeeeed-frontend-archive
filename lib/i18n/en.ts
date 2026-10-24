@@ -23,6 +23,8 @@ export const en = {
   "login.phone": "Phone number",
   "login.password": "Password",
   "login.submit": "Log in",
+  "login.isCustomer": "This is a customer account. Log in from the customer login.",
+  "login.goCustomer": "Go to customer login",
   "login.staffOnly": "Only warehouse staff can use this dashboard. Customers and drivers use the mobile app.",
   "login.mockHint": "Mock mode — staff login:",
 
@@ -265,6 +267,8 @@ export const en = {
 
   "account.login.title": "Customer login",
   "account.login.subtitle": "Track your packages and shipments.",
+  "account.login.isStaff": "This is a staff account. Log in from the staff login.",
+  "account.login.goStaff": "Go to staff login",
   "account.login.customersOnly": "This login is for customers. Staff log in from Staff login.",
   "account.login.noAccount": "No account yet?",
   "account.login.register": "Create one",

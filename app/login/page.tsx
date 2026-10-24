@@ -20,6 +20,8 @@ export default function LoginPage() {
   const { t } = useT();
   const { session } = useSession();
   const [error, setError] = useState("");
+  // A customer typed their account here: show a button to the customer login.
+  const [isCustomer, setIsCustomer] = useState(false);
 
   const {
     register,
@@ -34,10 +36,12 @@ export default function LoginPage() {
 
   async function onSubmit(values: LoginForm) {
     setError("");
+    setIsCustomer(false);
     try {
       const res = await api.login(values);
       if (!canUseDashboard(res.role)) {
-        setError(t("login.staffOnly"));
+        setIsCustomer(res.role === "customer");
+        setError(t(res.role === "customer" ? "login.isCustomer" : "login.staffOnly"));
         return;
       }
       // The API returns only the token and role, so we keep the phone as the display name.
@@ -94,6 +98,11 @@ export default function LoginPage() {
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
               {error}
             </p>
+          )}
+          {isCustomer && (
+            <Button type="button" variant="secondary" className="w-full" onClick={() => router.replace("/account/login")}>
+              {t("login.goCustomer")}
+            </Button>
           )}
 
           <Button type="submit" loading={isSubmitting} className="w-full">

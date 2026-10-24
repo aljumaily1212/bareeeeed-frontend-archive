@@ -19,6 +19,8 @@ export default function CustomerLoginPage() {
   const { t } = useT();
   const isCustomer = useIsCustomer();
   const [error, setError] = useState("");
+  // A staff member typed their account here: show a button to the staff login.
+  const [isStaff, setIsStaff] = useState(false);
 
   const {
     register,
@@ -33,10 +35,12 @@ export default function CustomerLoginPage() {
 
   async function onSubmit(values: LoginForm) {
     setError("");
+    setIsStaff(false);
     try {
       const res = await api.login(values);
       if (res.role !== "customer") {
-        setError(t("account.login.customersOnly"));
+        setIsStaff(res.role === "staff");
+        setError(t(res.role === "staff" ? "account.login.isStaff" : "account.login.customersOnly"));
         return;
       }
       // The login returns only the token and role; the name comes from /me/address on the account page.
@@ -72,6 +76,11 @@ export default function CustomerLoginPage() {
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
             {error}
           </p>
+        )}
+        {isStaff && (
+          <Button type="button" variant="secondary" className="w-full" onClick={() => router.replace("/login")}>
+            {t("account.login.goStaff")}
+          </Button>
         )}
 
         <Button type="submit" loading={isSubmitting} className="w-full">
