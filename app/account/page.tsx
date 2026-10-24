@@ -39,8 +39,8 @@ export default function AccountHomePage() {
   const stats: { label: MessageKey; value: number; icon: LucideIcon; href: string; color: string }[] = [
     { label: "account.stats.arrived", value: packages.filter((p) => p.status === "arrived").length, icon: Warehouse, href: "/account/packages", color: "bg-emerald-100 text-emerald-700" },
     { label: "account.stats.inShipment", value: packages.filter((p) => p.status === "in_shipment").length, icon: Package, href: "/account/packages", color: "bg-sky-100 text-sky-700" },
-    { label: "account.stats.onTheWay", value: onTheWay.length, icon: Truck, href: "/account/shipments", color: "bg-brand-100 text-brand-700" },
-    { label: "account.stats.delivered", value: shipments.length - onTheWay.length, icon: PackageCheck, href: "/account/shipments", color: "bg-amber-100 text-amber-700" },
+    { label: "account.stats.onTheWay", value: onTheWay.length, icon: Truck, href: "/account/shipments?show=active", color: "bg-brand-100 text-brand-700" },
+    { label: "account.stats.delivered", value: shipments.length - onTheWay.length, icon: PackageCheck, href: "/account/shipments?show=delivered", color: "bg-amber-100 text-amber-700" },
   ];
 
   async function copy() {
@@ -121,7 +121,7 @@ export default function AccountHomePage() {
         </section>
 
         <section>
-          <SectionTitle title={t("account.activeShipments")} href="/account/shipments" extra={<LiveBadge updatedAt={updatedAt} />} />
+          <SectionTitle title={t("account.activeShipments")} href="/account/shipments?show=active" extra={<LiveBadge updatedAt={updatedAt} />} />
           {onTheWay.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">{t("account.shipments.emptyHint")}</p>
           ) : (
