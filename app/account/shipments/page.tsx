@@ -4,11 +4,12 @@ import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, CircleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { api, type MyShipment, type ShipmentStatus } from "@/lib/api";
+import { api, type MyShipment, type Package, type ShipmentStatus } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { useLoad } from "@/lib/useLoad";
+import { PackageInfo } from "@/components/account";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, EmptyState, ErrorState, LiveBadge, PageHeader, StatusBadge, dateTime, money, shortDate } from "@/components/common";
 
@@ -34,8 +35,16 @@ function MyShipments() {
   const router = useRouter();
   const show = useSearchParams().get("show");
   const filter: Filter = FILTERS.includes(show as Filter) ? (show as Filter) : "all";
-  const { state, reload, updatedAt } = useLoad(() => api.myShipments(), "", { every: REFRESH_MS });
-  const shipments = state.status === "success" ? state.data : null;
+  // Packages too, so each shipment shows the photos of what is inside it.
+  const { state, reload, updatedAt } = useLoad(
+    async () => {
+      const [shipments, packages] = await Promise.all([api.myShipments(), api.myPackages()]);
+      return { shipments, packages };
+    },
+    "",
+    { every: REFRESH_MS },
+  );
+  const shipments = state.status === "success" ? state.data.shipments : null;
 
   // Tell the customer when a refresh brings news: a new status, or the delivery code.
   const seen = useRef<Map<number, { status: ShipmentStatus; code: string | null }> | null>(null);
@@ -70,7 +79,7 @@ function MyShipments() {
 
   if (state.status === "loading") return <>{header}<CardsSkeleton count={2} /></>;
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
-  if (state.data.length === 0) {
+  if (state.data.shipments.length === 0) {
     return (
       <>
         {header}
@@ -79,7 +88,8 @@ function MyShipments() {
     );
   }
 
-  const shown = state.data.filter((s) =>
+  const packages = new Map(state.data.packages.map((p) => [p.id, p]));
+  const shown = state.data.shipments.filter((s) =>
     filter === "all" ? true : filter === "delivered" ? s.status === "delivered" : s.status !== "delivered",
   );
 
@@ -108,7 +118,7 @@ function MyShipments() {
       ) : (
         <div className="space-y-4">
           {shown.map((s) => (
-            <ShipmentCard key={s.id} shipment={s} />
+            <ShipmentCard key={s.id} shipment={s} packages={s.package_ids.map((id) => packages.get(id)).filter((p) => p !== undefined)} />
           ))}
         </div>
       )}
@@ -116,7 +126,7 @@ function MyShipments() {
   );
 }
 
-function ShipmentCard({ shipment: s }: { shipment: MyShipment }) {
+function ShipmentCard({ shipment: s, packages }: { shipment: MyShipment; packages: Package[] }) {
   const { t, locale } = useT();
   // Statuses not reached yet are shown greyed after the real history.
   const step = STATUS_FLOW.indexOf(s.status);
@@ -134,12 +144,23 @@ function ShipmentCard({ shipment: s }: { shipment: MyShipment }) {
           <p className="text-sm text-slate-500">
             {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span> · {shortDate(s.created_at, locale)}
           </p>
-          <p className="text-xs text-slate-400">
-            {t("account.shipments.packages")} {s.package_ids.map((id) => `#${id}`).join(", ")}
-          </p>
         </div>
         <StatusBadge status={s.status} />
       </div>
+
+      {/* What is inside: each package with its photo, weight and size. */}
+      <p className="mt-4 text-xs font-medium text-slate-500">{t("account.shipments.packages")}</p>
+      {packages.length > 0 ? (
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {packages.map((p) => (
+            <li key={p.id} className="rounded-lg border border-slate-200 p-2">
+              <PackageInfo pkg={p} showStatus={false} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-slate-500">{s.package_ids.map((id) => `#${id}`).join(", ")}</p>
+      )}
 
       {/* How far along the 6 steps the shipment is; the width animates when a refresh moves it. */}
       <div
