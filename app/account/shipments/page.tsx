@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check, CircleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { api, type MyShipment, type ShipmentStatus } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
+import { cn } from "@/lib/utils";
 import { useLoad } from "@/lib/useLoad";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, EmptyState, ErrorState, LiveBadge, PageHeader, StatusBadge, dateTime, money, shortDate } from "@/components/common";
@@ -13,9 +15,25 @@ import { Button, EmptyState, ErrorState, LiveBadge, PageHeader, StatusBadge, dat
 /** Live tracking: the list refreshes itself in the background every 20 seconds and when the tab is opened again. */
 const REFRESH_MS = 20_000;
 
-/** The customer's shipments with their tracking timeline (like the Track tab in the app). */
+/** Tabs on top of the list; the home page cards open the page on a tab with ?show=active or ?show=delivered. */
+const FILTERS = ["all", "active", "delivered"] as const;
+type Filter = (typeof FILTERS)[number];
+
+// useSearchParams needs a Suspense boundary around the page.
 export default function MyShipmentsPage() {
+  return (
+    <Suspense>
+      <MyShipments />
+    </Suspense>
+  );
+}
+
+/** The customer's shipments with their tracking timeline (like the Track tab in the app). */
+function MyShipments() {
   const { t } = useT();
+  const router = useRouter();
+  const show = useSearchParams().get("show");
+  const filter: Filter = FILTERS.includes(show as Filter) ? (show as Filter) : "all";
   const { state, reload, updatedAt } = useLoad(() => api.myShipments(), "", { every: REFRESH_MS });
   const shipments = state.status === "success" ? state.data : null;
 
@@ -61,14 +79,39 @@ export default function MyShipmentsPage() {
     );
   }
 
+  const shown = state.data.filter((s) =>
+    filter === "all" ? true : filter === "delivered" ? s.status === "delivered" : s.status !== "delivered",
+  );
+
   return (
     <>
       {header}
-      <div className="space-y-4">
-        {state.data.map((s) => (
-          <ShipmentCard key={s.id} shipment={s} />
+      <div className="mb-4 flex w-fit flex-wrap gap-1 rounded-lg bg-muted p-1" role="tablist">
+        {FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            role="tab"
+            aria-selected={filter === f}
+            onClick={() => router.replace(f === "all" ? "/account/shipments" : `/account/shipments?show=${f}`, { scroll: false })}
+            className={cn(
+              "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+              filter === f ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t(`account.shipments.filter.${f}`)}
+          </button>
         ))}
       </div>
+      {shown.length === 0 ? (
+        <EmptyState title={t("account.shipments.filterEmpty")} description={t("account.shipments.emptyHint")} />
+      ) : (
+        <div className="space-y-4">
+          {shown.map((s) => (
+            <ShipmentCard key={s.id} shipment={s} />
+          ))}
+        </div>
+      )}
     </>
   );
 }
