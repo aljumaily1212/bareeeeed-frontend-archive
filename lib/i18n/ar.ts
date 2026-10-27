@@ -274,10 +274,15 @@ export const ar: Record<MessageKey, string> = {
   "v.passwordMin": "8 أحرف على الأقل.",
   "v.passwordMatch": "كلمتا المرور غير متطابقتين.",
 
+  "v.agree": "يرجى الموافقة على القواعد والأنظمة للمتابعة.",
   "v.addressMin": "اكتب العنوان كاملاً (5 أحرف على الأقل).",
   "v.addressMax": "العنوان طويل جداً (الحد الأقصى 200 حرف).",
 
   // ---------- منطقة الزبون ----------
+  "rules.title": "القواعد والأنظمة وشروط الاستخدام",
+  "rules.subtitle": "هذه الشروط نفسها في الموقع والتطبيق. يرجى قراءتها قبل استخدام الخدمة.",
+  "rules.contents": "المحتويات",
+  "rules.link": "القواعد والأنظمة",
   "account.nav.home": "الرئيسية",
   "account.nav.packages": "طرودي",
   "account.nav.profile": "حسابي",
@@ -309,6 +314,7 @@ export const ar: Record<MessageKey, string> = {
   "account.register.title": "أنشئ حسابك",
   "account.register.subtitle": "احصل على عنوانك الأمريكي مجاناً.",
   "account.register.submit": "إنشاء الحساب",
+  "account.register.agree": "أوافق على",
   "account.register.haveAccount": "لديك حساب؟",
   "account.register.login": "سجّل الدخول",
   "toast.registered": "أهلاً بك! رقم صندوق بريدك هو {box}.",
@@ -410,6 +416,8 @@ export const ar: Record<MessageKey, string> = {
   "tutorial.stores.title": "تسوّق من أي متجر أمريكي",
   "tutorial.stores.text": "عنوانك يشتغل ويه كل متجر يوصّل لعنوان داخل أمريكا. أي متجر تكدر تطلب منه لمخزن بأمريكا، تكدر تطلب منه ويانا. هاي أشهرها:",
   "tutorial.stores.visit": "افتح المتجر",
+  "tutorial.stores.prohibited": "انتبه: مو كلشي نكدر نشحنه.",
+  "tutorial.stores.prohibitedLink": "شوف الممنوعات",
   "tutorial.stores.more": "وغيرها هواية… إذا المتجر يشحن داخل أمريكا، يشتغل ويانا.",
   "tutorial.tips.title": "نصايح صغيرة",
   "tutorial.tips.box.title": "رقم صندوقك دائماً",

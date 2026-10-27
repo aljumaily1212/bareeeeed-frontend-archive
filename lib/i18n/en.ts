@@ -272,10 +272,15 @@ export const en = {
   "v.passwordMin": "At least 8 characters.",
   "v.passwordMatch": "Passwords don't match.",
 
+  "v.agree": "Please agree to the rules and regulations to continue.",
   "v.addressMin": "Write the full address (at least 5 characters).",
   "v.addressMax": "Too long (max 200 characters).",
 
   // ---------- Customer area ----------
+  "rules.title": "Rules & Regulations",
+  "rules.subtitle": "The same terms apply on the website and in the app. Please read them before using the service.",
+  "rules.contents": "Contents",
+  "rules.link": "Rules & Regulations",
   "account.nav.home": "Home",
   "account.nav.packages": "My packages",
   "account.nav.profile": "My account",
@@ -307,6 +312,7 @@ export const en = {
   "account.register.title": "Create your account",
   "account.register.subtitle": "Get your own US address for free.",
   "account.register.submit": "Create account",
+  "account.register.agree": "I agree to the",
   "account.register.haveAccount": "Have an account?",
   "account.register.login": "Log in",
   "toast.registered": "Welcome! Your PO box is {box}.",
@@ -408,6 +414,8 @@ export const en = {
   "tutorial.stores.title": "Shop at any US store",
   "tutorial.stores.text": "Your address works with every store that delivers to an address in the US. If a store can ship to a US warehouse, you can order from it with us. The most famous ones:",
   "tutorial.stores.visit": "Open the store",
+  "tutorial.stores.prohibited": "Note: not everything can be shipped.",
+  "tutorial.stores.prohibitedLink": "See prohibited items",
   "tutorial.stores.more": "And many more… if the store ships inside the US, it works with us.",
   "tutorial.tips.title": "Small tips",
   "tutorial.tips.box.title": "Always your PO box",

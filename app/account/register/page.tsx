@@ -11,7 +11,7 @@ import { saveSession, useIsCustomer } from "@/lib/auth";
 import { errorText, useT } from "@/lib/i18n";
 import { registerSchema, type RegisterForm } from "@/lib/validation";
 import { AuthShell } from "@/components/account";
-import { Button, Field, Input } from "@/components/common";
+import { Button, Field, FieldError, Input } from "@/components/common";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -69,6 +69,19 @@ export default function RegisterPage() {
         <Field label={t("users.form.confirmPassword")} error={errors.confirm?.message}>
           <Input type="password" dir="ltr" autoComplete="new-password" invalid={!!errors.confirm} {...register("confirm")} />
         </Field>
+
+        <div>
+          <label className="flex items-start gap-2 text-sm text-slate-700">
+            <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" {...register("agree")} />
+            <span>
+              {t("account.register.agree")}{" "}
+              <Link href="/rules" target="_blank" className="font-medium text-brand-600 hover:underline">
+                {t("rules.link")}
+              </Link>
+            </span>
+          </label>
+          <FieldError error={errors.agree?.message} />
+        </div>
 
         {error && (
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
