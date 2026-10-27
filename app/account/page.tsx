@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Copy, House, Package, PackageCheck, ShoppingBag, Truck, UserPlus, Warehouse, type LucideIcon } from "lucide-react";
+import { BookOpen, Check, Copy, House, Package, PackageCheck, ShoppingBag, Truck, UserPlus, Warehouse, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { cityName } from "@/lib/display";
 import { errorText, useT, type MessageKey } from "@/lib/i18n";
@@ -87,8 +87,28 @@ export default function AccountHomePage() {
             {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
             {copied ? t("landing.hero.copied") : t("landing.hero.copy")}
           </button>
+          <Link href="/tutorial#step-4" className="ms-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">
+            {t("account.howToUse")}
+          </Link>
         </div>
       </div>
+
+      {/* How to order: the step-by-step guide (from copying the address to getting the package). */}
+      <Link
+        href="/tutorial"
+        className="group flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 transition-colors hover:border-amber-300"
+      >
+        <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-amber-950">
+          <BookOpen className="size-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-semibold text-amber-950">{t("account.howToOrder")}</span>
+          <span className="block text-sm text-amber-800">{t("account.howToOrderText")}</span>
+        </span>
+        <span className="text-xl text-amber-700 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+          <Arrow />
+        </span>
+      </Link>
 
       {/* Big buttons to the two main pages */}
       <div className="grid gap-4 sm:grid-cols-2">

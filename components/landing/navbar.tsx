@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
-import { LayoutDashboard, LogIn, UserRound } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogIn, UserRound } from "lucide-react";
 import { useIsCustomer, useIsStaff } from "@/lib/auth";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -52,6 +52,14 @@ export function Navbar() {
               {t(l.label)}
             </a>
           ))}
+          {/* The guide for new customers (its own page). */}
+          <Link
+            href="/tutorial"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
+          >
+            <BookOpen className="h-4 w-4" aria-hidden />
+            {t("landing.nav.tutorial")}
+          </Link>
         </div>
 
         <div className="flex items-center gap-2">
