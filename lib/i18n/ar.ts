@@ -74,6 +74,10 @@ export const ar: Record<MessageKey, string> = {
   "schedule.capacity": "جدول التوصيل",
   "schedule.capacityHint": "الحد الأقصى يومياً: 50 شحنة قبل الساعة 4 عصراً، و100 بعدها.",
   "toast.scheduled": "تم حفظ موعد توصيل الشحنة #{id}.",
+  "zones.label": "منطقة التوصيل",
+  "zones.hint": "منطقة المدينة التي تسكن فيها.",
+  "zones.choose": "اختر المنطقة…",
+  "zones.none": "بدون منطقة",
   "nav.staff": "موظف",
 
   "login.phone": "رقم الهاتف",
@@ -316,6 +320,7 @@ export const ar: Record<MessageKey, string> = {
   "v.passwordMatch": "كلمتا المرور غير متطابقتين.",
 
   "v.agree": "يرجى الموافقة على القواعد والأنظمة للمتابعة.",
+  "v.zone": "اختر منطقة التوصيل.",
   "v.addressMin": "اكتب العنوان كاملاً (5 أحرف على الأقل).",
   "v.addressMax": "العنوان طويل جداً (الحد الأقصى 200 حرف).",
 

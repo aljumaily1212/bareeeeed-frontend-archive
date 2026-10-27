@@ -99,6 +99,8 @@ export interface Shipment {
   customer_id: number;
   package_ids: number[];
   city: string;
+  /** The delivery zone inside the city (see lib/zones.ts). Proposed for the backend. */
+  zone?: string | null;
   address: string;
   total_weight_kg: number;
   price: number;
@@ -219,6 +221,7 @@ export interface MyShipment extends Shipment {
 export interface ShippingRequest {
   package_ids: number[];
   city: string;
+  zone: string;
   address: string;
 }
 

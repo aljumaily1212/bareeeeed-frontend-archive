@@ -1,5 +1,6 @@
 import { clearSession, getToken } from "../auth";
 import { SHIFT_LIMIT } from "../schedule";
+import { zonesOf } from "../zones";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
 import type { Api } from "./http";
@@ -112,6 +113,9 @@ const shipments: Shipment[] = [
   ship(109, 6, "Erbil", "Ainkawa, House 77", 6.3, "delivered", 12, 5),
   ship(110, 2, "Baghdad", "Al-Adhamiya, St 9, House 30", 1.4, "out_for_delivery", 9, 5),
 ];
+
+// Every mock shipment gets a zone of its city (alternating), like the customer would have picked.
+shipments.forEach((s, i) => (s.zone = zonesOf(s.city)[i % 2]?.id ?? null));
 
 // A driver who can't deliver asks staff to mark it failed; only staff confirm (confirmed → back to arrived_in_iraq).
 const failureRequests: { shipment_id: number; driver_id: number; reason: FailReason; note: string | null; requested_at: string }[] = [
@@ -529,6 +533,7 @@ export const mockApi: Api = {
     }
     if (chosen.some((p) => p.status !== "arrived")) return fail(400, "This package is already in a shipment");
     if (!rates.some((r) => r.city === body.city)) return fail(400, "We don't deliver to this city yet");
+    if (!zonesOf(body.city).some((z) => z.id === body.zone)) return fail(400, "Choose a delivery zone in this city");
     const weight = Math.round(chosen.reduce((sum, p) => sum + p.weight_kg, 0) * 100) / 100;
     const s: Shipment = {
       id: nextShipmentId++,
@@ -537,6 +542,7 @@ export const mockApi: Api = {
       customer_phone: user.phone,
       package_ids: chosen.map((p) => p.id),
       city: body.city,
+      zone: body.zone,
       address: body.address,
       total_weight_kg: weight,
       price: quote(weight, body.city),

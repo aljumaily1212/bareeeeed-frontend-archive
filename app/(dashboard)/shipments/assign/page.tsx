@@ -4,12 +4,14 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { MapPin } from "lucide-react";
 import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { customerName, driverName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { slotKey, slotLabel } from "@/lib/schedule";
 import { useWarehouse } from "@/lib/warehouses";
+import { ZONES, zoneName } from "@/lib/zones";
 import { CardsSkeleton } from "@/components/skeleton";
 import { ScheduleCapacity } from "@/components/schedule";
 import { WarehouseNote } from "@/components/warehouse";
@@ -96,6 +98,11 @@ function AssignDriver() {
     );
   }
 
+  // Shipments grouped by zone (in the order of ZONES); ones without a known zone come last.
+  const groups = [...ZONES.map((z) => z.id), null]
+    .map((zone) => ({ zone, list: shipments.filter((s) => (zone ? s.zone === zone : !ZONES.some((z) => z.id === s.zone))) }))
+    .filter((g) => g.list.length > 0);
+
   return (
     <>
       {header}
@@ -106,59 +113,69 @@ function AssignDriver() {
           {t("assign.onlyOne", { id: onlyId })} {showAll}
         </p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {shipments.map((s) => {
-          const slot = slotLabel(s.delivery_date, s.delivery_shift, t, locale);
-          return (
-            <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold">
-                    #{s.id} · {customerName(s, t)}
-                  </p>
-                  {s.customer_phone && (
-                    <p className="text-sm text-slate-500" dir="ltr">
-                      {s.customer_phone}
+      {/* Separated by zone: one group per zone, so a driver can take one area at a time. */}
+      {groups.map(({ zone, list }) => (
+        <section key={zone ?? "none"} className="mb-6">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <MapPin className="size-4 text-brand-600" aria-hidden />
+            {zone ? `${zoneName(zone, locale)} · ${ZONES.find((z) => z.id === zone)?.city}` : t("zones.none")}
+            <span className="rounded-full bg-slate-100 px-2 text-xs text-slate-500">{list.length}</span>
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {list.map((s) => {
+              const slot = slotLabel(s.delivery_date, s.delivery_shift, t, locale);
+              return (
+                <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold">
+                        #{s.id} · {customerName(s, t)}
+                      </p>
+                      {s.customer_phone && (
+                        <p className="text-sm text-slate-500" dir="ltr">
+                          {s.customer_phone}
+                        </p>
+                      )}
+                      <p className="text-sm text-slate-500">
+                        {s.address}, {s.city}
+                      </p>
+                      <p className={`mt-1 text-sm font-medium ${slot ? "text-brand-700" : "text-amber-700"}`}>
+                        {slot ?? t("schedule.none")}
+                      </p>
+                    </div>
+                    <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                      {t(s.redelivery_needed ? "redelivery.waiting" : s.extra_fees ? "redelivery.badge" : "assign.noDriver")}
+                    </span>
+                  </div>
+                  {s.redelivery_needed || !slot ? (
+                    <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">
+                      {t(s.redelivery_needed ? "redelivery.waitingHint" : "schedule.noneHint")}
                     </p>
+                  ) : (
+                    <div className="mt-3 flex gap-2">
+                      <Select
+                        aria-label={t("assign.chooseDriver")}
+                        value={choice[s.id] ?? ""}
+                        onChange={(e) => setChoice((c) => ({ ...c, [s.id]: e.target.value }))}
+                      >
+                        <option value="">{t("assign.chooseDriver")}</option>
+                        {drivers.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.name} ({d.phone})
+                          </option>
+                        ))}
+                      </Select>
+                      <Button onClick={() => assign(s.id)} loading={busyId === s.id}>
+                        {t("assign.assign")}
+                      </Button>
+                    </div>
                   )}
-                  <p className="text-sm text-slate-500">
-                    {s.address}, {s.city}
-                  </p>
-                  <p className={`mt-1 text-sm font-medium ${slot ? "text-brand-700" : "text-amber-700"}`}>
-                    {slot ?? t("schedule.none")}
-                  </p>
                 </div>
-                <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-                  {t(s.redelivery_needed ? "redelivery.waiting" : s.extra_fees ? "redelivery.badge" : "assign.noDriver")}
-                </span>
-              </div>
-              {s.redelivery_needed || !slot ? (
-                <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">
-                  {t(s.redelivery_needed ? "redelivery.waitingHint" : "schedule.noneHint")}
-                </p>
-              ) : (
-                <div className="mt-3 flex gap-2">
-                  <Select
-                    aria-label={t("assign.chooseDriver")}
-                    value={choice[s.id] ?? ""}
-                    onChange={(e) => setChoice((c) => ({ ...c, [s.id]: e.target.value }))}
-                  >
-                    <option value="">{t("assign.chooseDriver")}</option>
-                    {drivers.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name} ({d.phone})
-                      </option>
-                    ))}
-                  </Select>
-                  <Button onClick={() => assign(s.id)} loading={busyId === s.id}>
-                    {t("assign.assign")}
-                  </Button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </>
   );
 }

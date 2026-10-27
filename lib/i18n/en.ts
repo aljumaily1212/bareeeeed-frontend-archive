@@ -72,6 +72,10 @@ export const en = {
   "schedule.capacity": "Delivery schedule",
   "schedule.capacityHint": "At most 50 shipments before 4 PM and 100 after 4 PM each day.",
   "toast.scheduled": "Delivery time saved for shipment #{id}.",
+  "zones.label": "Delivery zone",
+  "zones.hint": "The area of the city you live in.",
+  "zones.choose": "Choose a zone…",
+  "zones.none": "No zone",
   "nav.staff": "Staff",
 
   "login.phone": "Phone number",
@@ -314,6 +318,7 @@ export const en = {
   "v.passwordMatch": "Passwords don't match.",
 
   "v.agree": "Please agree to the rules and regulations to continue.",
+  "v.zone": "Choose your delivery zone.",
   "v.addressMin": "Write the full address (at least 5 characters).",
   "v.addressMax": "Too long (max 200 characters).",
 

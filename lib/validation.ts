@@ -133,6 +133,7 @@ export type RegisterForm = z.infer<typeof registerSchema>;
 // Request shipping: the packages are picked with checkboxes; the form holds the city and the address in Iraq.
 export const shippingSchema = z.object({
   city: z.string().min(1, msg("v.required")),
+  zone: z.string().min(1, msg("v.zone")),
   address: z.string().trim().min(5, msg("v.addressMin")).max(200, msg("v.addressMax")),
 });
 export type ShippingForm = z.infer<typeof shippingSchema>;

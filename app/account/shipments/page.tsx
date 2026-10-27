@@ -8,6 +8,7 @@ import { api, type MyShipment, type Package, type ShipmentStatus } from "@/lib/a
 import { errorText, useT } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
 import { warehouseForCity, warehouseName } from "@/lib/warehouses";
+import { zoneName } from "@/lib/zones";
 import { cn } from "@/lib/utils";
 import { useLoad } from "@/lib/useLoad";
 import { PackageInfo } from "@/components/account";
@@ -157,6 +158,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         <div>
           <p className="font-semibold">
             #{s.id} · {s.city}
+            {zoneName(s.zone, locale) && ` · ${zoneName(s.zone, locale)}`}
           </p>
           <p className="text-sm text-slate-500">{s.address}</p>
           {warehouse && (
