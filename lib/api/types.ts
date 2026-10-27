@@ -84,6 +84,16 @@ export type ShipmentStatus =
   | "out_for_delivery"
   | "delivered";
 
+/** Delivery shift: before 4 PM (max 50 shipments a day) or after 4 PM (max 100). */
+export type DeliveryShift = "morning" | "evening";
+
+/** GET /delivery-slots — how full each upcoming day's shifts are. */
+export interface DeliverySlotDay {
+  date: string; // YYYY-MM-DD
+  morning: { booked: number; limit: number };
+  evening: { booked: number; limit: number };
+}
+
 export interface Shipment {
   id: number;
   customer_id: number;
@@ -103,6 +113,9 @@ export interface Shipment {
   redelivery_needed?: boolean;
   /** Re-delivery fees added to the price so far (already inside `price`). */
   extra_fees?: number;
+  /** The day and shift the customer chose for the delivery (proposed for the backend). */
+  delivery_date?: string | null;
+  delivery_shift?: DeliveryShift | null;
   customer_phone?: string;
 }
 
