@@ -124,6 +124,8 @@ export const registerSchema = z
     phone: loginSchema.shape.phone,
     password: userPassword,
     confirm: z.string(),
+    // Same as the app: the rules must be accepted before the account is created.
+    agree: z.boolean().refine((v) => v, msg("v.agree")),
   })
   .refine((d) => d.password === d.confirm, { path: ["confirm"], message: msg("v.passwordMatch") });
 export type RegisterForm = z.infer<typeof registerSchema>;

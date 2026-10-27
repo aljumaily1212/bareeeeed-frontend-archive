@@ -14,6 +14,7 @@ import {
   MapPin,
   PackageCheck,
   Scale,
+  ShieldAlert,
   Smartphone,
   Truck,
   UserPlus,
@@ -21,10 +22,9 @@ import {
 } from "lucide-react";
 import { useIsCustomer } from "@/lib/auth";
 import { useT, type MessageKey } from "@/lib/i18n";
-import { LanguageSwitch } from "@/components/language-switch";
-import { Logo } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PROHIBITED_RULE } from "@/lib/rules";
 import { EASE, Reveal } from "./motion-helpers";
+import { PublicHeader } from "./public-header";
 
 // Example customer used in the pictures (not a real account). Same address format as the hero.
 const BOX = "BRD-100001";
@@ -63,24 +63,7 @@ export function TutorialPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md">
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
-          <Link href="/" className="text-xl">
-            <Logo size={36} />
-          </Link>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LanguageSwitch />
-            <Link
-              href={isCustomer ? "/account" : "/account/register"}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              <UserPlus className="size-4" aria-hidden />
-              <span className="hidden sm:inline">{t(isCustomer ? "tutorial.cta.account" : "tutorial.cta.register")}</span>
-            </Link>
-          </div>
-        </nav>
-      </header>
+      <PublicHeader />
 
       <main className="overflow-x-clip">
         {/* Intro */}
@@ -475,6 +458,14 @@ function Stores() {
           ))}
         </ul>
         <p className="mt-8 text-center text-slate-500">{t("tutorial.stores.more")}</p>
+        {/* Not everything can be shipped: the list is in the rules (clause 7). */}
+        <p className="mx-auto mt-4 flex w-fit flex-wrap items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+          <ShieldAlert className="size-4" aria-hidden />
+          {t("tutorial.stores.prohibited")}
+          <Link href={`/rules#rule-${PROHIBITED_RULE}`} className="font-semibold underline">
+            {t("tutorial.stores.prohibitedLink")}
+          </Link>
+        </p>
       </div>
     </section>
   );

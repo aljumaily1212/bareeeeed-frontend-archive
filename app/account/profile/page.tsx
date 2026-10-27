@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Camera, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Camera, ScrollText, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { clearSession } from "@/lib/auth";
 import { errorText, useT } from "@/lib/i18n";
@@ -122,6 +123,11 @@ export default function ProfilePage() {
             </div>
           </div>
         </Card>
+
+        <Link href="/rules" className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-700 hover:border-brand-300">
+          <ScrollText className="size-5 text-brand-600" aria-hidden />
+          {t("rules.link")}
+        </Link>
 
         {/* Danger zone: deleting the account can't be undone. */}
         <section className="rounded-xl border border-red-200 bg-red-50/50 p-5">
