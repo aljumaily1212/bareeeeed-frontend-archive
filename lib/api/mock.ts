@@ -333,7 +333,13 @@ export const mockApi: Api = {
     if (!STAFF_STATUSES.includes(status) || !isForwardMove(s.status, status)) {
       return fail(400, `Cannot move from "${s.status}" to "${status}"`);
     }
-    if (status === "shipped" && !s.box_size) return fail(400, "Pack the shipment in one box and record the box first");
+    if (status === "shipped" && !s.box_size) {
+      // One package: it is already the box (weighed and measured when it arrived). Several: staff record the new box.
+      const only = s.package_ids.length === 1 ? packages.find((p) => p.id === s.package_ids[0]) : null;
+      if (!only) return fail(400, "Pack the shipment in one box and record the box first");
+      s.box_weight_kg = only.weight_kg;
+      s.box_size = only.size;
+    }
     s.status = status;
     if (status === "arrived_in_iraq") s.current_warehouse = HUB_WAREHOUSE; // everything lands in Baghdad first
     return wait(s);
