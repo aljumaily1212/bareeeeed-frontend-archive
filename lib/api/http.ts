@@ -64,6 +64,10 @@ export const httpApi = {
   /** Staff put the shipment in a zone of its city; then only that zone's drivers can take it. */
   setShipmentZone: (id: number, zone: string) => http.patch<Shipment>(`/shipments/${id}/zone`, { zone }).then((r) => r.data),
 
+  /** One box per shipment: staff record the packed box before it can be shipped. */
+  packShipment: (id: number, box: { box_weight_kg: number; box_size: string }) =>
+    http.put<Shipment>(`/shipments/${id}/box`, box).then((r) => r.data),
+
   assignDriver: (id: number, driverId: number) =>
     http.post<Shipment>(`/shipments/${id}/driver`, { driver_id: driverId }).then((r) => r.data),
 

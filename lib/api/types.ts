@@ -117,6 +117,9 @@ export interface Shipment {
   redelivery_needed?: boolean;
   /** Re-delivery fees added to the price so far (already inside `price`). */
   extra_fees?: number;
+  /** All the shipment's packages are packed together in one box; staff record its weight and size (proposed). */
+  box_weight_kg?: number | null;
+  box_size?: string | null;
   /** The day and shift the customer chose for the delivery (proposed for the backend). */
   delivery_date?: string | null;
   delivery_shift?: DeliveryShift | null;

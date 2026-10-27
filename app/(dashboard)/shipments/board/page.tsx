@@ -11,6 +11,7 @@ import { useLoad } from "@/lib/useLoad";
 import { slotLabel } from "@/lib/schedule";
 import { useWarehouse } from "@/lib/warehouses";
 import { zoneName } from "@/lib/zones";
+import { BoxDialog } from "@/components/box-dialog";
 import { BoardSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
 import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/common";
@@ -27,6 +28,8 @@ export default function ShipmentBoardPage() {
   });
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  // Packing → shipped goes through the box dialog (one box per shipment).
+  const [boxFor, setBoxFor] = useState<Shipment | null>(null);
   const { inWarehouse } = useWarehouse();
 
   async function moveForward(s: Shipment) {
@@ -86,7 +89,7 @@ export default function ShipmentBoardPage() {
                 <div className="space-y-2">
                   {cards.length === 0 && <p className="py-6 text-center text-xs text-slate-400">{t("common.empty")}</p>}
                   {cards.map((s) => (
-                    <BoardCard key={s.id} shipment={s} drivers={drivers} busy={busyId === s.id} onMove={() => moveForward(s)} />
+                    <BoardCard key={s.id} shipment={s} drivers={drivers} busy={busyId === s.id} onMove={() => (s.status === "packing" ? setBoxFor(s) : moveForward(s))} />
                   ))}
                 </div>
               </section>
@@ -94,6 +97,13 @@ export default function ShipmentBoardPage() {
           })}
         </div>
       </div>
+      {boxFor && (
+        <BoxDialog
+          shipment={boxFor}
+          onClose={() => setBoxFor(null)}
+          onShipped={(updated) => setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === updated.id ? updated : x)) }))}
+        />
+      )}
     </>
   );
 }
@@ -123,6 +133,11 @@ function BoardCard({
         {s.city}
         {zoneName(s.zone, locale) && ` (${zoneName(s.zone, locale)})`} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
       </p>
+      {s.box_size && (
+        <p className="mt-1 text-xs text-slate-500">
+          {t("box.one")}: {t("common.kg", { n: s.box_weight_kg ?? 0 })} · <span dir="ltr">{s.box_size}</span>
+        </p>
+      )}
       {(s.status === "arrived_in_iraq" || s.status === "out_for_delivery") && s.delivery_date && (
         <p className="mt-1 text-xs font-medium text-brand-700">{slotLabel(s.delivery_date, s.delivery_shift, t, locale)}</p>
       )}
@@ -155,7 +170,7 @@ function BoardCard({
       ) : (
         to && (
           <Button variant="secondary" className="mt-3 w-full !px-2 !py-1.5 text-xs" loading={busy} onClick={onMove}>
-            {t("board.moveTo", { status: t(`status.${to}`) })} <Arrow />
+            {s.status === "packing" ? t("box.button") : t("board.moveTo", { status: t(`status.${to}`) })} <Arrow />
           </Button>
         )
       )}

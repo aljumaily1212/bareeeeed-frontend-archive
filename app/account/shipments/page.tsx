@@ -181,7 +181,14 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
       {s.status === "arrived_in_iraq" && !s.redelivery_needed && <SchedulePicker shipment={s} onDone={onChange} />}
 
       {/* What is inside: each package with its photo, weight and size. */}
-      <p className="mt-4 text-xs font-medium text-slate-500">{t("account.shipments.packages")}</p>
+      <p className="mt-4 text-xs font-medium text-slate-500">
+        {t("account.shipments.packages")}
+        {s.box_size && (
+          <span className="ms-2 rounded-full bg-brand-50 px-2 py-0.5 text-brand-700">
+            {t("box.one")}: {t("common.kg", { n: s.box_weight_kg ?? 0 })} · <span dir="ltr">{s.box_size}</span>
+          </span>
+        )}
+      </p>
       {packages.length > 0 ? (
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {packages.map((p) => (
