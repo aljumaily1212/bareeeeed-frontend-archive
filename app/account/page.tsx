@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { cityName } from "@/lib/display";
 import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
-import { PackageInfo } from "@/components/account";
+import { Avatar, PackageInfo } from "@/components/account";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Arrow, ErrorState, LiveBadge, StatusBadge, money } from "@/components/common";
 
@@ -55,9 +55,14 @@ export default function AccountHomePage() {
 
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-bold">{t("account.welcome", { name: address.name })}</h1>
-        <p className="mt-1 text-slate-600">{t("account.welcomeText")}</p>
+      <div className="flex items-center gap-4">
+        <Link href="/account/profile" replace aria-label={t("account.nav.profile")}>
+          <Avatar name={address.name} photoUrl={address.photo_url} size={56} />
+        </Link>
+        <div>
+          <h1 className="text-2xl font-bold">{t("account.welcome", { name: address.name })}</h1>
+          <p className="mt-1 text-slate-600">{t("account.welcomeText")}</p>
+        </div>
       </div>
 
       {/* US address, in the same style as the landing page */}

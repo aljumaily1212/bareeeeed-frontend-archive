@@ -71,3 +71,21 @@ export function PackageInfo({ pkg, showStatus = true }: { pkg: Package; showStat
     </div>
   );
 }
+
+/** The customer's profile picture, or their first letter when there is none. */
+export function Avatar({ name, photoUrl, size = 48 }: { name: string; photoUrl?: string | null; size?: number }) {
+  const style = { width: size, height: size };
+  if (photoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={api.photoUrl(photoUrl)} alt="" style={style} className="shrink-0 rounded-full border border-slate-200 object-cover" />;
+  }
+  return (
+    <span
+      style={{ ...style, fontSize: size * 0.4 }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700"
+      aria-hidden
+    >
+      {name.trim().charAt(0).toUpperCase() || "?"}
+    </span>
+  );
+}

@@ -255,7 +255,7 @@ export default function ReceivePackagePage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting}>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={deletePackage} disabled={deleting} className="bg-destructive text-white hover:bg-destructive/90">
+            <AlertDialogAction onClick={deletePackage} disabled={deleting} variant="destructive">
               {deleting && <span className="inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
               {t("users.delete")}
             </AlertDialogAction>

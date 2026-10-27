@@ -160,6 +160,8 @@ export interface Address {
   zip_code: string;
   country?: string;
   full_address: string;
+  /** The customer's profile picture (null = none). Proposed for the backend with PUT/DELETE /me/photo. */
+  photo_url?: string | null;
 }
 
 export type FailReason = "not_home" | "wrong_address" | "refused" | "other";

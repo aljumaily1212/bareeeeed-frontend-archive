@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { House, Package, Truck } from "lucide-react";
+import { House, Package, Truck, UserRound } from "lucide-react";
 import { clearSession, useSession } from "@/lib/auth";
 import { USE_MOCK } from "@/lib/config";
 import { useT, type MessageKey } from "@/lib/i18n";
@@ -16,6 +16,7 @@ const NAV: { href: string; label: MessageKey; icon: typeof House }[] = [
   { href: "/account", label: "account.nav.home", icon: House },
   { href: "/account/packages", label: "account.nav.packages", icon: Package },
   { href: "/account/shipments", label: "account.nav.shipments", icon: Truck },
+  { href: "/account/profile", label: "account.nav.profile", icon: UserRound },
 ];
 
 // Login and sign-up live under /account too, but they are open to everyone.
