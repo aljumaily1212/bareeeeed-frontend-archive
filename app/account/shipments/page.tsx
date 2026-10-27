@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Check, CircleAlert, RotateCcw, Warehouse as WarehouseIcon } from "lucide-react";
 import { toast } from "sonner";
 import { api, type MyShipment, type Package, type ShipmentStatus } from "@/lib/api";
+import { statusLabel } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
 import { warehouseForCity, warehouseName } from "@/lib/warehouses";
@@ -43,7 +44,7 @@ export default function MyShipmentsPage() {
 
 /** The customer's shipments with their tracking timeline (like the Track tab in the app). */
 function MyShipments() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const router = useRouter();
   const show = useSearchParams().get("show");
   const filter: Filter = FILTERS.includes(show as Filter) ? (show as Filter) : "all";
@@ -68,11 +69,11 @@ function MyShipments() {
         const old = before.get(s.id);
         if (!old) continue;
         if (s.delivery_code && !old.code) toast.success(t("toast.codeReady", { id: s.id, code: s.delivery_code }));
-        else if (s.status !== old.status) toast.success(t("toast.statusMoved", { id: s.id, status: t(`status.${s.status}`) }));
+        else if (s.status !== old.status) toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(s.status, s.city, t, locale) }));
       }
     }
     seen.current = new Map(shipments.map((s) => [s.id, { status: s.status, code: s.delivery_code }]));
-  }, [shipments, t]);
+  }, [shipments, t, locale]);
 
   const header = (
     <PageHeader
@@ -175,7 +176,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
             </p>
           )}
         </div>
-        <StatusBadge status={s.status} />
+        <StatusBadge status={s.status} city={s.city} />
       </div>
 
       {!!s.merged_from?.length && (
@@ -214,7 +215,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress}
-        aria-label={t(`status.${s.status}`)}
+        aria-label={statusLabel(s.status, s.city, t, locale)}
       >
         <div className="h-full rounded-full bg-brand-600 transition-all duration-700" style={{ width: `${Math.max(progress, 4)}%` }} />
       </div>
@@ -250,7 +251,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
                   {failed
                     ? t("account.failed", { reason: t(`fail.${e.reason ?? "other"}`) })
                     : e.status
-                      ? t(`status.${e.status}`)
+                      ? statusLabel(e.status, s.city, t, locale)
                       : ""}
                 </p>
                 {e.note && <p className="text-slate-500">{e.note}</p>}
@@ -262,7 +263,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         {upcoming.map((status) => (
           <li key={status} className="flex gap-3 opacity-50">
             <span className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-slate-300" aria-hidden />
-            <p className="text-sm text-slate-500">{t(`status.${status}`)}</p>
+            <p className="text-sm text-slate-500">{statusLabel(status, s.city, t, locale)}</p>
           </li>
         ))}
       </ol>

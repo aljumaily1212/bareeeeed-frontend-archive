@@ -276,6 +276,7 @@ export const ar: Record<MessageKey, string> = {
   "status.packing": "قيد التغليف",
   "status.shipped": "تم الشحن",
   "status.arrived_in_iraq": "وصلت إلى العراق",
+  "status.arrivedAt": "وصلت إلى {warehouse}",
   "status.out_for_delivery": "خرجت للتوصيل",
   "status.delivered": "تم التوصيل",
 

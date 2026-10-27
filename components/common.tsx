@@ -4,6 +4,7 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAt
 import { cn } from "@/lib/utils";
 import type { ShipmentStatus } from "@/lib/api/types";
 import { CURRENCY } from "@/lib/config";
+import { statusLabel } from "@/lib/display";
 import { useT, type Locale, type MessageKey } from "@/lib/i18n";
 import { STATUS_COLOR } from "@/lib/status";
 import { Badge } from "@/components/ui/badge";
@@ -109,11 +110,12 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function StatusBadge({ status }: { status: ShipmentStatus }) {
-  const { t } = useT();
+/** The shipment's status; with `city`, "arrived in Iraq" shows that city's warehouse. */
+export function StatusBadge({ status, city }: { status: ShipmentStatus; city?: string }) {
+  const { t, locale } = useT();
   return (
     <Badge variant="secondary" className={cn("whitespace-nowrap border-transparent", STATUS_COLOR[status])}>
-      {t(`status.${status}`)}
+      {statusLabel(status, city, t, locale)}
     </Badge>
   );
 }
