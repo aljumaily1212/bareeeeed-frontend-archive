@@ -5,7 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Combine } from "lucide-react";
 import { api, type Shipment, type ShipmentStatus, type User } from "@/lib/api";
-import { customerName, driverName } from "@/lib/display";
+import { customerName, driverName, statusLabel } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
 import { canMerge, mergeKey } from "@/lib/merge";
 import { nextStaffStatus } from "@/lib/status";
@@ -32,7 +32,7 @@ import {
 const COLUMNS: ShipmentStatus[] = ["packing", "shipped", "arrived_in_iraq", "out_for_delivery", "delivered"];
 
 export default function ShipmentBoardPage() {
-  const { t } = useT();
+  const { t, locale } = useT();
   // Drivers are loaded too, to show the driver name (a shipment only has driver_id).
   const { state, reload, setData } = useLoad(async () => {
     const [shipments, drivers] = await Promise.all([api.listShipments(), api.listDrivers()]);
@@ -75,7 +75,7 @@ export default function ShipmentBoardPage() {
     try {
       const updated = await api.updateShipmentStatus(s.id, to);
       setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === s.id ? updated : x)) }));
-      toast.success(t("toast.statusMoved", { id: s.id, status: t(`status.${to}`) }));
+      toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(to, s.city, t, locale) }));
     } catch (err) {
       toast.error(errorText(err, t));
     } finally {
@@ -226,7 +226,7 @@ function BoardCard({
           )}
           #{s.id}
         </span>
-        <StatusBadge status={s.status} />
+        <StatusBadge status={s.status} city={s.city} />
       </div>
       <p className="mt-2 text-slate-700">{customerName(s, t)}</p>
       {mergeable && <p className="mt-1 w-fit rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-medium text-brand-700">{t("merge.badge")}</p>}
@@ -276,7 +276,7 @@ function BoardCard({
       ) : (
         to && (
           <Button variant="secondary" className="mt-3 w-full !px-2 !py-1.5 text-xs" loading={busy} onClick={onMove}>
-            {s.status === "packing" ? t("box.button") : t("board.moveTo", { status: t(`status.${to}`) })} <Arrow />
+            {s.status === "packing" ? t("box.button") : t("board.moveTo", { status: statusLabel(to, s.city, t, locale) })} <Arrow />
           </Button>
         )
       )}

@@ -157,7 +157,7 @@ export default function AccountHomePage() {
                     <span className="font-medium">
                       #{s.id} · {s.city}
                     </span>
-                    <StatusBadge status={s.status} />
+                    <StatusBadge status={s.status} city={s.city} />
                   </div>
                   {s.delivery_code && (
                     <p className="mt-2 text-brand-700">

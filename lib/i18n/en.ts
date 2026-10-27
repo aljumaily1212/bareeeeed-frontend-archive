@@ -274,6 +274,7 @@ export const en = {
   "status.packing": "Packing",
   "status.shipped": "Shipped",
   "status.arrived_in_iraq": "Arrived in Iraq",
+  "status.arrivedAt": "Arrived at {warehouse}",
   "status.out_for_delivery": "Out for delivery",
   "status.delivered": "Delivered",
 
