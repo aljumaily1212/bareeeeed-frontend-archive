@@ -102,8 +102,8 @@ export default function AccountHomePage() {
           <BookOpen className="size-6" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-lg font-semibold text-amber-950">{t("account.howToOrder")}</span>
-          <span className="block text-sm text-amber-800">{t("account.howToOrderText")}</span>
+          <span className="block text-lg font-semibold text-amber-800">{t("account.howToOrder")}</span>
+          <span className="block text-sm text-amber-700">{t("account.howToOrderText")}</span>
         </span>
         <span className="text-xl text-amber-700 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
           <Arrow />
