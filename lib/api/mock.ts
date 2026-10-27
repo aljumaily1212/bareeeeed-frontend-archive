@@ -122,9 +122,14 @@ shipments
   .filter((s) => ["shipped", "arrived_in_iraq", "out_for_delivery", "delivered"].includes(s.status))
   .forEach((s) => Object.assign(s, { box_weight_kg: Math.round((s.total_weight_kg + 0.4) * 10) / 10, box_size: "40x30x20 cm" }));
 
-// Shipments in Iraq got a zone from staff (alternating); #106 and #111 still need one, and the others aren't in Iraq yet.
+// Shipments in Iraq got a zone from staff (alternating); #106 and #111 still need one, and the others aren't in Iraq yet. All are cash.
 const IN_IRAQ: ShipmentStatus[] = ["arrived_in_iraq", "out_for_delivery", "delivered"];
-shipments.forEach((s, i) => (s.zone = IN_IRAQ.includes(s.status) && s.id !== 106 && s.id !== 111 ? (zonesOf(s.city)[i % 2]?.id ?? null) : null));
+shipments.forEach((s, i) =>
+  Object.assign(s, {
+    zone: IN_IRAQ.includes(s.status) && s.id !== 106 && s.id !== 111 ? (zonesOf(s.city)[i % 2]?.id ?? null) : null,
+    payment_method: "cash",
+  }),
+);
 
 // A driver who can't deliver asks staff to mark it failed; only staff confirm (confirmed → back to arrived_in_iraq).
 const failureRequests: { shipment_id: number; driver_id: number; reason: FailReason; note: string | null; requested_at: string }[] = [
@@ -564,6 +569,7 @@ export const mockApi: Api = {
     }
     if (chosen.some((p) => p.status !== "arrived")) return fail(400, "This package is already in a shipment");
     if (!rates.some((r) => r.city === body.city)) return fail(400, "We don't deliver to this city yet");
+    if (body.payment_method !== "cash") return fail(400, "Only cash on delivery is available for now");
     const weight = Math.round(chosen.reduce((sum, p) => sum + p.weight_kg, 0) * 100) / 100;
     const s: Shipment = {
       id: nextShipmentId++,
@@ -573,6 +579,7 @@ export const mockApi: Api = {
       package_ids: chosen.map((p) => p.id),
       city: body.city,
       address: body.address,
+      payment_method: "cash",
       total_weight_kg: weight,
       price: quote(weight, body.city),
       status: "requested",

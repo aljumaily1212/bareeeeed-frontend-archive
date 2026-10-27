@@ -15,7 +15,7 @@ import { ZONES, zoneName, zonesOf } from "@/lib/zones";
 import { CardsSkeleton } from "@/components/skeleton";
 import { ScheduleCapacity } from "@/components/schedule";
 import { WarehouseNote } from "@/components/warehouse";
-import { Button, EmptyState, ErrorState, PageHeader, Select } from "@/components/common";
+import { Button, EmptyState, ErrorState, PageHeader, Select, money } from "@/components/common";
 
 // useSearchParams needs a Suspense boundary around the page.
 export default function AssignDriverPage() {
@@ -150,6 +150,7 @@ function AssignDriver() {
                       <p className="text-sm text-slate-500">
                         {s.address}, {s.city}
                       </p>
+                      <p className="text-sm text-emerald-700">{t("payment.collect", { amount: money(s.price, locale) })}</p>
                       <p className={`mt-1 text-sm font-medium ${slot ? "text-brand-700" : "text-amber-700"}`}>
                         {slot ?? t("schedule.none")}
                       </p>

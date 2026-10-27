@@ -86,6 +86,9 @@ export type ShipmentStatus =
   | "out_for_delivery"
   | "delivered";
 
+/** How the customer pays. Only cash on delivery for now (the driver collects the price). */
+export type PaymentMethod = "cash";
+
 /** Delivery shift: before 4 PM (max 50 shipments a day) or after 4 PM (max 100). */
 export type DeliveryShift = "morning" | "evening";
 
@@ -120,6 +123,8 @@ export interface Shipment {
   /** All the shipment's packages are packed together in one box; staff record its weight and size (proposed). */
   box_weight_kg?: number | null;
   box_size?: string | null;
+  /** Cash on delivery for now (proposed for the backend). */
+  payment_method?: PaymentMethod;
   /** The day and shift the customer chose for the delivery (proposed for the backend). */
   delivery_date?: string | null;
   delivery_shift?: DeliveryShift | null;
@@ -229,6 +234,7 @@ export interface ShippingRequest {
   package_ids: number[];
   city: string;
   address: string;
+  payment_method: PaymentMethod;
 }
 
 /** GET /shipping/quote?weight=&city= — price = weight × city rate + delivery fee. */

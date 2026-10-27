@@ -165,6 +165,8 @@ function BoardCard({
               <br />
             </>
           )}
+          <span className="font-medium text-emerald-700">{t("payment.collect", { amount: money(s.price, locale) })}</span>
+          <br />
           <span className="text-slate-400">{t("board.driverMarks")}</span>
         </p>
       ) : (
