@@ -31,6 +31,8 @@ import {
 // "requested" lives on the Shipping requests page, so the board starts at "packing".
 // "Arrived in Iraq" is two columns: everything lands in the Baghdad warehouse, then some move to a city warehouse.
 type Column = { key: string; title: MessageKey; has: (s: Shipment) => boolean };
+/** Packing a merged shipment (more than one package) needs the new box weighed and measured. */
+const needsBox = (s: Shipment) => s.status === "packing" && s.package_ids.length > 1;
 const atHub = (s: Shipment) => s.status === "arrived_in_iraq" && (s.current_warehouse ?? HUB_WAREHOUSE) === HUB_WAREHOUSE;
 const COLUMNS: Column[] = [
   { key: "packing", title: "status.packing", has: (s) => s.status === "packing" },
@@ -50,7 +52,8 @@ export default function ShipmentBoardPage() {
   });
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
-  // Packing → shipped goes through the box dialog (one box per shipment).
+  // Packing → shipped: a merged shipment (several packages) is a new box, so it goes through the box dialog.
+  // A single package already has its weight and size from the warehouse, so it is shipped straight away.
   const [boxFor, setBoxFor] = useState<Shipment | null>(null);
   // Packing shipments of the same customer and address can be merged here too, then packed in one box.
   const [selected, setSelected] = useState<number[]>([]);
@@ -145,7 +148,7 @@ export default function ShipmentBoardPage() {
 
       {selected.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm">
-          <span className="font-medium text-brand-900">{t("merge.selected", { n: selected.length })}</span>
+          <span className="font-medium text-brand-800">{t("merge.selected", { n: selected.length })}</span>
           {!mergeOk && <span className="text-brand-700">{t("merge.invalid")}</span>}
           <span className="ms-auto flex gap-2">
             <Button variant="ghost" onClick={() => setSelected([])}>
@@ -177,7 +180,7 @@ export default function ShipmentBoardPage() {
                       shipment={s}
                       drivers={drivers}
                       busy={busyId === s.id}
-                      onMove={() => (s.status === "packing" ? setBoxFor(s) : moveForward(s))}
+                      onMove={() => (needsBox(s) ? setBoxFor(s) : moveForward(s))}
                       onTransfer={(warehouse) => transfer(s, warehouse)}
                       mergeable={s.status === "packing" && (groupSize.get(mergeKey(s)) ?? 0) > 1}
                       selected={selected.includes(s.id)}
@@ -308,7 +311,7 @@ function BoardCard({
       ) : (
         to && (
           <Button variant="secondary" className="mt-3 h-auto w-full whitespace-normal !px-2 !py-1.5 text-xs" loading={busy} onClick={onMove}>
-            {s.status === "packing" ? t("box.button") : s.status === "shipped" ? t("board.arrivedHub") : t("board.moveTo", { status: t(`status.${to}`) })} <Arrow />
+            {needsBox(s) ? t("box.button") : s.status === "shipped" ? t("board.arrivedHub") : t("board.moveTo", { status: t(`status.${to}`) })} <Arrow />
           </Button>
         )
       )}

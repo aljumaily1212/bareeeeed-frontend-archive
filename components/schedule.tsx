@@ -21,7 +21,7 @@ export function SchedulePicker({ shipment: s, onDone }: { shipment: MyShipment; 
 
   return (
     <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/60 p-4">
-      <p className="flex items-center gap-2 font-medium text-brand-900">
+      <p className="flex items-center gap-2 font-medium text-brand-800">
         <CalendarClock className="size-4" aria-hidden />
         {current ? t("schedule.current", { slot: current }) : t("schedule.pick")}
       </p>

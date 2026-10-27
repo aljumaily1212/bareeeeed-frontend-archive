@@ -141,7 +141,7 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
           <div className="flex items-center gap-3 rounded-lg border-2 border-brand-600 bg-brand-50 p-3">
             <Banknote className="size-5 text-brand-700" aria-hidden />
             <span className="flex-1">
-              <span className="block text-sm font-semibold text-brand-900">{t("payment.cash")}</span>
+              <span className="block text-sm font-semibold text-brand-800">{t("payment.cash")}</span>
               <span className="block text-xs text-brand-700">{t("payment.cashHint")}</span>
             </span>
             <Check className="size-5 text-brand-700" aria-hidden />

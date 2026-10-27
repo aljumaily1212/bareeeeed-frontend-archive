@@ -106,7 +106,7 @@ export default function ShippingRequestsPage() {
       {/* Shown once something is ticked: merge the ticked requests into one box. */}
       {selected.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm">
-          <span className="font-medium text-brand-900">{t("merge.selected", { n: selected.length })}</span>
+          <span className="font-medium text-brand-800">{t("merge.selected", { n: selected.length })}</span>
           {!mergeOk && <span className="text-brand-700">{t("merge.invalid")}</span>}
           <span className="ms-auto flex gap-2">
             <Button variant="ghost" onClick={() => setSelected([])}>
