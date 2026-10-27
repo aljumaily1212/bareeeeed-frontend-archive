@@ -97,6 +97,8 @@ export interface Shipment {
   created_at: string;
   /** Sent by the staff endpoints (GET /shipments, status, driver). Optional so older data still works. */
   customer_name?: string;
+  /** The driver asked to mark it as failed and staff haven't answered yet (proposed for the backend). */
+  failure_pending?: boolean;
   customer_phone?: string;
 }
 
@@ -165,6 +167,19 @@ export interface Address {
 }
 
 export type FailReason = "not_home" | "wrong_address" | "refused" | "other";
+
+/**
+ * A driver couldn't deliver (customer not available, …) and asks staff to mark the delivery as failed.
+ * Only staff can confirm it (proposed: GET /deliveries/failure-requests).
+ */
+export interface FailureRequest {
+  shipment: Shipment;
+  driver_id: number;
+  driver_name?: string;
+  reason: FailReason;
+  note: string | null;
+  requested_at: string;
+}
 
 /** One step in a shipment's tracking history. A failed delivery has a reason and sends it back to arrived_in_iraq. */
 export interface TimelineEntry {

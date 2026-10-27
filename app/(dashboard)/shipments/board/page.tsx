@@ -126,6 +126,14 @@ function BoardCard({
         <Link href={`/shipments/assign?id=${s.id}`} replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
           {t("board.assignDriver")} <Arrow />
         </Link>
+      ) : s.status === "out_for_delivery" && s.failure_pending ? (
+        <Link
+          href="/deliveries/failures"
+          replace
+          className="mt-3 block rounded-md bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
+        >
+          {t("board.failurePending")} <Arrow />
+        </Link>
       ) : s.status === "out_for_delivery" ? (
         <p className="mt-3 text-xs text-slate-600">
           {driver && (
