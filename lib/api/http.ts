@@ -5,6 +5,7 @@ import type {
   CreatePackageRequest,
   CreateUserRequest,
   Address,
+  FailureRequest,
   ManagedUser,
   MyShipment,
   UpdateUserRequest,
@@ -62,6 +63,17 @@ export const httpApi = {
     http.post<Shipment>(`/shipments/${id}/driver`, { driver_id: driverId }).then((r) => r.data),
 
   listDrivers: () => http.get<User[]>("/users/drivers").then((r) => r.data),
+
+  /** Drivers' "couldn't deliver" requests waiting for staff (proposed endpoint). */
+  listFailureRequests: () => http.get<FailureRequest[]>("/deliveries/failure-requests").then((r) => r.data),
+
+  /** Staff agree: the delivery failed, the shipment goes back to arrived_in_iraq. */
+  confirmFailure: (shipmentId: number) =>
+    http.post<Shipment>(`/shipments/${shipmentId}/failure/confirm`).then((r) => r.data),
+
+  /** Staff say no: the shipment stays out for delivery with the same driver. */
+  rejectFailure: (shipmentId: number) =>
+    http.post<Shipment>(`/shipments/${shipmentId}/failure/reject`).then((r) => r.data),
 
   getRates: () => http.get<CityRate[]>("/rates").then((r) => r.data),
 

@@ -7,6 +7,8 @@ import type {
   CityRate,
   CreatePackageRequest,
   CreateUserRequest,
+  FailReason,
+  FailureRequest,
   LoginRequest,
   LoginResponse,
   ManagedUser,
@@ -105,7 +107,17 @@ const shipments: Shipment[] = [
   ship(107, 2, "Baghdad", "Zayouna, St 5, House 18", 1.9, "arrived_in_iraq", 8),
   ship(108, 3, "Basra", "Al-Tuwaisa, House 3", 2.0, "out_for_delivery", 8, 4),
   ship(109, 6, "Erbil", "Ainkawa, House 77", 6.3, "delivered", 12, 5),
+  ship(110, 2, "Baghdad", "Al-Adhamiya, St 9, House 30", 1.4, "out_for_delivery", 9, 5),
 ];
+
+// A driver who can't deliver asks staff to mark it failed; only staff confirm (confirmed → back to arrived_in_iraq).
+const failureRequests: { shipment_id: number; driver_id: number; reason: FailReason; note: string | null; requested_at: string }[] = [
+  { shipment_id: 108, driver_id: 4, reason: "not_home", note: "Called twice, no answer", requested_at: new Date(Date.now() - 40 * 60_000).toISOString() },
+  { shipment_id: 110, driver_id: 5, reason: "wrong_address", note: "No house 30 on this street", requested_at: new Date(Date.now() - 15 * 60_000).toISOString() },
+];
+/** Confirmed failed attempts per shipment, for the customer's tracking timeline. */
+const failedAttempts = new Map<number, { reason: FailReason; note: string | null; at: string }[]>();
+const withFailure = (s: Shipment): Shipment => ({ ...s, failure_pending: failureRequests.some((r) => r.shipment_id === s.id) });
 
 const wait = <T>(value: T, ms = 600) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), ms));
 const fail = (status: number, message: string, retryAfter?: number) =>
@@ -168,13 +180,22 @@ function me() {
 function timeline(s: Shipment): TimelineEntry[] {
   const flow: ShipmentStatus[] = ["requested", "packing", "shipped", "arrived_in_iraq", "out_for_delivery", "delivered"];
   const start = new Date(s.created_at).getTime();
-  return flow.slice(0, flow.indexOf(s.status) + 1).map((status, i) => ({
+  const fails = failedAttempts.get(s.id) ?? [];
+  // After a failed delivery the history goes up to "out for delivery", then the failure, then what came after.
+  const reached = fails.length ? "out_for_delivery" : s.status;
+  const list: TimelineEntry[] = flow.slice(0, flow.indexOf(reached) + 1).map((status, i) => ({
     event: "status_changed",
     status,
     reason: null,
     note: null,
     at: new Date(start + i * 3_600_000).toISOString(),
   }));
+  for (const f of fails) list.push({ event: "delivery_failed", status: null, reason: f.reason, note: f.note, at: f.at });
+  if (fails.length) {
+    const after = flow.slice(flow.indexOf("arrived_in_iraq"), flow.indexOf(s.status) + 1);
+    for (const status of after) list.push({ event: "status_changed", status, reason: null, note: null, at: new Date().toISOString() });
+  }
+  return list;
 }
 
 const asMine = (s: Shipment): MyShipment => ({
@@ -231,7 +252,7 @@ export const mockApi: Api = {
     return wait(pkg, 900);
   },
 
-  listShipments: (status?: ShipmentStatus) => wait(shipments.filter((s) => !status || s.status === status)),
+  listShipments: (status?: ShipmentStatus) => wait(shipments.filter((s) => !status || s.status === status).map(withFailure)),
 
   // Business rule 5: status only moves forward, one step at a time.
   // Staff can only set packing / shipped / arrived_in_iraq; out_for_delivery comes from assigning a driver.
@@ -259,6 +280,37 @@ export const mockApi: Api = {
   },
 
   listDrivers: () => wait(users.filter((u) => u.role === "driver" && u.is_active).map(withoutPassword)),
+
+  listFailureRequests: () =>
+    wait<FailureRequest[]>(
+      failureRequests.map((r) => ({
+        shipment: withFailure(shipments.find((s) => s.id === r.shipment_id)!),
+        driver_id: r.driver_id,
+        driver_name: users.find((u) => u.id === r.driver_id)?.name,
+        reason: r.reason,
+        note: r.note,
+        requested_at: r.requested_at,
+      })),
+    ),
+
+  confirmFailure: (shipmentId: number) => {
+    const i = failureRequests.findIndex((r) => r.shipment_id === shipmentId);
+    const s = shipments.find((x) => x.id === shipmentId);
+    if (i < 0 || !s) return fail(404, "No failed delivery request for this shipment");
+    const [r] = failureRequests.splice(i, 1);
+    failedAttempts.set(s.id, [...(failedAttempts.get(s.id) ?? []), { reason: r.reason, note: r.note, at: new Date().toISOString() }]);
+    s.status = "arrived_in_iraq";
+    s.driver_id = null;
+    return wait(withFailure(s));
+  },
+
+  rejectFailure: (shipmentId: number) => {
+    const i = failureRequests.findIndex((r) => r.shipment_id === shipmentId);
+    const s = shipments.find((x) => x.id === shipmentId);
+    if (i < 0 || !s) return fail(404, "No failed delivery request for this shipment");
+    failureRequests.splice(i, 1);
+    return wait(withFailure(s));
+  },
 
   getRates: () => wait(rates),
 
