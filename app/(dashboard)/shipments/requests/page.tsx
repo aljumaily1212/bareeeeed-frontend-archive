@@ -118,6 +118,8 @@ export default function ShippingRequestsPage() {
                         <span className="mx-3 text-slate-300">|</span>
                         <span className="font-medium text-slate-800">{t("requests.packages")}</span>{" "}
                         {s.package_ids.map((id) => `#${id}`).join(", ")}
+                        <span className="mx-3 text-slate-300">|</span>
+                        <span className="font-medium text-brand-700">{t("box.oneHint")}</span>
                       </TableCell>
                     </TableRow>
                   )}

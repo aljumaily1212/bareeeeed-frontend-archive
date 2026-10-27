@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { PackageCheck } from "lucide-react";
 import { api, type CityRate } from "@/lib/api";
 import { cityName } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
@@ -134,6 +135,12 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
           <Input placeholder={t("account.ship.addressHint")} invalid={!!errors.address} {...register("address")} />
         </Field>
 
+        {packageIds.length > 1 && (
+          <p className="flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">
+            <PackageCheck className="size-4 shrink-0" aria-hidden />
+            {t("box.customerHint", { n: packageIds.length })}
+          </p>
+        )}
         {packageIds.length > 0 && (
           <div className="rounded-lg bg-slate-50 p-3 text-sm">
             <p className="text-slate-500">{t("account.ship.price")}</p>

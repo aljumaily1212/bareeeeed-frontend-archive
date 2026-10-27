@@ -117,6 +117,11 @@ const shipments: Shipment[] = [
   ship(111, 3, "Baghdad", "Al-Jadriya, St 3, House 12", 2.2, "arrived_in_iraq", 7),
 ];
 
+// Shipments that already left the warehouse were packed in one box.
+shipments
+  .filter((s) => ["shipped", "arrived_in_iraq", "out_for_delivery", "delivered"].includes(s.status))
+  .forEach((s) => Object.assign(s, { box_weight_kg: Math.round((s.total_weight_kg + 0.4) * 10) / 10, box_size: "40x30x20 cm" }));
+
 // Shipments in Iraq got a zone from staff (alternating); #106 and #111 still need one, and the others aren't in Iraq yet.
 const IN_IRAQ: ShipmentStatus[] = ["arrived_in_iraq", "out_for_delivery", "delivered"];
 shipments.forEach((s, i) => (s.zone = IN_IRAQ.includes(s.status) && s.id !== 106 && s.id !== 111 ? (zonesOf(s.city)[i % 2]?.id ?? null) : null));
@@ -309,6 +314,7 @@ export const mockApi: Api = {
     if (!STAFF_STATUSES.includes(status) || !isForwardMove(s.status, status)) {
       return fail(400, `Cannot move from "${s.status}" to "${status}"`);
     }
+    if (status === "shipped" && !s.box_size) return fail(400, "Pack the shipment in one box and record the box first");
     s.status = status;
     return wait(s);
   },
@@ -320,6 +326,15 @@ export const mockApi: Api = {
     if (!zonesOf(s.city).some((z) => z.id === zone)) return fail(400, "This zone is not in the shipment's city");
     s.zone = zone;
     s.driver_id = s.status === "arrived_in_iraq" ? null : s.driver_id;
+    return wait(withFailure(s));
+  },
+
+  packShipment: (id: number, box: { box_weight_kg: number; box_size: string }) => {
+    const s = shipments.find((x) => x.id === id);
+    if (!s) return fail(404, `Shipment #${id} not found`);
+    if (s.status !== "packing") return fail(400, "Only a shipment being packed can get its box");
+    s.box_weight_kg = box.box_weight_kg;
+    s.box_size = box.box_size;
     return wait(withFailure(s));
   },
 

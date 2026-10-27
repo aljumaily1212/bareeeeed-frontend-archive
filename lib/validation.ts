@@ -54,6 +54,13 @@ export const packageSchema = z.object({
 });
 export type PackageForm = z.infer<typeof packageSchema>;
 
+// The one box a shipment is packed in: all its packages go together, weighed and measured again.
+export const boxSchema = z.object({
+  weight_kg: z.number({ error: msg("v.number") }).positive(msg("v.positive")).max(100, msg("v.weightMax")),
+  size: packageSize,
+});
+export type BoxForm = z.infer<typeof boxSchema>;
+
 // ---------- Rates ----------
 
 // One row per city. The API only accepts whole numbers of 0 or more.
