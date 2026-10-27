@@ -6,7 +6,9 @@ import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { customerName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
+import { useWarehouse } from "@/lib/warehouses";
 import { TableSkeleton } from "@/components/skeleton";
+import { WarehouseNote } from "@/components/warehouse";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button, EmptyState, ErrorState, Input, PageHeader, money, shortDate } from "@/components/common";
 
@@ -16,6 +18,7 @@ export default function ShippingRequestsPage() {
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const { inWarehouse } = useWarehouse();
 
   async function startPacking(id: number) {
     setBusyId(id);
@@ -46,18 +49,21 @@ export default function ShippingRequestsPage() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const q = search.trim().toLowerCase();
-  const rows = state.data.filter(
+  // Only the requests going to the chosen warehouse's city.
+  const mine = state.data.filter((s) => inWarehouse(s.city));
+  const rows = mine.filter(
     (s) => !q || [String(s.id), customerName(s, t), s.customer_phone ?? "", s.city].some((v) => v.toLowerCase().includes(q)),
   );
 
   return (
     <>
       {header}
+      <WarehouseNote />
       <div className="mb-4 max-w-sm">
         <Input placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      {state.data.length === 0 ? (
+      {mine.length === 0 ? (
         <EmptyState title={t("requests.empty")} description={t("requests.emptyHint")} />
       ) : rows.length === 0 ? (
         <EmptyState title={t("common.noResults")} description={t("common.noResultsFor", { q: search })} />

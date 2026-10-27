@@ -7,6 +7,8 @@ import { byCity, byStatus, periodStart, shipmentsOverTime, summarize, topCustome
 import { cityName } from "@/lib/display";
 import { errorText, useT, type Locale } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
+import { useWarehouse } from "@/lib/warehouses";
+import { WarehouseNote } from "@/components/warehouse";
 import { CardsSkeleton } from "@/components/skeleton";
 import { BarList, ColumnChart, StatTile } from "@/components/charts";
 import { Button, ErrorState, PageHeader, money } from "@/components/common";
@@ -21,6 +23,7 @@ const dayLabel = (ms: number, locale: Locale) =>
 export default function AnalyticsPage() {
   const { t, locale } = useT();
   const [period, setPeriod] = useState<Period>(30);
+  const { current, inWarehouse } = useWarehouse();
   const { state, reload } = useLoad(async () => {
     const [shipments, packages, users, rates] = await Promise.all([
       api.listShipments(),
@@ -46,7 +49,12 @@ export default function AnalyticsPage() {
   if (state.status === "loading") return <>{header}<CardsSkeleton count={6} /></>;
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
-  const { shipments, packages, users, rates } = state.data;
+  const { users, rates } = state.data;
+  // A chosen warehouse limits everything to its city: its shipments, and the packages inside them
+  // (packages not shipped yet are still in the US warehouse, so they belong to no Iraq warehouse).
+  const shipments = state.data.shipments.filter((s) => inWarehouse(s.city));
+  const shippedIds = new Set(shipments.flatMap((s) => s.package_ids));
+  const packages = current ? state.data.packages.filter((p) => shippedIds.has(p.id)) : state.data.packages;
   const start = periodStart(period);
   const sum = summarize(shipments, packages, start);
   const buckets = shipmentsOverTime(shipments, period);
@@ -62,6 +70,7 @@ export default function AnalyticsPage() {
   return (
     <>
       {header}
+      <WarehouseNote />
 
       {/* Period filter: one row above everything it changes. */}
       <div className="mb-6 flex flex-wrap items-center gap-2" role="group" aria-label={t("analytics.period")}>

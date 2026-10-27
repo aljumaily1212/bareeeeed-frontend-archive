@@ -2,11 +2,12 @@
 
 import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, CircleAlert } from "lucide-react";
+import { Check, CircleAlert, Warehouse as WarehouseIcon } from "lucide-react";
 import { toast } from "sonner";
 import { api, type MyShipment, type Package, type ShipmentStatus } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
+import { warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { cn } from "@/lib/utils";
 import { useLoad } from "@/lib/useLoad";
 import { PackageInfo } from "@/components/account";
@@ -132,6 +133,7 @@ function ShipmentCard({ shipment: s, packages }: { shipment: MyShipment; package
   const step = STATUS_FLOW.indexOf(s.status);
   const upcoming = STATUS_FLOW.slice(step + 1);
   const progress = Math.round((step / (STATUS_FLOW.length - 1)) * 100);
+  const warehouse = warehouseForCity(s.city);
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -141,6 +143,12 @@ function ShipmentCard({ shipment: s, packages }: { shipment: MyShipment; package
             #{s.id} · {s.city}
           </p>
           <p className="text-sm text-slate-500">{s.address}</p>
+          {warehouse && (
+            <p className="flex items-center gap-1 text-sm text-slate-500">
+              <WarehouseIcon className="size-3.5" aria-hidden />
+              {t("warehouse.forShipment", { name: warehouseName(warehouse, locale), area: warehouse.area[locale] })}
+            </p>
+          )}
           <p className="text-sm text-slate-500">
             {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span> · {shortDate(s.created_at, locale)}
           </p>

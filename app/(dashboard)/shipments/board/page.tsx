@@ -8,7 +8,9 @@ import { customerName, driverName } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
 import { nextStaffStatus } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
+import { useWarehouse } from "@/lib/warehouses";
 import { BoardSkeleton } from "@/components/skeleton";
+import { WarehouseNote } from "@/components/warehouse";
 import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/common";
 
 // "requested" lives on the Shipping requests page, so the board starts at "packing".
@@ -23,6 +25,7 @@ export default function ShipmentBoardPage() {
   });
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const { inWarehouse } = useWarehouse();
 
   async function moveForward(s: Shipment) {
     const to = nextStaffStatus(s.status);
@@ -57,12 +60,13 @@ export default function ShipmentBoardPage() {
   const q = search.trim().toLowerCase();
   const { drivers } = state.data;
   const items = state.data.shipments.filter(
-    (s) => !q || [String(s.id), customerName(s, t), s.customer_phone ?? "", s.city].some((v) => v.toLowerCase().includes(q)),
+    (s) => inWarehouse(s.city) && (!q || [String(s.id), customerName(s, t), s.customer_phone ?? "", s.city].some((v) => v.toLowerCase().includes(q))),
   );
 
   return (
     <>
       {header}
+      <WarehouseNote />
       <div className="mb-4 max-w-sm">
         <Input placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>

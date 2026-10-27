@@ -8,7 +8,9 @@ import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { customerName, driverName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
+import { useWarehouse } from "@/lib/warehouses";
 import { CardsSkeleton } from "@/components/skeleton";
+import { WarehouseNote } from "@/components/warehouse";
 import { Button, EmptyState, ErrorState, PageHeader, Select } from "@/components/common";
 
 // useSearchParams needs a Suspense boundary around the page.
@@ -25,6 +27,7 @@ function AssignDriver() {
   const router = useRouter();
   // Opened from the board with ?id=N: show only that shipment.
   const onlyId = Number(useSearchParams().get("id")) || null;
+  const { inWarehouse } = useWarehouse();
   // Shipments that arrived in Iraq wait here for a driver. Assigning one sends the shipment
   // out for delivery, so it leaves this list. A failed delivery comes back here.
   const { state, reload, setData } = useLoad(async () => {
@@ -71,7 +74,10 @@ function AssignDriver() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const { drivers } = state.data;
-  const shipments = onlyId ? state.data.shipments.filter((s) => s.id === onlyId) : state.data.shipments;
+  // One shipment opened from the board, or every shipment of the chosen warehouse.
+  const shipments = onlyId
+    ? state.data.shipments.filter((s) => s.id === onlyId)
+    : state.data.shipments.filter((s) => inWarehouse(s.city));
   const showAll = onlyId && (
     <Link href="/shipments/assign" replace className="text-sm font-medium text-brand-600 hover:underline">
       {t("assign.showAll")}
@@ -81,6 +87,7 @@ function AssignDriver() {
     return (
       <>
         {header}
+        {!onlyId && <WarehouseNote />}
         <EmptyState title={t("assign.empty")} description={t("assign.emptyHint")} />
         {showAll && <p className="mt-4 text-center">{showAll}</p>}
       </>
@@ -90,6 +97,7 @@ function AssignDriver() {
   return (
     <>
       {header}
+      {!onlyId && <WarehouseNote />}
       {showAll && (
         <p className="mb-4 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           {t("assign.onlyOne", { id: onlyId })} {showAll}

@@ -10,12 +10,14 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/skeleton";
+import { WarehouseSelect } from "@/components/warehouse";
 
 const NAV: { href: string; label: MessageKey }[] = [
   { href: "/packages/new", label: "nav.receive" },
   { href: "/shipments/requests", label: "nav.requests" },
   { href: "/shipments/board", label: "nav.board" },
   { href: "/shipments/assign", label: "nav.assign" },
+  { href: "/warehouses", label: "nav.warehouses" },
   { href: "/rates", label: "nav.rates" },
   { href: "/analytics", label: "nav.analytics" },
   { href: "/users", label: "nav.users" },
@@ -69,6 +71,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {t("app.mockBadge")}
             </span>
           )}
+        </div>
+
+        {/* The warehouse this staff member works in: the board and Assign driver show only its shipments. */}
+        <div className="px-4 pb-3 md:px-5">
+          <WarehouseSelect />
         </div>
 
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:px-3">
