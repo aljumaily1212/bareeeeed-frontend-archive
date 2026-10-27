@@ -11,7 +11,7 @@ import { customerName, driverName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { slotKey, slotLabel } from "@/lib/schedule";
 import { useWarehouse } from "@/lib/warehouses";
-import { ZONES, zoneName } from "@/lib/zones";
+import { ZONES, zoneName, zonesOf } from "@/lib/zones";
 import { CardsSkeleton } from "@/components/skeleton";
 import { ScheduleCapacity } from "@/components/schedule";
 import { WarehouseNote } from "@/components/warehouse";
@@ -40,6 +40,16 @@ function AssignDriver() {
   });
   const [choice, setChoice] = useState<Record<number, string>>({});
   const [busyId, setBusyId] = useState<number | null>(null);
+
+  async function setZone(shipmentId: number, zone: string) {
+    try {
+      const updated = await api.setShipmentZone(shipmentId, zone);
+      setData((d) => ({ ...d, shipments: d.shipments.map((s) => (s.id === shipmentId ? { ...s, zone: updated.zone } : s)) }));
+      setChoice((c) => ({ ...c, [shipmentId]: "" })); // another zone has other drivers
+    } catch (err) {
+      toast.error(errorText(err, t));
+    }
+  }
 
   async function assign(shipmentId: number) {
     const driverId = Number(choice[shipmentId] ?? 0);
@@ -124,6 +134,7 @@ function AssignDriver() {
           <div className="grid gap-3 sm:grid-cols-2">
             {list.map((s) => {
               const slot = slotLabel(s.delivery_date, s.delivery_shift, t, locale);
+              const zoneDrivers = drivers.filter((d) => s.zone && d.zone === s.zone);
               return (
                 <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -147,9 +158,29 @@ function AssignDriver() {
                       {t(s.redelivery_needed ? "redelivery.waiting" : s.extra_fees ? "redelivery.badge" : "assign.noDriver")}
                     </span>
                   </div>
-                  {s.redelivery_needed || !slot ? (
+                  {/* The shipment's zone (set by staff): its drivers are the only ones offered below. */}
+                  <label className="mt-3 flex items-center gap-2 text-sm">
+                    <span className="shrink-0 text-slate-500">{t("zones.shipment")}</span>
+                    <Select value={s.zone ?? ""} onChange={(e) => e.target.value && setZone(s.id, e.target.value)}>
+                      <option value="">{t("zones.choose")}</option>
+                      {zonesOf(s.city).map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.name[locale]}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                  {s.redelivery_needed || !slot || !s.zone || zoneDrivers.length === 0 ? (
                     <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">
-                      {t(s.redelivery_needed ? "redelivery.waitingHint" : "schedule.noneHint")}
+                      {t(
+                        s.redelivery_needed
+                          ? "redelivery.waitingHint"
+                          : !slot
+                            ? "schedule.noneHint"
+                            : !s.zone
+                              ? "zones.pickFirst"
+                              : "zones.noDriver",
+                      )}
                     </p>
                   ) : (
                     <div className="mt-3 flex gap-2">
@@ -159,7 +190,7 @@ function AssignDriver() {
                         onChange={(e) => setChoice((c) => ({ ...c, [s.id]: e.target.value }))}
                       >
                         <option value="">{t("assign.chooseDriver")}</option>
-                        {drivers.map((d) => (
+                        {zoneDrivers.map((d) => (
                           <option key={d.id} value={d.id}>
                             {d.name} ({d.phone})
                           </option>

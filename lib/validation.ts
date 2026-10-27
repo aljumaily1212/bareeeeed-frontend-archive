@@ -95,19 +95,28 @@ const userPhone = z
   .regex(/^\+?[0-9]{10,15}$/, msg("v.phoneApi"));
 const userPassword = z.string().min(8, msg("v.passwordMin"));
 
-export const userCreateSchema = z.object({
-  name: userName,
-  phone: userPhone,
-  password: userPassword,
-  role: z.enum(["staff", "driver"]),
-});
+// A driver works in one zone (lib/zones.ts); staff accounts have none.
+const driverZone = <T extends { role: string; zone?: string }>(d: T) => d.role !== "driver" || !!d.zone;
+
+export const userCreateSchema = z
+  .object({
+    name: userName,
+    phone: userPhone,
+    password: userPassword,
+    role: z.enum(["staff", "driver"]),
+    zone: z.string().optional(),
+  })
+  .refine(driverZone, { path: ["zone"], message: msg("v.zone") });
 export type UserCreateForm = z.infer<typeof userCreateSchema>;
 
-export const userEditSchema = z.object({
-  name: userName,
-  phone: userPhone,
-  role: z.enum(["staff", "driver", "customer"]),
-});
+export const userEditSchema = z
+  .object({
+    name: userName,
+    phone: userPhone,
+    role: z.enum(["staff", "driver", "customer"]),
+    zone: z.string().optional(),
+  })
+  .refine(driverZone, { path: ["zone"], message: msg("v.zone") });
 export type UserEditForm = z.infer<typeof userEditSchema>;
 
 export const passwordResetSchema = z
@@ -133,7 +142,6 @@ export type RegisterForm = z.infer<typeof registerSchema>;
 // Request shipping: the packages are picked with checkboxes; the form holds the city and the address in Iraq.
 export const shippingSchema = z.object({
   city: z.string().min(1, msg("v.required")),
-  zone: z.string().min(1, msg("v.zone")),
   address: z.string().trim().min(5, msg("v.addressMin")).max(200, msg("v.addressMax")),
 });
 export type ShippingForm = z.infer<typeof shippingSchema>;

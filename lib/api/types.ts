@@ -21,6 +21,8 @@ export interface User {
   name: string;
   phone: string;
   role: Role;
+  /** Drivers only: the zone they deliver in (see lib/zones.ts). Proposed for the backend. */
+  zone?: string | null;
 }
 
 // ---------- Auth ----------
@@ -99,7 +101,7 @@ export interface Shipment {
   customer_id: number;
   package_ids: number[];
   city: string;
-  /** The delivery zone inside the city (see lib/zones.ts). Proposed for the backend. */
+  /** The delivery zone inside the city (see lib/zones.ts), set by staff. Only drivers of this zone can take it. */
   zone?: string | null;
   address: string;
   total_weight_kg: number;
@@ -147,6 +149,7 @@ export interface CreateUserRequest {
   phone: string;
   password: string;
   role: "staff" | "driver";
+  zone?: string | null;
 }
 
 /** PATCH /users/{id} — change details, or ban/unban with is_active. */
@@ -155,6 +158,7 @@ export interface UpdateUserRequest {
   phone?: string;
   role?: Role;
   is_active?: boolean;
+  zone?: string | null;
 }
 
 // ---------- Customer (the same endpoints the mobile app uses) ----------
@@ -221,7 +225,6 @@ export interface MyShipment extends Shipment {
 export interface ShippingRequest {
   package_ids: number[];
   city: string;
-  zone: string;
   address: string;
 }
 

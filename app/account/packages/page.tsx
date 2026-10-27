@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { api, type CityRate } from "@/lib/api";
 import { cityName } from "@/lib/display";
-import { zonesOf } from "@/lib/zones";
 import { errorText, useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { shippingSchema, type ShippingForm } from "@/lib/validation";
@@ -88,11 +87,9 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
     register,
     control,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
-  } = useForm<ShippingForm>({ resolver: zodResolver(shippingSchema), defaultValues: { city: rates[0]?.city ?? "", zone: "", address: "" } });
+  } = useForm<ShippingForm>({ resolver: zodResolver(shippingSchema), defaultValues: { city: rates[0]?.city ?? "", address: "" } });
   const city = useWatch({ control, name: "city" });
-  const zones = zonesOf(city ?? "");
 
   // The price from the API for this weight and city (the same quote the mobile app shows).
   const { state: quote } = useLoad(
@@ -106,7 +103,7 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
       return;
     }
     try {
-      const shipment = await api.requestShipping({ package_ids: packageIds, city: values.city, zone: values.zone, address: values.address });
+      const shipment = await api.requestShipping({ package_ids: packageIds, city: values.city, address: values.address });
       toast.success(t("toast.shippingRequested", { id: shipment.id }));
       router.replace("/account/shipments");
     } catch (err) {
@@ -125,21 +122,10 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <Field label={t("account.ship.city")} error={errors.city?.message}>
-          {/* A new city has other zones, so the zone is chosen again. */}
-          <Select {...register("city", { onChange: () => setValue("zone", "") })}>
+          <Select {...register("city")}>
             {rates.map((r) => (
               <option key={r.city} value={r.city}>
                 {cityName(r, locale)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t("zones.label")} error={errors.zone?.message} hint={t("zones.hint")}>
-          <Select invalid={!!errors.zone} {...register("zone")}>
-            <option value="">{t("zones.choose")}</option>
-            {zones.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name[locale]}
               </option>
             ))}
           </Select>
