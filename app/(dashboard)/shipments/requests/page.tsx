@@ -7,6 +7,7 @@ import { errorText, useT } from "@/lib/i18n";
 import { customerName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { useWarehouse } from "@/lib/warehouses";
+import { zoneName } from "@/lib/zones";
 import { TableSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -94,7 +95,10 @@ export default function ShippingRequestsPage() {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell>{s.city}</TableCell>
+                    <TableCell>
+                      {s.city}
+                      {zoneName(s.zone, locale) && <span className="block text-xs text-muted-foreground">{zoneName(s.zone, locale)}</span>}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap">{t("common.kg", { n: s.total_weight_kg })}</TableCell>
                     <TableCell className="whitespace-nowrap" dir="ltr">{money(s.price, locale)}</TableCell>
                     <TableCell className="whitespace-nowrap text-slate-500">{shortDate(s.created_at, locale)}</TableCell>

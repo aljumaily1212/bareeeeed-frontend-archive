@@ -1,5 +1,6 @@
 import { clearSession, getToken } from "../auth";
 import { SHIFT_LIMIT } from "../schedule";
+import { zonesOf } from "../zones";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
 import type { Api } from "./http";
@@ -44,8 +45,10 @@ const users: MockUser[] = [
   { id: 1, name: "Warehouse Staff", phone: MOCK_LOGIN.phone, role: "staff", password: MOCK_LOGIN.password, is_active: true, created_at: ago(40) },
   { id: 2, name: "Ali Hassan", phone: "07701111111", role: "customer", password: "customer123", is_active: true, created_at: ago(30) },
   { id: 3, name: "Sara Kareem", phone: "07702222222", role: "customer", password: "customer123", is_active: true, created_at: ago(25) },
-  { id: 4, name: "Mustafa Driver", phone: "07703333333", role: "driver", password: "driver123", is_active: true, created_at: ago(20) },
-  { id: 5, name: "Hussein Driver", phone: "07704444444", role: "driver", password: "driver123", is_active: true, created_at: ago(18) },
+  { id: 4, name: "Mustafa Driver", phone: "07703333333", role: "driver", password: "driver123", is_active: true, created_at: ago(20), zone: "baghdad-karkh" },
+  { id: 5, name: "Hussein Driver", phone: "07704444444", role: "driver", password: "driver123", is_active: true, created_at: ago(18), zone: "baghdad-rusafa" },
+  { id: 8, name: "Ahmed Driver", phone: "07707777777", role: "driver", password: "driver123", is_active: true, created_at: ago(15), zone: "basra-center" },
+  { id: 9, name: "Karim Driver", phone: "07709999990", role: "driver", password: "driver123", is_active: true, created_at: ago(14), zone: "najaf-center" },
   { id: 6, name: "Zahraa Ahmed", phone: "07705555555", role: "customer", password: "customer123", is_active: true, created_at: ago(12) },
   { id: 7, name: "Omar Saleh", phone: "07706666666", role: "customer", password: "customer123", is_active: false, created_at: ago(6) },
 ];
@@ -111,7 +114,12 @@ const shipments: Shipment[] = [
   ship(108, 3, "Basra", "Al-Tuwaisa, House 3", 2.0, "out_for_delivery", 8, 4),
   ship(109, 6, "Erbil", "Ainkawa, House 77", 6.3, "delivered", 12, 5),
   ship(110, 2, "Baghdad", "Al-Adhamiya, St 9, House 30", 1.4, "out_for_delivery", 9, 5),
+  ship(111, 3, "Baghdad", "Al-Jadriya, St 3, House 12", 2.2, "arrived_in_iraq", 7),
 ];
+
+// Shipments in Iraq got a zone from staff (alternating); #106 and #111 still need one, and the others aren't in Iraq yet.
+const IN_IRAQ: ShipmentStatus[] = ["arrived_in_iraq", "out_for_delivery", "delivered"];
+shipments.forEach((s, i) => (s.zone = IN_IRAQ.includes(s.status) && s.id !== 106 && s.id !== 111 ? (zonesOf(s.city)[i % 2]?.id ?? null) : null));
 
 // A driver who can't deliver asks staff to mark it failed; only staff confirm (confirmed → back to arrived_in_iraq).
 const failureRequests: { shipment_id: number; driver_id: number; reason: FailReason; note: string | null; requested_at: string }[] = [
@@ -150,6 +158,7 @@ function deliverySlots(): DeliverySlotDay[] {
 // Shipments already in Iraq get a time, except #106 (the customer still has to pick one).
 Object.assign(shipments.find((s) => s.id === 108)!, { delivery_date: isoDay(0), delivery_shift: "evening" });
 Object.assign(shipments.find((s) => s.id === 110)!, { delivery_date: isoDay(0), delivery_shift: "morning" });
+Object.assign(shipments.find((s) => s.id === 111)!, { delivery_date: isoDay(1), delivery_shift: "evening" });
 
 /** Another delivery attempt costs the city's home delivery fee again. */
 const redeliveryFee = (city: string) => rates.find((r) => r.city === city)?.delivery_fee ?? 0;
@@ -305,11 +314,22 @@ export const mockApi: Api = {
   },
 
   // Assigning a driver sends an arrived shipment out for delivery.
+  setShipmentZone: (id: number, zone: string) => {
+    const s = shipments.find((x) => x.id === id);
+    if (!s) return fail(404, `Shipment #${id} not found`);
+    if (!zonesOf(s.city).some((z) => z.id === zone)) return fail(400, "This zone is not in the shipment's city");
+    s.zone = zone;
+    s.driver_id = s.status === "arrived_in_iraq" ? null : s.driver_id;
+    return wait(withFailure(s));
+  },
+
   assignDriver: (id: number, driverId: number) => {
     const s = shipments.find((x) => x.id === id);
     const driver = users.find((u) => u.id === driverId && u.role === "driver");
     if (!s) return fail(404, `Shipment #${id} not found`);
     if (!driver || !driver.is_active) return fail(400, "This driver is not available");
+    if (!s.zone) return fail(400, "Put the shipment in a zone first");
+    if (driver.zone !== s.zone) return fail(400, "This driver works in another zone");
     if (s.status !== "arrived_in_iraq") return fail(400, "Only shipments that arrived in Iraq can get a driver");
     if (s.redelivery_needed) return fail(400, "The customer hasn't asked for another delivery yet");
     if (!s.delivery_date || !s.delivery_shift) return fail(400, "The customer hasn't chosen a delivery time yet");

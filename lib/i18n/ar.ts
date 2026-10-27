@@ -74,6 +74,14 @@ export const ar: Record<MessageKey, string> = {
   "schedule.capacity": "جدول التوصيل",
   "schedule.capacityHint": "الحد الأقصى يومياً: 50 شحنة قبل الساعة 4 عصراً، و100 بعدها.",
   "toast.scheduled": "تم حفظ موعد توصيل الشحنة #{id}.",
+  "zones.label": "المنطقة",
+  "zones.driverLabel": "منطقة السائق",
+  "zones.driverHint": "يوصل السائق شحنات هذه المنطقة فقط.",
+  "zones.choose": "اختر المنطقة…",
+  "zones.none": "بدون منطقة بعد",
+  "zones.shipment": "منطقة الشحنة",
+  "zones.pickFirst": "حدّد منطقة الشحنة لتظهر سائقوها.",
+  "zones.noDriver": "لا يوجد سائق في هذه المنطقة بعد. حدّد منطقة السائق من صفحة المستخدمين.",
   "nav.staff": "موظف",
 
   "login.phone": "رقم الهاتف",
@@ -316,6 +324,7 @@ export const ar: Record<MessageKey, string> = {
   "v.passwordMatch": "كلمتا المرور غير متطابقتين.",
 
   "v.agree": "يرجى الموافقة على القواعد والأنظمة للمتابعة.",
+  "v.zone": "اختر منطقة السائق.",
   "v.addressMin": "اكتب العنوان كاملاً (5 أحرف على الأقل).",
   "v.addressMax": "العنوان طويل جداً (الحد الأقصى 200 حرف).",
 

@@ -72,6 +72,14 @@ export const en = {
   "schedule.capacity": "Delivery schedule",
   "schedule.capacityHint": "At most 50 shipments before 4 PM and 100 after 4 PM each day.",
   "toast.scheduled": "Delivery time saved for shipment #{id}.",
+  "zones.label": "Zone",
+  "zones.driverLabel": "Driver's zone",
+  "zones.driverHint": "The driver delivers only to shipments in this zone.",
+  "zones.choose": "Choose a zone…",
+  "zones.none": "No zone yet",
+  "zones.shipment": "Shipment zone",
+  "zones.pickFirst": "Put the shipment in a zone to see its drivers.",
+  "zones.noDriver": "No driver works in this zone yet. Set a driver's zone on the Users page.",
   "nav.staff": "Staff",
 
   "login.phone": "Phone number",
@@ -314,6 +322,7 @@ export const en = {
   "v.passwordMatch": "Passwords don't match.",
 
   "v.agree": "Please agree to the rules and regulations to continue.",
+  "v.zone": "Choose the driver's zone.",
   "v.addressMin": "Write the full address (at least 5 characters).",
   "v.addressMax": "Too long (max 200 characters).",
 

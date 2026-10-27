@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Ban, Check, KeyRound, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2, UserCheck, Users as UsersIcon, Truck, X } from "lucide-react";
@@ -11,6 +11,7 @@ import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { ROLE_PERMISSIONS, ROLES, blockedReason, type UserAction } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { ZONES, zoneName } from "@/lib/zones";
 import {
   passwordResetSchema,
   userCreateSchema,
@@ -183,6 +184,9 @@ export default function UsersPage() {
                     <Badge variant="secondary" className={cn("border-transparent", ROLE_COLOR[u.role])}>
                       {t(`users.role.${u.role}`)}
                     </Badge>
+                    {u.role === "driver" && (
+                      <span className="mt-1 block text-xs text-muted-foreground">{zoneName(u.zone, locale) ?? t("zones.none")}</span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -317,11 +321,13 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<UserCreateForm>({ resolver: zodResolver(userCreateSchema), defaultValues: { role: "driver" } });
+    control,
+  } = useForm<UserCreateForm>({ resolver: zodResolver(userCreateSchema), defaultValues: { role: "driver", zone: "" } });
+  const role = useWatch({ control, name: "role" });
 
   async function onSubmit(values: UserCreateForm) {
     try {
-      onCreated(await api.createUser(values));
+      onCreated(await api.createUser({ ...values, zone: values.role === "driver" ? values.zone : null }));
       onClose();
     } catch (err) {
       toast.error(errorText(err, t));
@@ -351,6 +357,7 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
               <option value="staff">{t("users.role.staff")}</option>
             </Select>
           </Field>
+          <DriverZoneField role={role} register={register("zone")} error={errors.zone?.message} />
         </form>
         <DialogFooter>
           <Button variant="secondary" onClick={onClose}>
@@ -382,14 +389,16 @@ function EditUserDialog({
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    control,
   } = useForm<UserEditForm>({
     resolver: zodResolver(userEditSchema),
-    defaultValues: { name: user.name, phone: user.phone, role: user.role },
+    defaultValues: { name: user.name, phone: user.phone, role: user.role, zone: user.zone ?? "" },
   });
+  const role = useWatch({ control, name: "role" });
 
   async function onSubmit(values: UserEditForm) {
     try {
-      onSaved(await api.updateUser(user.id, values));
+      onSaved(await api.updateUser(user.id, { ...values, zone: values.role === "driver" ? values.zone : null }));
       onClose();
     } catch (err) {
       toast.error(errorText(err, t));
@@ -418,6 +427,7 @@ function EditUserDialog({
               <option value="staff">{t("users.role.staff")}</option>
             </Select>
           </Field>
+          <DriverZoneField role={role} register={register("zone")} error={errors.zone?.message} />
         </form>
         <DialogFooter>
           <Button variant="secondary" onClick={onClose}>
@@ -590,5 +600,23 @@ function PermissionsCard() {
         </ul>
       </div>
     </section>
+  );
+}
+
+/** Drivers only: the zone they deliver in. Hidden for staff accounts. */
+function DriverZoneField({ role, register, error }: { role: string; register: UseFormRegisterReturn<"zone">; error?: string }) {
+  const { t, locale } = useT();
+  if (role !== "driver") return null;
+  return (
+    <Field label={t("zones.driverLabel")} error={error} hint={t("zones.driverHint")}>
+      <Select invalid={!!error} {...register}>
+        <option value="">{t("zones.choose")}</option>
+        {ZONES.map((z) => (
+          <option key={z.id} value={z.id}>
+            {z.name[locale]} · {z.city}
+          </option>
+        ))}
+      </Select>
+    </Field>
   );
 }

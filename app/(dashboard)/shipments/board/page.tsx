@@ -10,6 +10,7 @@ import { nextStaffStatus } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
 import { slotLabel } from "@/lib/schedule";
 import { useWarehouse } from "@/lib/warehouses";
+import { zoneName } from "@/lib/zones";
 import { BoardSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
 import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/common";
@@ -119,7 +120,8 @@ function BoardCard({
       </div>
       <p className="mt-2 text-slate-700">{customerName(s, t)}</p>
       <p className="text-xs text-slate-500">
-        {s.city} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
+        {s.city}
+        {zoneName(s.zone, locale) && ` (${zoneName(s.zone, locale)})`} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
       </p>
       {(s.status === "arrived_in_iraq" || s.status === "out_for_delivery") && s.delivery_date && (
         <p className="mt-1 text-xs font-medium text-brand-700">{slotLabel(s.delivery_date, s.delivery_shift, t, locale)}</p>

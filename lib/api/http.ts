@@ -61,6 +61,9 @@ export const httpApi = {
   updateShipmentStatus: (id: number, status: ShipmentStatus) =>
     http.patch<Shipment>(`/shipments/${id}/status`, { status }).then((r) => r.data),
 
+  /** Staff put the shipment in a zone of its city; then only that zone's drivers can take it. */
+  setShipmentZone: (id: number, zone: string) => http.patch<Shipment>(`/shipments/${id}/zone`, { zone }).then((r) => r.data),
+
   assignDriver: (id: number, driverId: number) =>
     http.post<Shipment>(`/shipments/${id}/driver`, { driver_id: driverId }).then((r) => r.data),
 
