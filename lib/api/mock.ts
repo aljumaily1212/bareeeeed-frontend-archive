@@ -1,4 +1,5 @@
 import { clearSession, getToken } from "../auth";
+import { canMerge } from "../merge";
 import { SHIFT_LIMIT } from "../schedule";
 import { zonesOf } from "../zones";
 import { isForwardMove, STAFF_STATUSES } from "../status";
@@ -105,6 +106,7 @@ function ship(
 
 const shipments: Shipment[] = [
   ship(101, 2, "Baghdad", "Al-Mansour, St 14, House 7", 2.4, "requested", 0),
+  ship(112, 2, "Baghdad", "Al-Mansour, St 14, House 7", 1.6, "requested", 0),
   ship(102, 3, "Basra", "Al-Ashar, Building 3", 1.1, "requested", 0),
   ship(103, 6, "Erbil", "100m Street, Villa 22", 5.0, "requested", 1),
   ship(104, 2, "Baghdad", "Al-Karrada, St 62", 3.2, "packing", 2),
@@ -332,6 +334,22 @@ export const mockApi: Api = {
     s.zone = zone;
     s.driver_id = s.status === "arrived_in_iraq" ? null : s.driver_id;
     return wait(withFailure(s));
+  },
+
+  // The oldest shipment stays and takes the others' packages; the price is worked out again with ONE delivery fee.
+  mergeShipments: (ids: number[]) => {
+    const list = ids.map((id) => shipments.find((s) => s.id === id));
+    if (list.some((s) => !s)) return fail(404, "Shipment not found");
+    const chosen = list as Shipment[];
+    if (!canMerge(chosen)) return fail(400, "Only shipments of the same customer, to the same address, still in the warehouse can be merged");
+    const [target, ...others] = [...chosen].sort((a, b) => a.id - b.id);
+    target.package_ids = [...target.package_ids, ...others.flatMap((s) => s.package_ids)];
+    target.total_weight_kg = Math.round(chosen.reduce((sum, s) => sum + s.total_weight_kg, 0) * 100) / 100;
+    target.price = quote(target.total_weight_kg, target.city);
+    target.status = chosen.some((s) => s.status === "packing") ? "packing" : "requested";
+    target.merged_from = [...(target.merged_from ?? []), ...others.flatMap((s) => [s.id, ...(s.merged_from ?? [])])];
+    for (const s of others) shipments.splice(shipments.indexOf(s), 1);
+    return wait(withFailure(target), 800);
   },
 
   packShipment: (id: number, box: { box_weight_kg: number; box_size: string }) => {

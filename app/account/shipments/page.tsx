@@ -178,6 +178,11 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         <StatusBadge status={s.status} />
       </div>
 
+      {!!s.merged_from?.length && (
+        <p className="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+          {t("merge.notice", { ids: s.merged_from.map((id) => `#${id}`).join(", "), id: s.id })}
+        </p>
+      )}
       {s.redelivery_needed && <RedeliveryBox shipment={s} onDone={onChange} />}
       {s.status === "arrived_in_iraq" && !s.redelivery_needed && <SchedulePicker shipment={s} onDone={onChange} />}
 
