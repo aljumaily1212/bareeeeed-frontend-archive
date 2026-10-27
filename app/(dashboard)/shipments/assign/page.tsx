@@ -8,8 +8,10 @@ import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { customerName, driverName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
+import { slotKey, slotLabel } from "@/lib/schedule";
 import { useWarehouse } from "@/lib/warehouses";
 import { CardsSkeleton } from "@/components/skeleton";
+import { ScheduleCapacity } from "@/components/schedule";
 import { WarehouseNote } from "@/components/warehouse";
 import { Button, EmptyState, ErrorState, PageHeader, Select } from "@/components/common";
 
@@ -23,7 +25,7 @@ export default function AssignDriverPage() {
 }
 
 function AssignDriver() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const router = useRouter();
   // Opened from the board with ?id=N: show only that shipment.
   const onlyId = Number(useSearchParams().get("id")) || null;
@@ -77,7 +79,7 @@ function AssignDriver() {
   // One shipment opened from the board, or every shipment of the chosen warehouse.
   const shipments = onlyId
     ? state.data.shipments.filter((s) => s.id === onlyId)
-    : state.data.shipments.filter((s) => inWarehouse(s.city));
+    : state.data.shipments.filter((s) => inWarehouse(s.city)).sort((a, b) => slotKey(a.delivery_date, a.delivery_shift).localeCompare(slotKey(b.delivery_date, b.delivery_shift)));
   const showAll = onlyId && (
     <Link href="/shipments/assign" replace className="text-sm font-medium text-brand-600 hover:underline">
       {t("assign.showAll")}
@@ -98,55 +100,64 @@ function AssignDriver() {
     <>
       {header}
       {!onlyId && <WarehouseNote />}
+      {!onlyId && <ScheduleCapacity />}
       {showAll && (
         <p className="mb-4 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           {t("assign.onlyOne", { id: onlyId })} {showAll}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        {shipments.map((s) => (
-          <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-semibold">
-                  #{s.id} · {customerName(s, t)}
-                </p>
-                {s.customer_phone && (
-                  <p className="text-sm text-slate-500" dir="ltr">
-                    {s.customer_phone}
+        {shipments.map((s) => {
+          const slot = slotLabel(s.delivery_date, s.delivery_shift, t, locale);
+          return (
+            <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold">
+                    #{s.id} · {customerName(s, t)}
                   </p>
-                )}
-                <p className="text-sm text-slate-500">
-                  {s.address}, {s.city}
+                  {s.customer_phone && (
+                    <p className="text-sm text-slate-500" dir="ltr">
+                      {s.customer_phone}
+                    </p>
+                  )}
+                  <p className="text-sm text-slate-500">
+                    {s.address}, {s.city}
+                  </p>
+                  <p className={`mt-1 text-sm font-medium ${slot ? "text-brand-700" : "text-amber-700"}`}>
+                    {slot ?? t("schedule.none")}
+                  </p>
+                </div>
+                <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                  {t(s.redelivery_needed ? "redelivery.waiting" : s.extra_fees ? "redelivery.badge" : "assign.noDriver")}
+                </span>
+              </div>
+              {s.redelivery_needed || !slot ? (
+                <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">
+                  {t(s.redelivery_needed ? "redelivery.waitingHint" : "schedule.noneHint")}
                 </p>
-              </div>
-              <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-                {t(s.redelivery_needed ? "redelivery.waiting" : s.extra_fees ? "redelivery.badge" : "assign.noDriver")}
-              </span>
+              ) : (
+                <div className="mt-3 flex gap-2">
+                  <Select
+                    aria-label={t("assign.chooseDriver")}
+                    value={choice[s.id] ?? ""}
+                    onChange={(e) => setChoice((c) => ({ ...c, [s.id]: e.target.value }))}
+                  >
+                    <option value="">{t("assign.chooseDriver")}</option>
+                    {drivers.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} ({d.phone})
+                      </option>
+                    ))}
+                  </Select>
+                  <Button onClick={() => assign(s.id)} loading={busyId === s.id}>
+                    {t("assign.assign")}
+                  </Button>
+                </div>
+              )}
             </div>
-            {s.redelivery_needed ? (
-              <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">{t("redelivery.waitingHint")}</p>
-            ) : (
-              <div className="mt-3 flex gap-2">
-                <Select
-                  aria-label={t("assign.chooseDriver")}
-                  value={choice[s.id] ?? ""}
-                  onChange={(e) => setChoice((c) => ({ ...c, [s.id]: e.target.value }))}
-                >
-                  <option value="">{t("assign.chooseDriver")}</option>
-                  {drivers.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name} ({d.phone})
-                    </option>
-                  ))}
-                </Select>
-                <Button onClick={() => assign(s.id)} loading={busyId === s.id}>
-                  {t("assign.assign")}
-                </Button>
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );

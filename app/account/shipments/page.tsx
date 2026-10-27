@@ -11,6 +11,7 @@ import { warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { cn } from "@/lib/utils";
 import { useLoad } from "@/lib/useLoad";
 import { PackageInfo } from "@/components/account";
+import { SchedulePicker } from "@/components/schedule";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, EmptyState, ErrorState, LiveBadge, PageHeader, StatusBadge, dateTime, money, shortDate } from "@/components/common";
 import {
@@ -177,6 +178,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
       </div>
 
       {s.redelivery_needed && <RedeliveryBox shipment={s} onDone={onChange} />}
+      {s.status === "arrived_in_iraq" && !s.redelivery_needed && <SchedulePicker shipment={s} onDone={onChange} />}
 
       {/* What is inside: each package with its photo, weight and size. */}
       <p className="mt-4 text-xs font-medium text-slate-500">{t("account.shipments.packages")}</p>

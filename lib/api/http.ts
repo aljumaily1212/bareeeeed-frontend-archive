@@ -5,6 +5,8 @@ import type {
   CreatePackageRequest,
   CreateUserRequest,
   Address,
+  DeliveryShift,
+  DeliverySlotDay,
   FailureRequest,
   ManagedUser,
   MyShipment,
@@ -125,6 +127,13 @@ export const httpApi = {
 
   /** Each shipment with its tracking timeline and (while out for delivery) the delivery code. */
   myShipments: () => http.get<MyShipment[]>("/me/shipments").then((r) => r.data),
+
+  /** The next days with how many deliveries each shift already has (customers and staff). */
+  getDeliverySlots: () => http.get<DeliverySlotDay[]>("/delivery-slots").then((r) => r.data),
+
+  /** The customer picks the delivery day and shift for a shipment that arrived in Iraq. Full shifts are refused. */
+  scheduleDelivery: (shipmentId: number, date: string, shift: DeliveryShift) =>
+    http.put<MyShipment>(`/me/shipments/${shipmentId}/schedule`, { date, shift }).then((r) => r.data),
 
   /** After a failed delivery: the customer asks for another one; the server adds the re-delivery fee to the price. */
   requestRedelivery: (shipmentId: number) =>

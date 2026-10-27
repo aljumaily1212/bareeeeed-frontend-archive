@@ -1,4 +1,5 @@
 import { clearSession, getToken } from "../auth";
+import { SHIFT_LIMIT } from "../schedule";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
 import type { Api } from "./http";
@@ -7,6 +8,8 @@ import type {
   CityRate,
   CreatePackageRequest,
   CreateUserRequest,
+  DeliveryShift,
+  DeliverySlotDay,
   FailReason,
   FailureRequest,
   LoginRequest,
@@ -120,6 +123,33 @@ const failedAttempts = new Map<number, { reason: FailReason; note: string | null
   [107, [{ reason: "not_home", note: null, at: new Date(Date.now() - 20 * 3_600_000).toISOString() }]],
 ]);
 shipments.find((s) => s.id === 107)!.redelivery_needed = true;
+
+// ---------- Scheduled delivery ----------
+// The next 7 days can be booked. Other customers' bookings are made up so some shifts look busy (tomorrow morning is full).
+
+const isoDay = (offset: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const BOOKING_DAYS = 7;
+const OTHERS_BOOKED: [number, number][] = [[50, 72], [31, 100], [18, 45], [9, 20], [4, 12], [0, 6], [0, 0]];
+
+function deliverySlots(): DeliverySlotDay[] {
+  return Array.from({ length: BOOKING_DAYS }, (_, i) => {
+    const date = isoDay(i + 1);
+    const ours = (shift: DeliveryShift) => shipments.filter((s) => s.delivery_date === date && s.delivery_shift === shift).length;
+    return {
+      date,
+      morning: { booked: Math.min(SHIFT_LIMIT.morning, OTHERS_BOOKED[i][0] + ours("morning")), limit: SHIFT_LIMIT.morning },
+      evening: { booked: Math.min(SHIFT_LIMIT.evening, OTHERS_BOOKED[i][1] + ours("evening")), limit: SHIFT_LIMIT.evening },
+    };
+  });
+}
+
+// Shipments already in Iraq get a time, except #106 (the customer still has to pick one).
+Object.assign(shipments.find((s) => s.id === 108)!, { delivery_date: isoDay(0), delivery_shift: "evening" });
+Object.assign(shipments.find((s) => s.id === 110)!, { delivery_date: isoDay(0), delivery_shift: "morning" });
 
 /** Another delivery attempt costs the city's home delivery fee again. */
 const redeliveryFee = (city: string) => rates.find((r) => r.city === city)?.delivery_fee ?? 0;
@@ -282,6 +312,7 @@ export const mockApi: Api = {
     if (!driver || !driver.is_active) return fail(400, "This driver is not available");
     if (s.status !== "arrived_in_iraq") return fail(400, "Only shipments that arrived in Iraq can get a driver");
     if (s.redelivery_needed) return fail(400, "The customer hasn't asked for another delivery yet");
+    if (!s.delivery_date || !s.delivery_shift) return fail(400, "The customer hasn't chosen a delivery time yet");
     s.driver_id = driver.id;
     s.status = "out_for_delivery";
     return wait(s);
@@ -455,6 +486,23 @@ export const mockApi: Api = {
     return wait(mine.map(asMine));
   },
 
+  getDeliverySlots: () => wait(deliverySlots()),
+
+  scheduleDelivery: (shipmentId: number, date: string, shift: DeliveryShift) => {
+    const user = me();
+    if (!user) return loggedOut();
+    const s = shipments.find((x) => x.id === shipmentId && x.customer_id === user.id);
+    if (!s) return fail(404, "Shipment not found");
+    if (s.status !== "arrived_in_iraq" || s.redelivery_needed) return fail(400, "A delivery time can be chosen once the shipment is in Iraq");
+    const day = deliverySlots().find((d) => d.date === date);
+    if (!day) return fail(400, "Choose one of the next 7 days");
+    const already = s.delivery_date === date && s.delivery_shift === shift;
+    if (!already && day[shift].booked >= day[shift].limit) return fail(400, "This shift is full. Please choose another time.");
+    s.delivery_date = date;
+    s.delivery_shift = shift;
+    return wait(asMine(s), 700);
+  },
+
   requestRedelivery: (shipmentId: number) => {
     const user = me();
     if (!user) return loggedOut();
@@ -465,6 +513,8 @@ export const mockApi: Api = {
     s.price += fee;
     s.extra_fees = (s.extra_fees ?? 0) + fee;
     s.redelivery_needed = false;
+    s.delivery_date = null; // the customer picks a new time for the new attempt
+    s.delivery_shift = null;
     return wait(asMine(s), 800);
   },
 

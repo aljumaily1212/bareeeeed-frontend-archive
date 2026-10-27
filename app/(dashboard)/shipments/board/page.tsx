@@ -8,6 +8,7 @@ import { customerName, driverName } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
 import { nextStaffStatus } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
+import { slotLabel } from "@/lib/schedule";
 import { useWarehouse } from "@/lib/warehouses";
 import { BoardSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
@@ -120,6 +121,9 @@ function BoardCard({
       <p className="text-xs text-slate-500">
         {s.city} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
       </p>
+      {(s.status === "arrived_in_iraq" || s.status === "out_for_delivery") && s.delivery_date && (
+        <p className="mt-1 text-xs font-medium text-brand-700">{slotLabel(s.delivery_date, s.delivery_shift, t, locale)}</p>
+      )}
 
       {s.status === "arrived_in_iraq" && s.redelivery_needed ? (
         <p className="mt-3 text-xs text-slate-500">{t("redelivery.waiting")}</p>
