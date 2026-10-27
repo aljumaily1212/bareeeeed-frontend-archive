@@ -99,6 +99,10 @@ export interface Shipment {
   customer_name?: string;
   /** The driver asked to mark it as failed and staff haven't answered yet (proposed for the backend). */
   failure_pending?: boolean;
+  /** Delivery failed (confirmed by staff): waiting for the customer to ask for another delivery. No driver until then. */
+  redelivery_needed?: boolean;
+  /** Re-delivery fees added to the price so far (already inside `price`). */
+  extra_fees?: number;
   customer_phone?: string;
 }
 
@@ -194,6 +198,8 @@ export interface TimelineEntry {
 export interface MyShipment extends Shipment {
   delivery_code: string | null;
   timeline: TimelineEntry[];
+  /** What another delivery attempt costs (shown while redelivery_needed). */
+  redelivery_fee?: number;
 }
 
 /** POST /shipments — the customer picks arrived packages, a city and a delivery address. The server sets the price. */

@@ -121,7 +121,9 @@ function BoardCard({
         {s.city} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
       </p>
 
-      {s.status === "arrived_in_iraq" ? (
+      {s.status === "arrived_in_iraq" && s.redelivery_needed ? (
+        <p className="mt-3 text-xs text-slate-500">{t("redelivery.waiting")}</p>
+      ) : s.status === "arrived_in_iraq" ? (
         // Assigning a driver is what sends it out for delivery (done on the Assign driver page).
         <Link href={`/shipments/assign?id=${s.id}`} replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
           {t("board.assignDriver")} <Arrow />
