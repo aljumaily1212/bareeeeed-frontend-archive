@@ -120,6 +120,8 @@ export interface Shipment {
   redelivery_needed?: boolean;
   /** Re-delivery fees added to the price so far (already inside `price`). */
   extra_fees?: number;
+  /** Other shipments of the same customer that were merged into this one (proposed for the backend). */
+  merged_from?: number[];
   /** All the shipment's packages are packed together in one box; staff record its weight and size (proposed). */
   box_weight_kg?: number | null;
   box_size?: string | null;

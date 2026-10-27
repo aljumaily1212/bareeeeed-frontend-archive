@@ -2,9 +2,11 @@
 
 import { Fragment, useState } from "react";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
+import { Combine } from "lucide-react";
+import { api, type Shipment } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { customerName } from "@/lib/display";
+import { canMerge, mergeKey } from "@/lib/merge";
 import { useLoad } from "@/lib/useLoad";
 import { useWarehouse } from "@/lib/warehouses";
 import { zoneName } from "@/lib/zones";
@@ -12,6 +14,16 @@ import { TableSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button, EmptyState, ErrorState, Input, PageHeader, money, shortDate } from "@/components/common";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function ShippingRequestsPage() {
   const { t, locale } = useT();
@@ -20,6 +32,27 @@ export default function ShippingRequestsPage() {
   const [openId, setOpenId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const { inWarehouse } = useWarehouse();
+  // Merge: requests of the same customer to the same address can become one shipment (one box, one delivery fee).
+  const [selected, setSelected] = useState<number[]>([]);
+  const [confirmMerge, setConfirmMerge] = useState(false);
+  const [merging, setMerging] = useState(false);
+
+  async function merge(e: React.MouseEvent) {
+    e.preventDefault(); // keep the dialog open until the request finishes
+    setMerging(true);
+    try {
+      const merged = await api.mergeShipments(selected);
+      // The merged shipment stays (updated); the others are gone.
+      setData((d) => d.filter((s) => s.id === merged.id || !selected.includes(s.id)).map((s) => (s.id === merged.id ? merged : s)));
+      toast.success(t("toast.merged", { id: merged.id }));
+      setSelected([]);
+      setConfirmMerge(false);
+    } catch (err) {
+      toast.error(errorText(err, t));
+    } finally {
+      setMerging(false);
+    }
+  }
 
   async function startPacking(id: number) {
     setBusyId(id);
@@ -55,6 +88,12 @@ export default function ShippingRequestsPage() {
   const rows = mine.filter(
     (s) => !q || [String(s.id), customerName(s, t), s.customer_phone ?? "", s.city].some((v) => v.toLowerCase().includes(q)),
   );
+  // How many requests share each customer + address: 2 or more can be merged.
+  const sameBox = new Map<string, number>();
+  for (const s of mine) sameBox.set(mergeKey(s), (sameBox.get(mergeKey(s)) ?? 0) + 1);
+  const picked = state.data.filter((s) => selected.includes(s.id));
+  const mergeOk = canMerge(picked);
+  const toggle = (s: Shipment) => setSelected((list) => (list.includes(s.id) ? list.filter((id) => id !== s.id) : [...list, s.id]));
 
   return (
     <>
@@ -63,6 +102,23 @@ export default function ShippingRequestsPage() {
       <div className="mb-4 max-w-sm">
         <Input placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
+
+      {/* Shown once something is ticked: merge the ticked requests into one box. */}
+      {selected.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm">
+          <span className="font-medium text-brand-900">{t("merge.selected", { n: selected.length })}</span>
+          {!mergeOk && <span className="text-brand-700">{t("merge.invalid")}</span>}
+          <span className="ms-auto flex gap-2">
+            <Button variant="ghost" onClick={() => setSelected([])}>
+              {t("common.cancel")}
+            </Button>
+            <Button onClick={() => setConfirmMerge(true)} disabled={!mergeOk}>
+              <Combine className="size-4" aria-hidden />
+              {t("merge.button")}
+            </Button>
+          </span>
+        </div>
+      )}
 
       {mine.length === 0 ? (
         <EmptyState title={t("requests.empty")} description={t("requests.emptyHint")} />
@@ -73,6 +129,7 @@ export default function ShippingRequestsPage() {
           <Table>
             <TableHeader className="bg-muted/60">
               <TableRow className="[&>th]:px-4 [&>th]:text-start [&>th]:text-xs [&>th]:text-muted-foreground">
+                <TableHead className="w-10" />
                 <TableHead>#</TableHead>
                 <TableHead>{t("requests.col.customer")}</TableHead>
                 <TableHead>{t("requests.col.city")}</TableHead>
@@ -85,8 +142,24 @@ export default function ShippingRequestsPage() {
             <TableBody>
               {rows.map((s) => (
                 <Fragment key={s.id}>
-                  <TableRow className="[&>td]:px-4 [&>td]:py-3">
-                    <TableCell className="font-medium">#{s.id}</TableCell>
+                  <TableRow className="[&>td]:px-4 [&>td]:py-3" data-state={selected.includes(s.id) ? "selected" : undefined}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-brand-600"
+                        checked={selected.includes(s.id)}
+                        onChange={() => toggle(s)}
+                        aria-label={t("merge.select", { id: s.id })}
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      #{s.id}
+                      {(sameBox.get(mergeKey(s)) ?? 0) > 1 && (
+                        <span className="mt-1 block w-fit rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-medium text-brand-700">
+                          {t("merge.badge")}
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {customerName(s, t)}
                       {s.customer_phone && (
@@ -113,11 +186,17 @@ export default function ShippingRequestsPage() {
                   </TableRow>
                   {openId === s.id && (
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableCell colSpan={7} className="px-4 py-3 whitespace-normal text-muted-foreground">
+                      <TableCell colSpan={8} className="px-4 py-3 whitespace-normal text-muted-foreground">
                         <span className="font-medium text-slate-800">{t("requests.address")}</span> {s.address}, {s.city}
                         <span className="mx-3 text-slate-300">|</span>
                         <span className="font-medium text-slate-800">{t("requests.packages")}</span>{" "}
                         {s.package_ids.map((id) => `#${id}`).join(", ")}
+                        {!!s.merged_from?.length && (
+                          <>
+                            <span className="mx-3 text-slate-300">|</span>
+                            {t("merge.from", { ids: s.merged_from.map((id) => `#${id}`).join(", ") })}
+                          </>
+                        )}
                         <span className="mx-3 text-slate-300">|</span>
                         <span className="font-medium text-brand-700">{t("box.oneHint")}</span>
                       </TableCell>
@@ -129,6 +208,27 @@ export default function ShippingRequestsPage() {
           </Table>
         </div>
       )}
+
+      <AlertDialog open={confirmMerge} onOpenChange={(o) => !merging && setConfirmMerge(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("merge.confirmTitle", { n: selected.length })}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("merge.confirmText", {
+                ids: picked.map((s) => `#${s.id}`).join(", "),
+                kg: Math.round(picked.reduce((sum, s) => sum + s.total_weight_kg, 0) * 100) / 100,
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={merging}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={merge} disabled={merging}>
+              {merging && <span className="inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
+              {t("merge.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
