@@ -4,7 +4,7 @@ import { Check, MapPin, Warehouse as WarehouseIcon } from "lucide-react";
 import { api, type ShipmentStatus } from "@/lib/api";
 import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
-import { WAREHOUSES, setWarehouse, useWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
+import { HUB_WAREHOUSE, WAREHOUSES, setWarehouse, useWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, ErrorState, PageHeader } from "@/components/common";
 
@@ -40,7 +40,8 @@ export default function WarehousesPage() {
       {header}
       <div className="grid gap-4 sm:grid-cols-2">
         {WAREHOUSES.map((w) => {
-          const mine = state.data.filter((s) => warehouseForCity(s.city)?.id === w.id);
+          // Waiting for a driver = in THIS warehouse now; the rest by the city they go to.
+          const mine = state.data.filter((s) => (s.status === "arrived_in_iraq" ? (s.current_warehouse ?? HUB_WAREHOUSE) === w.id : warehouseForCity(s.city)?.id === w.id));
           const active = chosen === w.id;
           return (
             <article

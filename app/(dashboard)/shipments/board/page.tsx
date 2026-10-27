@@ -4,19 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Combine } from "lucide-react";
-import { api, type Shipment, type ShipmentStatus, type User } from "@/lib/api";
+import { api, type Shipment, type User } from "@/lib/api";
 import { customerName, driverName, statusLabel } from "@/lib/display";
-import { errorText, useT } from "@/lib/i18n";
+import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { canMerge, mergeKey } from "@/lib/merge";
 import { nextStaffStatus } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
 import { slotLabel } from "@/lib/schedule";
-import { useWarehouse } from "@/lib/warehouses";
+import { HUB_WAREHOUSE, WAREHOUSES, useWarehouse, warehouseForCity } from "@/lib/warehouses";
 import { zoneName } from "@/lib/zones";
 import { BoxDialog } from "@/components/box-dialog";
 import { BoardSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
-import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/common";
+import { Arrow, Button, ErrorState, Input, PageHeader, Select, StatusBadge, money } from "@/components/common";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,7 +29,17 @@ import {
 } from "@/components/ui/alert-dialog";
 
 // "requested" lives on the Shipping requests page, so the board starts at "packing".
-const COLUMNS: ShipmentStatus[] = ["packing", "shipped", "arrived_in_iraq", "out_for_delivery", "delivered"];
+// "Arrived in Iraq" is two columns: everything lands in the Baghdad warehouse, then some move to a city warehouse.
+type Column = { key: string; title: MessageKey; has: (s: Shipment) => boolean };
+const atHub = (s: Shipment) => s.status === "arrived_in_iraq" && (s.current_warehouse ?? HUB_WAREHOUSE) === HUB_WAREHOUSE;
+const COLUMNS: Column[] = [
+  { key: "packing", title: "status.packing", has: (s) => s.status === "packing" },
+  { key: "shipped", title: "status.shipped", has: (s) => s.status === "shipped" },
+  { key: "hub", title: "board.col.hub", has: atHub },
+  { key: "cities", title: "board.col.cities", has: (s) => s.status === "arrived_in_iraq" && !atHub(s) },
+  { key: "out", title: "status.out_for_delivery", has: (s) => s.status === "out_for_delivery" },
+  { key: "delivered", title: "status.delivered", has: (s) => s.status === "delivered" },
+];
 
 export default function ShipmentBoardPage() {
   const { t, locale } = useT();
@@ -75,7 +85,22 @@ export default function ShipmentBoardPage() {
     try {
       const updated = await api.updateShipmentStatus(s.id, to);
       setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === s.id ? updated : x)) }));
-      toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(to, s.city, t, locale) }));
+      toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(to, updated.current_warehouse, t, locale) }));
+    } catch (err) {
+      toast.error(errorText(err, t));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // Baghdad warehouse → a city warehouse.
+  async function transfer(s: Shipment, warehouse: string) {
+    setBusyId(s.id);
+    try {
+      const updated = await api.transferShipment(s.id, warehouse);
+      setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === s.id ? updated : x)) }));
+      const name = WAREHOUSES.find((w) => w.id === warehouse)?.name[locale] ?? warehouse;
+      toast.success(t("toast.transferred", { id: s.id, warehouse: name }));
     } catch (err) {
       toast.error(errorText(err, t));
     } finally {
@@ -135,13 +160,13 @@ export default function ShipmentBoardPage() {
       )}
 
       <div className="-mx-4 overflow-x-auto px-4 pb-2">
-        <div className="grid min-w-[1000px] grid-cols-5 gap-3">
+        <div className="grid min-w-[1080px] grid-cols-6 gap-2">
           {COLUMNS.map((col) => {
-            const cards = items.filter((s) => s.status === col);
+            const cards = items.filter(col.has);
             return (
-              <section key={col} className="rounded-xl bg-slate-100 p-3">
-                <h2 className="mb-3 flex items-center justify-between text-sm font-semibold text-slate-700">
-                  {t(`status.${col}`)}
+              <section key={col.key} className="min-w-0 rounded-xl bg-slate-100 p-2.5">
+                <h2 className="mb-3 flex items-center justify-between gap-2 text-sm font-semibold text-slate-700">
+                  {t(col.title)}
                   <span className="rounded-full bg-white px-2 text-xs text-slate-500">{cards.length}</span>
                 </h2>
                 <div className="space-y-2">
@@ -153,6 +178,7 @@ export default function ShipmentBoardPage() {
                       drivers={drivers}
                       busy={busyId === s.id}
                       onMove={() => (s.status === "packing" ? setBoxFor(s) : moveForward(s))}
+                      onTransfer={(warehouse) => transfer(s, warehouse)}
                       mergeable={s.status === "packing" && (groupSize.get(mergeKey(s)) ?? 0) > 1}
                       selected={selected.includes(s.id)}
                       onSelect={() => setSelected((list) => (list.includes(s.id) ? list.filter((id) => id !== s.id) : [...list, s.id]))}
@@ -201,6 +227,7 @@ function BoardCard({
   drivers,
   busy,
   onMove,
+  onTransfer,
   mergeable,
   selected,
   onSelect,
@@ -209,6 +236,7 @@ function BoardCard({
   drivers: User[];
   busy: boolean;
   onMove: () => void;
+  onTransfer: (warehouse: string) => void;
   /** Packing and shares a customer + address with another packing shipment. */
   mergeable: boolean;
   selected: boolean;
@@ -219,14 +247,14 @@ function BoardCard({
   const driver = driverName(s.driver_id, drivers);
   return (
     <article className={`rounded-lg border bg-white p-3 text-sm shadow-sm ${selected ? "border-brand-400 ring-2 ring-brand-100" : "border-slate-200"}`}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-1.5">
         <span className="flex items-center gap-2 font-semibold">
           {mergeable && (
             <input type="checkbox" className="size-4 accent-brand-600" checked={selected} onChange={onSelect} aria-label={t("merge.select", { id: s.id })} />
           )}
           #{s.id}
         </span>
-        <StatusBadge status={s.status} city={s.city} />
+        <StatusBadge status={s.status} warehouse={s.current_warehouse} />
       </div>
       <p className="mt-2 text-slate-700">{customerName(s, t)}</p>
       {mergeable && <p className="mt-1 w-fit rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-medium text-brand-700">{t("merge.badge")}</p>}
@@ -249,10 +277,14 @@ function BoardCard({
       {s.status === "arrived_in_iraq" && s.redelivery_needed ? (
         <p className="mt-3 text-xs text-slate-500">{t("redelivery.waiting")}</p>
       ) : s.status === "arrived_in_iraq" ? (
-        // Assigning a driver is what sends it out for delivery (done on the Assign driver page).
-        <Link href={`/shipments/assign?id=${s.id}`} replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
-          {t("board.assignDriver")} <Arrow />
-        </Link>
+        <>
+          {/* In the Baghdad warehouse: move it to a city warehouse, or send it out from Baghdad. */}
+          {atHub(s) && <TransferControl shipment={s} busy={busy} onTransfer={onTransfer} />}
+          {/* Assigning a driver is what sends it out for delivery (done on the Assign driver page). */}
+          <Link href={`/shipments/assign?id=${s.id}`} replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
+            {atHub(s) ? t("board.directDelivery") : t("board.assignDriver")} <Arrow />
+          </Link>
+        </>
       ) : s.status === "out_for_delivery" && s.failure_pending ? (
         <Link
           href="/deliveries/failures"
@@ -275,11 +307,37 @@ function BoardCard({
         </p>
       ) : (
         to && (
-          <Button variant="secondary" className="mt-3 w-full !px-2 !py-1.5 text-xs" loading={busy} onClick={onMove}>
-            {s.status === "packing" ? t("box.button") : t("board.moveTo", { status: statusLabel(to, s.city, t, locale) })} <Arrow />
+          <Button variant="secondary" className="mt-3 h-auto w-full whitespace-normal !px-2 !py-1.5 text-xs" loading={busy} onClick={onMove}>
+            {s.status === "packing" ? t("box.button") : s.status === "shipped" ? t("board.arrivedHub") : t("board.moveTo", { status: t(`status.${to}`) })} <Arrow />
           </Button>
         )
       )}
     </article>
+  );
+}
+
+/** Baghdad warehouse → a city warehouse (the shipment's own city is picked by default). */
+function TransferControl({ shipment: s, busy, onTransfer }: { shipment: Shipment; busy: boolean; onTransfer: (warehouse: string) => void }) {
+  const { t, locale } = useT();
+  const others = WAREHOUSES.filter((w) => w.id !== HUB_WAREHOUSE);
+  const own = warehouseForCity(s.city)?.id;
+  const [to, setTo] = useState(own && own !== HUB_WAREHOUSE ? own : "");
+  return (
+    <div className="mt-3 space-y-1.5">
+      <p className="text-xs font-medium text-slate-600">{t("board.moveToWarehouse")}</p>
+      <div className="space-y-1.5">
+        <Select aria-label={t("board.moveToWarehouse")} value={to} onChange={(e) => setTo(e.target.value)} className="h-8 text-xs">
+          <option value="">{t("board.chooseWarehouse")}</option>
+          {others.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name[locale]}
+            </option>
+          ))}
+        </Select>
+        <Button variant="secondary" className="h-8 w-full text-xs" disabled={!to} loading={busy} onClick={() => onTransfer(to)}>
+          {t("board.move")}
+        </Button>
+      </div>
+    </div>
   );
 }

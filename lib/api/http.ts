@@ -64,6 +64,10 @@ export const httpApi = {
   /** Staff put the shipment in a zone of its city; then only that zone's drivers can take it. */
   setShipmentZone: (id: number, zone: string) => http.patch<Shipment>(`/shipments/${id}/zone`, { zone }).then((r) => r.data),
 
+  /** From the Baghdad warehouse to a city warehouse (erbil, najaf, basra). Proposed endpoint. */
+  transferShipment: (id: number, warehouse: string) =>
+    http.post<Shipment>(`/shipments/${id}/transfer`, { warehouse }).then((r) => r.data),
+
   /** Merge shipments of the same customer and address into one (one box, one delivery fee). Returns the merged one. */
   mergeShipments: (ids: number[]) => http.post<Shipment>("/shipments/merge", { shipment_ids: ids }).then((r) => r.data),
 

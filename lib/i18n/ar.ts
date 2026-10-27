@@ -109,6 +109,15 @@ export const ar: Record<MessageKey, string> = {
   "merge.from": "مدموجة من {ids}",
   "merge.notice": "دُمجت شحناتك {ids} في الشحنة #{id} لتُرسل في صندوق واحد، مع أجر توصيل واحد فقط.",
   "toast.merged": "تم دمج الشحنات في الشحنة #{id}.",
+  "board.col.hub": "في مستودع بغداد",
+  "board.col.cities": "في مستودعات المدن",
+  "board.arrivedHub": "وصلت إلى مستودع بغداد",
+  "board.moveToWarehouse": "نقل إلى مستودع مدينة",
+  "board.move": "نقل",
+  "board.chooseWarehouse": "اختر…",
+  "board.directDelivery": "أو التوصيل من بغداد مباشرة",
+  "toast.transferred": "نُقلت الشحنة #{id} إلى {warehouse}.",
+  "tracking.transfer": "نُقلت إلى {warehouse}",
   "nav.staff": "موظف",
 
   "login.phone": "رقم الهاتف",
@@ -277,6 +286,7 @@ export const ar: Record<MessageKey, string> = {
   "status.shipped": "تم الشحن",
   "status.arrived_in_iraq": "وصلت إلى العراق",
   "status.arrivedAt": "وصلت إلى {warehouse}",
+  "status.atWarehouse": "في {warehouse}",
   "status.out_for_delivery": "خرجت للتوصيل",
   "status.delivered": "تم التوصيل",
 

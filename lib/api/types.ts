@@ -125,6 +125,11 @@ export interface Shipment {
   /** All the shipment's packages are packed together in one box; staff record its weight and size (proposed). */
   box_weight_kg?: number | null;
   box_size?: string | null;
+  /**
+   * Which Iraq warehouse holds the shipment while it is "arrived_in_iraq": every shipment lands in
+   * "baghdad" first, then staff move it to a city warehouse or send it straight out for delivery.
+   */
+  current_warehouse?: string | null;
   /** Cash on delivery for now (proposed for the backend). */
   payment_method?: PaymentMethod;
   /** The day and shift the customer chose for the delivery (proposed for the backend). */
@@ -216,11 +221,13 @@ export interface FailureRequest {
 
 /** One step in a shipment's tracking history. A failed delivery has a reason and sends it back to arrived_in_iraq. */
 export interface TimelineEntry {
-  event: "status_changed" | "delivery_failed";
+  /** "warehouse_transfer": moved from the Baghdad warehouse to the city's warehouse (`warehouse`). */
+  event: "status_changed" | "delivery_failed" | "warehouse_transfer";
   status: ShipmentStatus | null;
   reason: FailReason | null;
   note: string | null;
   at: string;
+  warehouse?: string | null;
 }
 
 /** GET /me/shipments — delivery_code is only filled while the shipment is out for delivery. */
