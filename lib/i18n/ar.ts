@@ -394,7 +394,7 @@ export const ar: Record<MessageKey, string> = {
   "tutorial.s2.ready": "عنوانك الأمريكي جاهز!",
   "tutorial.s3.title": "انسخ عنوانك",
   "tutorial.s3.text": "عنوانك الكامل موجود بصفحة حسابك. اضغط «نسخ» حتى تلصقه بالمتجر بدون غلط. جرّبه هنا:",
-  "tutorial.s4.title": "الصقه وكت الدفع",
+  "tutorial.s4.title": "اكتبه وكت الدفع",
   "tutorial.s4.text": "بأي متجر أمريكي، حط عنوانك الأمريكي بخانة عنوان الشحن، اسمها بالإنگليزي Shipping address. شكلها تقريباً هيچي:",
   "tutorial.s4.warn": "لا تنسى رقم صندوقك! بدونه ما نعرف الطرد مال منو.",
   "tutorial.s4.name": "اكتب اسمك نفس ما هو بحسابك.",

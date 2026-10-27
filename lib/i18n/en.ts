@@ -392,7 +392,7 @@ export const en = {
   "tutorial.s2.ready": "Your US address is ready!",
   "tutorial.s3.title": "Copy your address",
   "tutorial.s3.text": "Your full address is on your account page. Press \"Copy\" so you can paste it in the store without mistakes. Try it here:",
-  "tutorial.s4.title": "Paste it at checkout",
+  "tutorial.s4.title": "Enter it at checkout",
   "tutorial.s4.text": "In any US store, put your US address in the Shipping address form. It looks more or less like this:",
   "tutorial.s4.warn": "Don't forget your PO box number! Without it we can't tell whose package it is.",
   "tutorial.s4.name": "Write your name exactly as in your account.",
