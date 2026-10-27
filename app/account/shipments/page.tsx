@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, CircleAlert, Warehouse as WarehouseIcon } from "lucide-react";
+import { Check, CircleAlert, RotateCcw, Warehouse as WarehouseIcon } from "lucide-react";
 import { toast } from "sonner";
 import { api, type MyShipment, type Package, type ShipmentStatus } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
@@ -13,6 +13,16 @@ import { useLoad } from "@/lib/useLoad";
 import { PackageInfo } from "@/components/account";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, EmptyState, ErrorState, LiveBadge, PageHeader, StatusBadge, dateTime, money, shortDate } from "@/components/common";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 /** Live tracking: the list refreshes itself in the background every 20 seconds and when the tab is opened again. */
 const REFRESH_MS = 20_000;
@@ -37,7 +47,7 @@ function MyShipments() {
   const show = useSearchParams().get("show");
   const filter: Filter = FILTERS.includes(show as Filter) ? (show as Filter) : "all";
   // Packages too, so each shipment shows the photos of what is inside it.
-  const { state, reload, updatedAt } = useLoad(
+  const { state, reload, updatedAt, setData } = useLoad(
     async () => {
       const [shipments, packages] = await Promise.all([api.myShipments(), api.myPackages()]);
       return { shipments, packages };
@@ -119,7 +129,12 @@ function MyShipments() {
       ) : (
         <div className="space-y-4">
           {shown.map((s) => (
-            <ShipmentCard key={s.id} shipment={s} packages={s.package_ids.map((id) => packages.get(id)).filter((p) => p !== undefined)} />
+            <ShipmentCard
+              key={s.id}
+              shipment={s}
+              packages={s.package_ids.map((id) => packages.get(id)).filter((p) => p !== undefined)}
+              onChange={(updated) => setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === updated.id ? updated : x)) }))}
+            />
           ))}
         </div>
       )}
@@ -127,7 +142,7 @@ function MyShipments() {
   );
 }
 
-function ShipmentCard({ shipment: s, packages }: { shipment: MyShipment; packages: Package[] }) {
+function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipment; packages: Package[]; onChange: (s: MyShipment) => void }) {
   const { t, locale } = useT();
   // Statuses not reached yet are shown greyed after the real history.
   const step = STATUS_FLOW.indexOf(s.status);
@@ -152,9 +167,16 @@ function ShipmentCard({ shipment: s, packages }: { shipment: MyShipment; package
           <p className="text-sm text-slate-500">
             {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span> · {shortDate(s.created_at, locale)}
           </p>
+          {!!s.extra_fees && (
+            <p className="text-xs text-amber-700">
+              {t("redelivery.included", { fee: money(s.extra_fees, locale) })}
+            </p>
+          )}
         </div>
         <StatusBadge status={s.status} />
       </div>
+
+      {s.redelivery_needed && <RedeliveryBox shipment={s} onDone={onChange} />}
 
       {/* What is inside: each package with its photo, weight and size. */}
       <p className="mt-4 text-xs font-medium text-slate-500">{t("account.shipments.packages")}</p>
@@ -227,5 +249,56 @@ function ShipmentCard({ shipment: s, packages }: { shipment: MyShipment; package
         ))}
       </ol>
     </article>
+  );
+}
+
+/** After a failed delivery: ask for another one. It costs an extra fee, shown before confirming. */
+function RedeliveryBox({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: MyShipment) => void }) {
+  const { t, locale } = useT();
+  const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const fee = s.redelivery_fee ?? 0;
+
+  async function confirm(e: React.MouseEvent) {
+    e.preventDefault(); // keep the dialog open until the request finishes
+    setSending(true);
+    try {
+      onDone(await api.requestRedelivery(s.id));
+      toast.success(t("toast.redeliveryRequested", { id: s.id }));
+      setOpen(false);
+    } catch (err) {
+      toast.error(errorText(err, t));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+      <p className="font-medium text-amber-900">{t("redelivery.title")}</p>
+      <p className="mt-1 text-sm text-amber-800">{t("redelivery.text", { fee: money(fee, locale) })}</p>
+      <Button className="mt-3" onClick={() => setOpen(true)}>
+        <RotateCcw className="size-4" aria-hidden />
+        {t("redelivery.button")}
+      </Button>
+
+      <AlertDialog open={open} onOpenChange={(o) => !sending && setOpen(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("redelivery.confirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("redelivery.confirmText", { fee: money(fee, locale), total: money(s.price + fee, locale) })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={sending}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirm} disabled={sending}>
+              {sending && <span className="inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
+              {t("redelivery.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }

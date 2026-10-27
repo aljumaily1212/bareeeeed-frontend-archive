@@ -121,26 +121,30 @@ function AssignDriver() {
                 </p>
               </div>
               <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-                {t("assign.noDriver")}
+                {t(s.redelivery_needed ? "redelivery.waiting" : s.extra_fees ? "redelivery.badge" : "assign.noDriver")}
               </span>
             </div>
-            <div className="mt-3 flex gap-2">
-              <Select
-                aria-label={t("assign.chooseDriver")}
-                value={choice[s.id] ?? ""}
-                onChange={(e) => setChoice((c) => ({ ...c, [s.id]: e.target.value }))}
-              >
-                <option value="">{t("assign.chooseDriver")}</option>
-                {drivers.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} ({d.phone})
-                  </option>
-                ))}
-              </Select>
-              <Button onClick={() => assign(s.id)} loading={busyId === s.id}>
-                {t("assign.assign")}
-              </Button>
-            </div>
+            {s.redelivery_needed ? (
+              <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">{t("redelivery.waitingHint")}</p>
+            ) : (
+              <div className="mt-3 flex gap-2">
+                <Select
+                  aria-label={t("assign.chooseDriver")}
+                  value={choice[s.id] ?? ""}
+                  onChange={(e) => setChoice((c) => ({ ...c, [s.id]: e.target.value }))}
+                >
+                  <option value="">{t("assign.chooseDriver")}</option>
+                  {drivers.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({d.phone})
+                    </option>
+                  ))}
+                </Select>
+                <Button onClick={() => assign(s.id)} loading={busyId === s.id}>
+                  {t("assign.assign")}
+                </Button>
+              </div>
+            )}
           </div>
         ))}
       </div>

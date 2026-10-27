@@ -116,7 +116,13 @@ const failureRequests: { shipment_id: number; driver_id: number; reason: FailRea
   { shipment_id: 110, driver_id: 5, reason: "wrong_address", note: "No house 30 on this street", requested_at: new Date(Date.now() - 15 * 60_000).toISOString() },
 ];
 /** Confirmed failed attempts per shipment, for the customer's tracking timeline. */
-const failedAttempts = new Map<number, { reason: FailReason; note: string | null; at: string }[]>();
+const failedAttempts = new Map<number, { reason: FailReason; note: string | null; at: string }[]>([
+  [107, [{ reason: "not_home", note: null, at: new Date(Date.now() - 20 * 3_600_000).toISOString() }]],
+]);
+shipments.find((s) => s.id === 107)!.redelivery_needed = true;
+
+/** Another delivery attempt costs the city's home delivery fee again. */
+const redeliveryFee = (city: string) => rates.find((r) => r.city === city)?.delivery_fee ?? 0;
 const withFailure = (s: Shipment): Shipment => ({ ...s, failure_pending: failureRequests.some((r) => r.shipment_id === s.id) });
 
 const wait = <T>(value: T, ms = 600) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), ms));
@@ -202,6 +208,7 @@ const asMine = (s: Shipment): MyShipment => ({
   ...s,
   delivery_code: s.status === "out_for_delivery" ? "4821" : null,
   timeline: timeline(s),
+  redelivery_fee: s.redelivery_needed ? redeliveryFee(s.city) : undefined,
 });
 
 export const mockApi: Api = {
@@ -274,6 +281,7 @@ export const mockApi: Api = {
     if (!s) return fail(404, `Shipment #${id} not found`);
     if (!driver || !driver.is_active) return fail(400, "This driver is not available");
     if (s.status !== "arrived_in_iraq") return fail(400, "Only shipments that arrived in Iraq can get a driver");
+    if (s.redelivery_needed) return fail(400, "The customer hasn't asked for another delivery yet");
     s.driver_id = driver.id;
     s.status = "out_for_delivery";
     return wait(s);
@@ -301,6 +309,7 @@ export const mockApi: Api = {
     failedAttempts.set(s.id, [...(failedAttempts.get(s.id) ?? []), { reason: r.reason, note: r.note, at: new Date().toISOString() }]);
     s.status = "arrived_in_iraq";
     s.driver_id = null;
+    s.redelivery_needed = true; // now the customer decides whether to pay for another delivery
     return wait(withFailure(s));
   },
 
@@ -444,6 +453,19 @@ export const mockApi: Api = {
     const id = me()?.id;
     const mine = shipments.filter((s) => s.customer_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at));
     return wait(mine.map(asMine));
+  },
+
+  requestRedelivery: (shipmentId: number) => {
+    const user = me();
+    if (!user) return loggedOut();
+    const s = shipments.find((x) => x.id === shipmentId && x.customer_id === user.id);
+    if (!s) return fail(404, "Shipment not found");
+    if (!s.redelivery_needed) return fail(400, "This shipment doesn't need another delivery");
+    const fee = redeliveryFee(s.city);
+    s.price += fee;
+    s.extra_fees = (s.extra_fees ?? 0) + fee;
+    s.redelivery_needed = false;
+    return wait(asMine(s), 800);
   },
 
   // Business rule 3: only the customer's own arrived packages. The server calculates the price.

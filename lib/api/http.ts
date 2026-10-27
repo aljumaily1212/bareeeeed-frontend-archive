@@ -126,6 +126,10 @@ export const httpApi = {
   /** Each shipment with its tracking timeline and (while out for delivery) the delivery code. */
   myShipments: () => http.get<MyShipment[]>("/me/shipments").then((r) => r.data),
 
+  /** After a failed delivery: the customer asks for another one; the server adds the re-delivery fee to the price. */
+  requestRedelivery: (shipmentId: number) =>
+    http.post<MyShipment>(`/me/shipments/${shipmentId}/redeliver`).then((r) => r.data),
+
   /** Business rule 3: only the customer's own arrived packages. The server calculates the price. */
   requestShipping: (body: ShippingRequest) => http.post<Shipment>("/shipments", body).then((r) => r.data),
 
