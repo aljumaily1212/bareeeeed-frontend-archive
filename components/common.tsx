@@ -110,12 +110,12 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-/** The shipment's status; with `city`, "arrived in Iraq" shows that city's warehouse. */
-export function StatusBadge({ status, city }: { status: ShipmentStatus; city?: string }) {
+/** The shipment's status; "arrived in Iraq" shows the warehouse that holds it (`warehouse`, Baghdad by default). */
+export function StatusBadge({ status, warehouse }: { status: ShipmentStatus; warehouse?: string | null }) {
   const { t, locale } = useT();
   return (
-    <Badge variant="secondary" className={cn("whitespace-nowrap border-transparent", STATUS_COLOR[status])}>
-      {statusLabel(status, city, t, locale)}
+    <Badge variant="secondary" className={cn("h-auto whitespace-normal border-transparent text-center", STATUS_COLOR[status])}>
+      {statusLabel(status, warehouse, t, locale, true)}
     </Badge>
   );
 }

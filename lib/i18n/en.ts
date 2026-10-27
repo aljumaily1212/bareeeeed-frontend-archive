@@ -107,6 +107,15 @@ export const en = {
   "merge.from": "Merged from {ids}",
   "merge.notice": "Your shipments {ids} were merged into shipment #{id}, to be sent in one box with a single delivery fee.",
   "toast.merged": "The shipments were merged into shipment #{id}.",
+  "board.col.hub": "In Baghdad warehouse",
+  "board.col.cities": "In city warehouses",
+  "board.arrivedHub": "Arrived at Baghdad warehouse",
+  "board.moveToWarehouse": "Move to a city warehouse",
+  "board.move": "Move",
+  "board.chooseWarehouse": "Choose…",
+  "board.directDelivery": "Or deliver from Baghdad",
+  "toast.transferred": "Shipment #{id} moved to {warehouse}.",
+  "tracking.transfer": "Moved to {warehouse}",
   "nav.staff": "Staff",
 
   "login.phone": "Phone number",
@@ -275,6 +284,7 @@ export const en = {
   "status.shipped": "Shipped",
   "status.arrived_in_iraq": "Arrived in Iraq",
   "status.arrivedAt": "Arrived at {warehouse}",
+  "status.atWarehouse": "At {warehouse}",
   "status.out_for_delivery": "Out for delivery",
   "status.delivered": "Delivered",
 

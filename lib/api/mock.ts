@@ -1,6 +1,7 @@
 import { clearSession, getToken } from "../auth";
 import { canMerge } from "../merge";
 import { SHIFT_LIMIT } from "../schedule";
+import { HUB_WAREHOUSE, WAREHOUSES, warehouseForCity } from "../warehouses";
 import { zonesOf } from "../zones";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
@@ -126,6 +127,12 @@ shipments
 
 // Shipments in Iraq got a zone from staff (alternating); #106 and #111 still need one, and the others aren't in Iraq yet. All are cash.
 const IN_IRAQ: ShipmentStatus[] = ["arrived_in_iraq", "out_for_delivery", "delivered"];
+
+// Every shipment lands in the Baghdad warehouse; #106 was already moved to Najaf. When were they moved (for tracking).
+const transfers = new Map<number, string>([[106, new Date(Date.now() - 3 * 3_600_000).toISOString()]]);
+shipments
+  .filter((s) => IN_IRAQ.includes(s.status))
+  .forEach((s) => (s.current_warehouse = s.id === 106 || s.status !== "arrived_in_iraq" ? (warehouseForCity(s.city)?.id ?? HUB_WAREHOUSE) : HUB_WAREHOUSE));
 shipments.forEach((s, i) =>
   Object.assign(s, {
     zone: IN_IRAQ.includes(s.status) && s.id !== 106 && s.id !== 111 ? (zonesOf(s.city)[i % 2]?.id ?? null) : null,
@@ -247,6 +254,11 @@ function timeline(s: Shipment): TimelineEntry[] {
     note: null,
     at: new Date(start + i * 3_600_000).toISOString(),
   }));
+  const moved = transfers.get(s.id);
+  if (moved && s.current_warehouse && s.current_warehouse !== HUB_WAREHOUSE) {
+    const i = list.findIndex((e) => e.status === "arrived_in_iraq");
+    if (i >= 0) list.splice(i + 1, 0, { event: "warehouse_transfer", status: null, reason: null, note: null, at: moved, warehouse: s.current_warehouse });
+  }
   for (const f of fails) list.push({ event: "delivery_failed", status: null, reason: f.reason, note: f.note, at: f.at });
   if (fails.length) {
     const after = flow.slice(flow.indexOf("arrived_in_iraq"), flow.indexOf(s.status) + 1);
@@ -323,7 +335,21 @@ export const mockApi: Api = {
     }
     if (status === "shipped" && !s.box_size) return fail(400, "Pack the shipment in one box and record the box first");
     s.status = status;
+    if (status === "arrived_in_iraq") s.current_warehouse = HUB_WAREHOUSE; // everything lands in Baghdad first
     return wait(s);
+  },
+
+  transferShipment: (id: number, warehouse: string) => {
+    const s = shipments.find((x) => x.id === id);
+    if (!s) return fail(404, `Shipment #${id} not found`);
+    if (s.status !== "arrived_in_iraq" || s.current_warehouse !== HUB_WAREHOUSE) {
+      return fail(400, "Only shipments in the Baghdad warehouse can be moved to another warehouse");
+    }
+    if (warehouse === HUB_WAREHOUSE || !WAREHOUSES.some((w) => w.id === warehouse)) return fail(400, "Choose another warehouse");
+    s.current_warehouse = warehouse;
+    s.driver_id = null;
+    transfers.set(s.id, new Date().toISOString());
+    return wait(withFailure(s));
   },
 
   // Assigning a driver sends an arrived shipment out for delivery.

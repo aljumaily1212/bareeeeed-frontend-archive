@@ -20,6 +20,9 @@ export const WAREHOUSES: Warehouse[] = [
   { id: "basra", city: "Basra", name: { ar: "مستودع البصرة", en: "Basra warehouse" }, area: { ar: "العشار", en: "Al-Ashar" } },
 ];
 
+/** Every shipment arrives in this warehouse first; from there it is moved to a city warehouse or sent out. */
+export const HUB_WAREHOUSE = "baghdad";
+
 /** The warehouse that handles shipments going to this city (null for a city with no warehouse). */
 export function warehouseForCity(city: string) {
   return WAREHOUSES.find((w) => w.city.toLowerCase() === city.trim().toLowerCase()) ?? null;

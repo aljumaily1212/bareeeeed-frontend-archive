@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { customerName, driverName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
+import { statusLabel } from "@/lib/display";
 import { slotKey, slotLabel } from "@/lib/schedule";
 import { useWarehouse } from "@/lib/warehouses";
 import { ZONES, zoneName, zonesOf } from "@/lib/zones";
@@ -150,6 +151,7 @@ function AssignDriver() {
                       <p className="text-sm text-slate-500">
                         {s.address}, {s.city}
                       </p>
+                      <p className="text-sm font-medium text-slate-700">{statusLabel(s.status, s.current_warehouse, t, locale, true)}</p>
                       <p className="text-sm text-emerald-700">{t("payment.collect", { amount: money(s.price, locale) })}</p>
                       <p className={`mt-1 text-sm font-medium ${slot ? "text-brand-700" : "text-amber-700"}`}>
                         {slot ?? t("schedule.none")}

@@ -8,7 +8,7 @@ import { api, type MyShipment, type Package, type ShipmentStatus } from "@/lib/a
 import { statusLabel } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
-import { warehouseForCity, warehouseName } from "@/lib/warehouses";
+import { HUB_WAREHOUSE, WAREHOUSES, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { cn } from "@/lib/utils";
 import { useLoad } from "@/lib/useLoad";
 import { PackageInfo } from "@/components/account";
@@ -69,7 +69,7 @@ function MyShipments() {
         const old = before.get(s.id);
         if (!old) continue;
         if (s.delivery_code && !old.code) toast.success(t("toast.codeReady", { id: s.id, code: s.delivery_code }));
-        else if (s.status !== old.status) toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(s.status, s.city, t, locale) }));
+        else if (s.status !== old.status) toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(s.status, s.current_warehouse, t, locale) }));
       }
     }
     seen.current = new Map(shipments.map((s) => [s.id, { status: s.status, code: s.delivery_code }]));
@@ -176,7 +176,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
             </p>
           )}
         </div>
-        <StatusBadge status={s.status} city={s.city} />
+        <StatusBadge status={s.status} warehouse={s.current_warehouse} />
       </div>
 
       {!!s.merged_from?.length && (
@@ -215,7 +215,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress}
-        aria-label={statusLabel(s.status, s.city, t, locale)}
+        aria-label={statusLabel(s.status, s.current_warehouse, t, locale)}
       >
         <div className="h-full rounded-full bg-brand-600 transition-all duration-700" style={{ width: `${Math.max(progress, 4)}%` }} />
       </div>
@@ -250,8 +250,10 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
                 <p className={`font-medium ${failed ? "text-red-700" : "text-slate-800"}`}>
                   {failed
                     ? t("account.failed", { reason: t(`fail.${e.reason ?? "other"}`) })
-                    : e.status
-                      ? statusLabel(e.status, s.city, t, locale)
+                    : e.event === "warehouse_transfer"
+                      ? t("tracking.transfer", { warehouse: WAREHOUSES.find((w) => w.id === e.warehouse)?.name[locale] ?? "" })
+                      : e.status
+                      ? statusLabel(e.status, HUB_WAREHOUSE, t, locale)
                       : ""}
                 </p>
                 {e.note && <p className="text-slate-500">{e.note}</p>}
@@ -263,7 +265,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         {upcoming.map((status) => (
           <li key={status} className="flex gap-3 opacity-50">
             <span className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-slate-300" aria-hidden />
-            <p className="text-sm text-slate-500">{statusLabel(status, s.city, t, locale)}</p>
+            <p className="text-sm text-slate-500">{statusLabel(status, HUB_WAREHOUSE, t, locale)}</p>
           </li>
         ))}
       </ol>

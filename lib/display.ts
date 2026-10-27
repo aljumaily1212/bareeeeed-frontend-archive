@@ -1,6 +1,6 @@
 import type { CityRate, Shipment, ShipmentStatus, User } from "./api/types";
 import type { Locale, TFunction } from "./i18n";
-import { warehouseForCity, warehouseName } from "./warehouses";
+import { HUB_WAREHOUSE, WAREHOUSES, warehouseName } from "./warehouses";
 
 // Small helpers for showing API data. Shipments from the staff endpoints carry the customer's
 // name; if it's missing we fall back to the id. Drivers are looked up in the drivers list.
@@ -20,10 +20,12 @@ export function cityName(rate: CityRate, locale: Locale) {
 }
 
 /**
- * A shipment's status in words. "Arrived in Iraq" names the warehouse of the shipment's city
- * ("Arrived at Baghdad warehouse"); without a city (or a warehouse there) it stays general.
+ * A shipment's status in words. "Arrived in Iraq" names the warehouse that holds it: Baghdad first,
+ * then a city warehouse if staff moved it ("Arrived at Basra warehouse"). `short` is for small badges ("At Basra warehouse").
  */
-export function statusLabel(status: ShipmentStatus, city: string | null | undefined, t: TFunction, locale: Locale) {
-  const warehouse = status === "arrived_in_iraq" && city ? warehouseForCity(city) : null;
-  return warehouse ? t("status.arrivedAt", { warehouse: warehouseName(warehouse, locale) }) : t(`status.${status}`);
+export function statusLabel(status: ShipmentStatus, warehouseId: string | null | undefined, t: TFunction, locale: Locale, short = false) {
+  if (status !== "arrived_in_iraq") return t(`status.${status}`);
+  const warehouse = WAREHOUSES.find((w) => w.id === (warehouseId ?? HUB_WAREHOUSE));
+  if (!warehouse) return t(`status.${status}`);
+  return t(short ? "status.atWarehouse" : "status.arrivedAt", { warehouse: warehouseName(warehouse, locale) });
 }

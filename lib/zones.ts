@@ -8,11 +8,11 @@ export type Zone = { id: string; city: string; name: { ar: string; en: string } 
 export const ZONES: Zone[] = [
   { id: "baghdad-karkh", city: "Baghdad", name: { ar: "الكرخ", en: "Karkh" } },
   { id: "baghdad-rusafa", city: "Baghdad", name: { ar: "الرصافة", en: "Rusafa" } },
-  { id: "erbil-center", city: "Erbil", name: { ar: "مركز أربيل", en: "Erbil center" } },
+  { id: "erbil-center", city: "Erbil", name: { ar: "المركز", en: "Center" } },
   { id: "erbil-ankawa", city: "Erbil", name: { ar: "عنكاوة", en: "Ankawa" } },
-  { id: "najaf-center", city: "Najaf", name: { ar: "مركز النجف", en: "Najaf center" } },
+  { id: "najaf-center", city: "Najaf", name: { ar: "المركز", en: "Center" } },
   { id: "najaf-kufa", city: "Najaf", name: { ar: "الكوفة", en: "Kufa" } },
-  { id: "basra-center", city: "Basra", name: { ar: "مركز البصرة", en: "Basra center" } },
+  { id: "basra-center", city: "Basra", name: { ar: "المركز", en: "Center" } },
   { id: "basra-zubair", city: "Basra", name: { ar: "الزبير", en: "Zubair" } },
 ];
 
