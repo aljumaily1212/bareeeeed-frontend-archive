@@ -117,6 +117,18 @@ export const httpApi = {
   /** Business rule 3: only the customer's own arrived packages. The server calculates the price. */
   requestShipping: (body: ShippingRequest) => http.post<Shipment>("/shipments", body).then((r) => r.data),
 
+  /** PUT /me/photo (multipart, field "photo"): the customer's profile picture. Returns the new photo_url. */
+  setMyPhoto: (photo: File) => {
+    const form = new FormData();
+    form.set("photo", photo);
+    return http.put<{ photo_url: string }>("/me/photo", form).then((r) => r.data.photo_url);
+  },
+
+  removeMyPhoto: () => http.delete<null>("/me/photo").then(() => undefined),
+
+  /** DELETE /me: the customer deletes their own account for good. The password confirms it. */
+  deleteMyAccount: (password: string) => http.delete<null>("/me", { data: { password } }).then(() => undefined),
+
   quote: (weight: number, city: string) =>
     http.get<Quote>("/shipping/quote", { params: { weight, city } }).then((r) => r.data),
 

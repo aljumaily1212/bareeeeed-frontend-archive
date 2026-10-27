@@ -155,6 +155,8 @@ packages.push(
 let nextPackageId = 3;
 let nextShipmentId = 200;
 let nextBox = 100005;
+/** Customers' profile pictures, by user id (kept in memory like the rest of the mock). */
+const profilePhotos = new Map<number, string>();
 
 /** The logged-in customer, from the mock token "mock-token-<id>". */
 function me() {
@@ -342,8 +344,42 @@ export const mockApi: Api = {
       state: "DE",
       zip_code: "19801",
       country: "USA",
+      photo_url: profilePhotos.get(user.id) ?? null,
       full_address: `${user.name}\n4120 Commerce Blvd, Suite ${box}\nWilmington, DE 19801, USA`,
     });
+  },
+
+  setMyPhoto: (photo: File) => {
+    const user = me();
+    if (!user) return loggedOut();
+    const url = URL.createObjectURL(photo);
+    profilePhotos.set(user.id, url);
+    return wait(url, 700);
+  },
+
+  removeMyPhoto: () => {
+    const user = me();
+    if (!user) return loggedOut();
+    profilePhotos.delete(user.id);
+    return wait(undefined);
+  },
+
+  // Deleting your own account: the password must match, and nothing of yours may still be with us.
+  deleteMyAccount: (password: string) => {
+    const user = me();
+    const box = user && boxOf(user.id);
+    if (!user || !box) return loggedOut();
+    if (user.password !== password) return fail(400, "Wrong password");
+    if (packages.some((p) => p.po_box_number === box && p.status === "arrived")) {
+      return fail(400, "You still have packages in our warehouse. Ship them first.");
+    }
+    if (shipments.some((s) => s.customer_id === user.id && s.status !== "delivered")) {
+      return fail(400, "You have shipments on the way. Wait until they are delivered.");
+    }
+    users.splice(users.indexOf(user), 1);
+    delete PO_BOXES[box];
+    profilePhotos.delete(user.id);
+    return wait(undefined, 900);
   },
 
   myPackages: (status?: PackageStatus) => {
