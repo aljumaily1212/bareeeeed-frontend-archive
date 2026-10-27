@@ -14,6 +14,7 @@ import { Journey } from "./journey";
 import { Navbar } from "./navbar";
 import { PriceCalculator } from "./price-calculator";
 import { Warehouse } from "./warehouse";
+import { WelcomePrompt } from "./welcome-prompt";
 
 /** Public landing page (also the APK download page). Animations respect "reduce motion" settings. */
 export function LandingPage() {
@@ -22,6 +23,7 @@ export function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
       <Navbar />
+      <WelcomePrompt />
       <main className="overflow-x-clip">
         <Hero />
         <HowItWorks />
