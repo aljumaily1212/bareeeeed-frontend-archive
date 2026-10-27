@@ -168,6 +168,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
           <p className="text-sm text-slate-500">
             {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span> · {shortDate(s.created_at, locale)}
           </p>
+          {s.status !== "delivered" && <p className="text-xs text-slate-500">{t("payment.cashOnDelivery")}</p>}
           {!!s.extra_fees && (
             <p className="text-xs text-amber-700">
               {t("redelivery.included", { fee: money(s.extra_fees, locale) })}
@@ -221,6 +222,9 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
             {s.delivery_code}
           </p>
           <p className="text-xs text-brand-700">{t("account.code.hint")}</p>
+          <p className="mt-3 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-800">
+            {t("payment.payDriver", { amount: money(s.price, locale) })}
+          </p>
         </div>
       )}
 

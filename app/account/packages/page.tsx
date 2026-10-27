@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { PackageCheck } from "lucide-react";
+import { Banknote, Check, PackageCheck } from "lucide-react";
 import { api, type CityRate } from "@/lib/api";
 import { cityName } from "@/lib/display";
 import { errorText, useT } from "@/lib/i18n";
@@ -104,7 +104,7 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
       return;
     }
     try {
-      const shipment = await api.requestShipping({ package_ids: packageIds, city: values.city, address: values.address });
+      const shipment = await api.requestShipping({ package_ids: packageIds, city: values.city, address: values.address, payment_method: "cash" });
       toast.success(t("toast.shippingRequested", { id: shipment.id }));
       router.replace("/account/shipments");
     } catch (err) {
@@ -135,6 +135,19 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
           <Input placeholder={t("account.ship.addressHint")} invalid={!!errors.address} {...register("address")} />
         </Field>
 
+        {/* Payment: cash on delivery is the only method for now. */}
+        <div>
+          <p className="mb-2 text-sm font-medium">{t("payment.label")}</p>
+          <div className="flex items-center gap-3 rounded-lg border-2 border-brand-600 bg-brand-50 p-3">
+            <Banknote className="size-5 text-brand-700" aria-hidden />
+            <span className="flex-1">
+              <span className="block text-sm font-semibold text-brand-900">{t("payment.cash")}</span>
+              <span className="block text-xs text-brand-700">{t("payment.cashHint")}</span>
+            </span>
+            <Check className="size-5 text-brand-700" aria-hidden />
+          </div>
+          <p className="mt-1 text-xs text-slate-500">{t("payment.onlyCash")}</p>
+        </div>
         {packageIds.length > 1 && (
           <p className="flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">
             <PackageCheck className="size-4 shrink-0" aria-hidden />
