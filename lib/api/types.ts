@@ -151,6 +151,17 @@ export interface Shipment {
   customer_phone?: string;
 }
 
+/** GET /warehouses — one Iraq warehouse: its shift limits and what it has right now. `id` is lowercase ("basra"). */
+export interface WarehouseStats {
+  id: string;
+  morning_limit: number;
+  evening_limit: number;
+  /** Shipments in this warehouse now (arrived, waiting for a time or a driver). */
+  in_warehouse: number;
+  /** Shipments for this city still in the Baghdad warehouse (on the road to here). */
+  on_the_way: number;
+}
+
 // ---------- Rates ----------
 
 /** One row per city. Prices are whole numbers. `city_ar` is the Arabic name (sent by the API, not saved by us). */
