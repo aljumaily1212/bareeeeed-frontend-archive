@@ -115,9 +115,12 @@ export interface Shipment {
   customer_id: number;
   package_ids: number[];
   city: string;
-  /** The delivery zone inside the city (see lib/zones.ts), set by staff. Only drivers of this zone can take it. */
+  /** The delivery zone (see lib/zones.ts): from the pin (Baghdad: the side of the Tigris); staff can correct it. */
   zone?: string | null;
   address: string;
+  /** The map pin of the delivery address. */
+  latitude?: number | null;
+  longitude?: number | null;
   total_weight_kg: number;
   price: number;
   status: ShipmentStatus;
@@ -133,8 +136,10 @@ export interface Shipment {
   extra_fees?: number;
   /** What the driver collects: price + extra_fees. */
   amount_due?: number;
-  /** Other shipments of the same customer that were merged into this one (mock only; the API has a timeline event). */
+  /** Other shipments of the same customer that were merged into this one (display only: they no longer exist). */
   merged_from?: number[];
+  /** The shipment's packages (staff endpoints). */
+  packages?: { id: number; weight_kg: number; size: string; photo_url: string }[];
   /** All the shipment's packages are packed together in one box; staff record its weight and size. */
   box_weight_kg?: number | null;
   box_size?: string | null;
@@ -274,15 +279,20 @@ export interface TimelineEntry {
 export interface MyShipment extends Shipment {
   delivery_code: string | null;
   timeline: TimelineEntry[];
-  /** What another delivery attempt costs (shown while redelivery_needed). */
-  redelivery_fee?: number;
+  /** What another delivery attempt costs (IQD), null when no redelivery is needed. */
+  redelivery_fee?: number | null;
 }
 
-/** POST /shipments — the customer picks arrived packages, a city and a delivery address. The server sets the price. */
+/**
+ * POST /shipments — the customer picks arrived packages, a city, a delivery address and its map pin (required,
+ * inside the city). The server sets the price, and the zone from the pin.
+ */
 export interface ShippingRequest {
   package_ids: number[];
   city: string;
   address: string;
+  latitude: number;
+  longitude: number;
   payment_method: PaymentMethod;
 }
 

@@ -8,10 +8,12 @@ import { toast } from "sonner";
 import { Banknote, Check, PackageCheck } from "lucide-react";
 import { api, type CityRate } from "@/lib/api";
 import { cityName } from "@/lib/display";
+import { pinInCity, type Pin } from "@/lib/geo";
 import { errorText, useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { shippingSchema, type ShippingForm } from "@/lib/validation";
 import { PackageInfo } from "@/components/account";
+import { MapPicker } from "@/components/map-picker";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, Card, EmptyState, ErrorState, Field, Input, PageHeader, Select, money } from "@/components/common";
 
@@ -80,7 +82,7 @@ export default function MyPackagesPage() {
   );
 }
 
-/** City + address in Iraq, the price for the chosen packages, then POST /shipments. */
+/** City + address in Iraq with its map pin, the price for the chosen packages, then POST /shipments. */
 function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; weight: number; rates: CityRate[] }) {
   const router = useRouter();
   const { t, locale } = useT();
@@ -91,6 +93,19 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
     formState: { errors, isSubmitting },
   } = useForm<ShippingForm>({ resolver: zodResolver(shippingSchema), defaultValues: { city: rates[0]?.city ?? "", address: "" } });
   const city = useWatch({ control, name: "city" });
+  // The pin belongs to the city it was dropped in: picking another city starts without a pin.
+  const [dropped, setDropped] = useState<{ city: string; pin: Pin } | null>(null);
+  const pin = dropped?.city === city ? dropped.pin : null;
+  const [pinError, setPinError] = useState("");
+  const cityLabel = (c: string) => {
+    const rate = rates.find((r) => r.city === c);
+    return rate ? cityName(rate, locale) : c;
+  };
+
+  function dropPin(p: Pin) {
+    setDropped({ city, pin: p });
+    setPinError(pinInCity(p, city) ? "" : t("map.pinOutside", { city: cityLabel(city) }));
+  }
 
   // The price from the API for this weight and city (the same quote the mobile app shows).
   const { state: quote } = useLoad(
@@ -103,8 +118,17 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
       toast.error(t("account.ship.pickFirst"));
       return;
     }
+    if (!pin) return setPinError(t("map.pinRequired"));
+    if (!pinInCity(pin, values.city)) return setPinError(t("map.pinOutside", { city: cityLabel(values.city) }));
     try {
-      const shipment = await api.requestShipping({ package_ids: packageIds, city: values.city, address: values.address, payment_method: "cash" });
+      const shipment = await api.requestShipping({
+        package_ids: packageIds,
+        city: values.city,
+        address: values.address,
+        latitude: pin.latitude,
+        longitude: pin.longitude,
+        payment_method: "cash",
+      });
       toast.success(t("toast.shippingRequested", { id: shipment.id }));
       router.replace("/account/shipments");
     } catch (err) {
@@ -134,6 +158,12 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
         <Field label={t("account.ship.address")} error={errors.address?.message}>
           <Input placeholder={t("account.ship.addressHint")} invalid={!!errors.address} {...register("address")} />
         </Field>
+        {/* Not a <label> like the fields above: a click on the map would be passed on to the "My location" button. */}
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-foreground">{t("map.pin")}</p>
+          <MapPicker city={city} value={pin} onChange={dropPin} />
+          <p className={`text-xs ${pinError ? "text-destructive" : "text-muted-foreground"}`}>{pinError || t("map.pinHint")}</p>
+        </div>
 
         {/* Payment: cash on delivery is the only method for now. */}
         <div>

@@ -3,6 +3,7 @@ import { canMerge } from "../merge";
 import { SHIFT_LIMIT } from "../schedule";
 import { HUB_WAREHOUSE, WAREHOUSES, warehouseForCity } from "../warehouses";
 import { zonesOf } from "../zones";
+import { pinInCity } from "../geo";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
 import type { Api } from "./http";
@@ -205,6 +206,8 @@ const redeliveryFee = (city: string) => rates.find((r) => r.city === city)?.deli
 /** What the API adds to every shipment: the amount the driver collects, and whether a failure waits for staff. */
 const withFailure = (s: Shipment): Shipment => ({
   ...s,
+  merged_from: s.merged_from ?? [],
+  packages: packages.filter((p) => s.package_ids.includes(p.id)).map(({ id, weight_kg, size, photo_url }) => ({ id, weight_kg, size, photo_url })),
   amount_due: s.price + (s.extra_fees ?? 0),
   failure_pending: failureRequests.some((r) => r.shipment_id === s.id),
 });
@@ -297,7 +300,7 @@ const asMine = (s: Shipment): MyShipment => ({
   ...withFailure(s),
   delivery_code: s.status === "out_for_delivery" ? "4821" : null,
   timeline: timeline(s),
-  redelivery_fee: s.redelivery_needed ? redeliveryFee(s.city) : undefined,
+  redelivery_fee: s.redelivery_needed ? redeliveryFee(s.city) : null,
 });
 
 export const mockApi: Api = {
@@ -366,7 +369,13 @@ export const mockApi: Api = {
     if (!STAFF_STATUSES.includes(status) || !isForwardMove(s.status, status)) {
       return fail(400, `Cannot move from "${s.status}" to "${status}"`);
     }
-    if (status === "shipped" && !s.box_size) return fail(400, "Record the box before shipping");
+    if (status === "shipped" && !s.box_size) {
+      // One package: the server uses it as the box. Several: staff record the new box first.
+      const only = s.package_ids.length === 1 ? packages.find((p) => p.id === s.package_ids[0]) : null;
+      if (!only) return fail(400, "Record the box before shipping");
+      s.box_weight_kg = only.weight_kg;
+      s.box_size = only.size;
+    }
     s.status = status;
     if (status === "arrived_in_iraq") s.current_warehouse = HUB_WAREHOUSE; // everything lands in Baghdad first
     return wait(withFailure(s));
@@ -684,6 +693,8 @@ export const mockApi: Api = {
     if (chosen.some((p) => p.status !== "arrived")) return fail(400, "This package is already in a shipment");
     if (!rates.some((r) => r.city === body.city)) return fail(400, "We don't deliver to this city yet");
     if (body.payment_method !== "cash") return fail(400, "Only cash on delivery is available for now");
+    if (body.latitude == null || body.longitude == null) return fail(422, "Drop a pin on the map for the delivery address");
+    if (!pinInCity(body, body.city)) return fail(400, "The pin is outside the chosen city");
     const weight = Math.round(chosen.reduce((sum, p) => sum + p.weight_kg, 0) * 100) / 100;
     const s: Shipment = {
       id: nextShipmentId++,
@@ -692,8 +703,11 @@ export const mockApi: Api = {
       customer_phone: user.phone,
       package_ids: chosen.map((p) => p.id),
       city: body.city,
-      zone: zonesOf(body.city).length === 1 ? zonesOf(body.city)[0].id : null,
+      // Baghdad: west of the Tigris is Karkh, east is Rusafa (roughly: the river runs near 44.39° E here).
+      zone: zonesOf(body.city).length === 1 ? zonesOf(body.city)[0].id : body.longitude < 44.39 ? "baghdad_karkh" : "baghdad_rusafa",
       address: body.address,
+      latitude: body.latitude,
+      longitude: body.longitude,
       payment_method: "cash",
       total_weight_kg: weight,
       price: quote(weight, body.city),

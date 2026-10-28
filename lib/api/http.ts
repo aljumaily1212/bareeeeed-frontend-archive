@@ -252,14 +252,8 @@ export const httpApi = {
   myPackages: (status?: PackageStatus) =>
     http.get<Package[]>("/me/packages", { params: status ? { status } : {} }).then((r) => r.data),
 
-  /**
-   * Each shipment with its tracking timeline and (while out for delivery) the delivery code.
-   * Another delivery costs the city's delivery fee again, so it is taken from the rates.
-   */
-  myShipments: () =>
-    Promise.all([http.get<MyShipment[]>("/me/shipments"), http.get<CityRate[]>("/rates")]).then(([s, rates]): MyShipment[] =>
-      s.data.map((x) => ({ ...norm(x), redelivery_fee: rates.data.find((r) => r.city === x.city)?.delivery_fee })),
-    ),
+  /** Each shipment with its tracking timeline, (while out for delivery) the delivery code, and the redelivery fee. */
+  myShipments: () => http.get<MyShipment[]>("/me/shipments").then((r) => r.data.map(norm)),
 
   /** The next 7 days of one warehouse (its city, e.g. "Basra") with how full each shift is. */
   getDeliverySlots: (city: string) =>
