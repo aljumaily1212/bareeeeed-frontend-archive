@@ -43,7 +43,8 @@ function RatesForm({ initial }: { initial: CityRate[] }) {
     reset,
     formState: { errors, isSubmitting },
   } = useForm<RatesFormValues>({ resolver: zodResolver(ratesSchema), defaultValues: { cities: initial } });
-  const { fields, append, remove } = useFieldArray({ control, name: "cities" });
+  // The cities are fixed (the four warehouses), so there is no "Add city".
+  const { fields, remove } = useFieldArray({ control, name: "cities" });
 
   async function onSubmit(values: RatesFormValues) {
     try {
@@ -108,9 +109,6 @@ function RatesForm({ initial }: { initial: CityRate[] }) {
               );
             })}
             <FieldError error={errors.cities?.root?.message ?? errors.cities?.message} />
-            <Button type="button" variant="ghost" onClick={() => append({ city: "", price_per_kg: NaN, delivery_fee: NaN })}>
-              + {t("rates.addCity")}
-            </Button>
           </div>
 
           <Button type="submit" className="mt-6" loading={isSubmitting}>
