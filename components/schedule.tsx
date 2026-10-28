@@ -9,7 +9,7 @@ import { SHIFTS, dayLabel, slotLabel } from "@/lib/schedule";
 import { useLoad } from "@/lib/useLoad";
 import { atOwnWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/common";
+import { Button, buttonClass } from "@/components/common";
 
 /**
  * Customer: choose when the shipment is delivered — a day, and before or after 4 PM.
@@ -43,7 +43,7 @@ export function SchedulePicker({ shipment: s, onDone }: { shipment: Shipment; on
           onDone={(updated) => (onDone(updated), setOpen(false))}
         />
       ) : (
-        <button type="button" onClick={() => setOpen(true)} className="mt-2 text-sm font-medium text-brand-700 hover:underline">
+        <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary", "mt-2")}>
           {t("schedule.change")}
         </button>
       )}

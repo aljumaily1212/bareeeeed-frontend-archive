@@ -16,7 +16,7 @@ import { zoneName, zonesOf } from "@/lib/zones";
 import { BoxDialog } from "@/components/box-dialog";
 import { BoardSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
-import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/common";
+import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, buttonClass, money } from "@/components/common";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -290,7 +290,7 @@ function BoardCard({
             <TransferButton shipment={s} busy={busy} onTransfer={onTransfer} />
           ) : (
             // Assigning a driver is what sends it out for delivery (done on the Assign driver page).
-            <Link href={`/shipments/assign?id=${s.id}`} replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
+            <Link href={`/shipments/assign?id=${s.id}`} replace className={buttonClass("secondary", "mt-3 h-auto w-full whitespace-normal py-1.5 text-xs")}>
               {t("board.assignDriver")} <Arrow />
             </Link>
           )}

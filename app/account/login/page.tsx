@@ -12,7 +12,7 @@ import { USE_MOCK } from "@/lib/config";
 import { errorText, useT } from "@/lib/i18n";
 import { loginSchema, type LoginForm } from "@/lib/validation";
 import { AuthShell } from "@/components/account";
-import { Button, Field, Input } from "@/components/common";
+import { Button, Field, Input, buttonClass } from "@/components/common";
 
 export default function CustomerLoginPage() {
   const router = useRouter();
@@ -58,7 +58,7 @@ export default function CustomerLoginPage() {
       footer={
         <>
           {t("account.login.noAccount")}{" "}
-          <Link href="/account/register" replace className="font-medium text-brand-600 hover:underline">
+          <Link href="/account/register" replace className={buttonClass("secondary", "ms-1")}>
             {t("account.login.register")}
           </Link>
         </>

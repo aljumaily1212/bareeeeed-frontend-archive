@@ -11,7 +11,7 @@ import { saveSession, useIsCustomer } from "@/lib/auth";
 import { errorText, useT } from "@/lib/i18n";
 import { registerSchema, type RegisterForm } from "@/lib/validation";
 import { AuthShell } from "@/components/account";
-import { Button, Field, FieldError, Input } from "@/components/common";
+import { Button, Field, FieldError, Input, buttonClass } from "@/components/common";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -50,7 +50,7 @@ export default function RegisterPage() {
       footer={
         <>
           {t("account.register.haveAccount")}{" "}
-          <Link href="/account/login" replace className="font-medium text-brand-600 hover:underline">
+          <Link href="/account/login" replace className={buttonClass("secondary", "ms-1")}>
             {t("account.register.login")}
           </Link>
         </>

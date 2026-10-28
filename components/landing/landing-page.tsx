@@ -15,6 +15,7 @@ import { Navbar } from "./navbar";
 import { PriceCalculator } from "./price-calculator";
 import { Warehouse } from "./warehouse";
 import { WelcomePrompt } from "./welcome-prompt";
+import { buttonClass } from "@/components/common";
 
 /** Public landing page (also the APK download page). Animations respect "reduce motion" settings. */
 export function LandingPage() {
@@ -37,10 +38,10 @@ export function LandingPage() {
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 md:px-8">
           <Logo size={28} className="text-base" />
-          <Link href="/rules" className="font-medium text-slate-600 hover:text-brand-600 hover:underline">
+          <Link href="/rules" className={buttonClass()}>
             {t("rules.link")}
           </Link>
-          <Link href={isStaff ? "/shipments/requests" : "/login"} className="font-medium text-brand-600 hover:underline">
+          <Link href={isStaff ? "/shipments/requests" : "/login"} className={buttonClass()}>
             {isStaff ? t("landing.nav.dashboard") : t("landing.nav.staff")}
           </Link>
         </div>

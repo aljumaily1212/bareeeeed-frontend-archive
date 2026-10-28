@@ -25,6 +25,7 @@ import { useT, type MessageKey } from "@/lib/i18n";
 import { PROHIBITED_RULE } from "@/lib/rules";
 import { EASE, Reveal } from "./motion-helpers";
 import { PublicHeader } from "./public-header";
+import { buttonClass } from "@/components/common";
 
 // Example customer used in the pictures (not a real account). Same address format as the hero.
 const BOX = "BRD-100001";
@@ -448,8 +449,8 @@ function Stores() {
                   >
                     {s.name}
                   </span>
-                  <span className="mt-3 text-sm text-slate-600">{s.about[locale]}</span>
-                  <span className="mt-auto flex items-center gap-1 pt-2 text-xs font-medium text-brand-600 group-hover:underline">
+                  <span className="mt-3 mb-3 text-sm text-slate-600">{s.about[locale]}</span>
+                  <span className={buttonClass("secondary", "mt-auto w-full text-xs group-hover:bg-muted")}>
                     {t("tutorial.stores.visit")}
                     <ExternalLink className="size-3" aria-hidden />
                   </span>

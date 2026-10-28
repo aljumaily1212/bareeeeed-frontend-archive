@@ -12,6 +12,7 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/skeleton";
 import { WarehouseSelect } from "@/components/warehouse";
+import { buttonClass } from "@/components/common";
 
 const NAV: { href: string; label: MessageKey }[] = [
   { href: "/packages/new", label: "nav.receive" },
@@ -103,7 +104,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <p className="truncate text-sm font-medium">{session.user.name}</p>
           <p className="text-xs text-slate-500">{t("nav.staff")}</p>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <button onClick={logout} className="text-sm text-red-600 hover:underline">
+            <button onClick={logout} className={buttonClass("danger")}>
               {t("nav.logout")}
             </button>
             <div className="flex gap-2">
