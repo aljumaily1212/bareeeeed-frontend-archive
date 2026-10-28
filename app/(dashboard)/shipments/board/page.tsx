@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Combine } from "lucide-react";
-import { api, type Package, type Shipment, type User } from "@/lib/api";
+import { api, type Shipment, type User } from "@/lib/api";
 import { amountDue, customerName, driverName, statusLabel } from "@/lib/display";
 import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { canMerge, mergeKey } from "@/lib/merge";
@@ -47,11 +47,10 @@ const COLUMNS: Column[] = [
 
 export default function ShipmentBoardPage() {
   const { t, locale } = useT();
-  // Drivers are loaded too, to show the driver name (a shipment only has driver_id),
-  // and packages, so a single-package shipment can use the package's weight and size as its box.
+  // Drivers are loaded too, to show the driver name (a shipment only has driver_id).
   const { state, reload, setData } = useLoad(async () => {
-    const [shipments, drivers, packages] = await Promise.all([api.listShipments(), api.listDrivers(), api.listPackages()]);
-    return { shipments, drivers, packages };
+    const [shipments, drivers] = await Promise.all([api.listShipments(), api.listDrivers()]);
+    return { shipments, drivers };
   });
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -84,14 +83,12 @@ export default function ShipmentBoardPage() {
     }
   }
 
-  async function moveForward(s: Shipment, packages: Package[]) {
+  // One package and no box: the server uses the package as the box when it is shipped.
+  async function moveForward(s: Shipment) {
     const to = nextStaffStatus(s.status);
     if (!to) return;
     setBusyId(s.id);
     try {
-      // The API needs a box before "shipped". One package is already a box: record it with its own weight and size.
-      const only = packages.find((p) => p.id === s.package_ids[0]);
-      if (to === "shipped" && !s.box_size && only) await api.packShipment(s.id, { box_weight_kg: only.weight_kg, box_size: only.size });
       const updated = await api.updateShipmentStatus(s.id, to);
       setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === s.id ? updated : x)) }));
       toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(to, updated.current_warehouse, t, locale) }));
@@ -186,7 +183,7 @@ export default function ShipmentBoardPage() {
                       shipment={s}
                       drivers={drivers}
                       busy={busyId === s.id}
-                      onMove={() => (needsBox(s) ? setBoxFor(s) : moveForward(s, state.data.packages))}
+                      onMove={() => (needsBox(s) ? setBoxFor(s) : moveForward(s))}
                       onTransfer={() => transfer(s)}
                       mergeable={s.status === "packing" && (groupSize.get(mergeKey(s)) ?? 0) > 1}
                       selected={selected.includes(s.id)}

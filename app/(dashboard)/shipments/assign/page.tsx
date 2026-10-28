@@ -4,12 +4,13 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CalendarClock, MapPin } from "lucide-react";
+import { CalendarClock, ExternalLink, MapPin } from "lucide-react";
 import { api, type Shipment } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { amountDue, customerName, driverName } from "@/lib/display";
 import { useLoad } from "@/lib/useLoad";
 import { statusLabel } from "@/lib/display";
+import { mapLink } from "@/lib/geo";
 import { slotKey, slotLabel } from "@/lib/schedule";
 import { HUB_WAREHOUSE, WAREHOUSES, atOwnWarehouse, useWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { ZONES, zoneLabel, zonesOf } from "@/lib/zones";
@@ -160,6 +161,17 @@ function AssignDriver() {
                       <p className="text-sm text-slate-500">
                         {s.address}, {s.city}
                       </p>
+                      {s.latitude != null && s.longitude != null && (
+                        <a
+                          href={mapLink({ latitude: s.latitude, longitude: s.longitude })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline"
+                        >
+                          <ExternalLink className="size-3.5" aria-hidden />
+                          {t("map.open")}
+                        </a>
+                      )}
                       <p className="text-sm font-medium text-slate-700">{statusLabel(s.status, s.current_warehouse, t, locale, true)}</p>
                       <p className="text-sm text-emerald-700">{t("payment.collect", { amount: money(amountDue(s), locale) })}</p>
                       <p className={`mt-1 text-sm font-medium ${slot ? "text-brand-700" : "text-amber-700"}`}>
