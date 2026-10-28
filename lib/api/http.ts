@@ -1,6 +1,7 @@
 import { API_URL } from "../config";
 import { getRefreshToken } from "../auth";
 import { http } from "./axios";
+import { ApiError } from "./errors";
 import type {
   CityRate,
   CreatePackageRequest,
@@ -114,7 +115,19 @@ const failureRequest = (d: FailureOut): FailureRequest => ({
 type Profile = { photo_url: string | null };
 
 export const httpApi = {
-  login: (body: LoginRequest) => http.post<LoginResponse>("/auth/login", body).then((r) => r.data),
+  /**
+   * Log in without a role first. `role` is only sent when the API asks for it (409 choose_account: one phone with
+   * two accounts). Sending it every time would turn a customer on the staff login into "wrong password" (401) and
+   * count towards the lock after 5 tries, instead of telling them to use the customer login.
+   */
+  login: ({ role, ...body }: LoginRequest) =>
+    http
+      .post<LoginResponse>("/auth/login", body)
+      .catch((err: unknown) => {
+        if (role && err instanceof ApiError && err.status === 409) return http.post<LoginResponse>("/auth/login", { ...body, role });
+        throw err;
+      })
+      .then((r) => r.data),
 
   /** Ends the session on the server too (its refresh token stops working). Never fails: logging out goes on anyway. */
   logout: () => {
