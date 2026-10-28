@@ -208,7 +208,6 @@ export const en = {
   "rates.description": "Price per kg and home delivery fee for each city.",
   "rates.city": "City",
   "rates.pricePerKg": "Price per kg",
-  "rates.remove": "Remove {city}",
   "rates.deliveryFee": "Delivery fee",
   "rates.save": "Save rates",
   "rates.check": "Price check",

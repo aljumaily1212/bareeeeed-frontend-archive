@@ -509,7 +509,8 @@ export const mockApi: Api = {
   getRates: () => wait(rates),
 
   updateRates: (list: CityRate[]) => {
-    rates = list.map((c, i) => ({ ...c, id: c.id ?? 1000 + i }));
+    // Like the API: the Arabic name (city_ar) comes from the server, not from the form.
+    rates = list.map((c, i) => ({ ...rates.find((r) => r.city === c.city), ...c, id: c.id ?? 1000 + i }));
     return wait(rates);
   },
 
