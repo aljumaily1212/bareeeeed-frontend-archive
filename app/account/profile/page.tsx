@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import Link from "next/link";
-import { Camera, ScrollText, Trash2 } from "lucide-react";
-import { api } from "@/lib/api";
+import { Camera, PauseCircle, ScrollText, Trash2 } from "lucide-react";
+import { api, type DeletionCheck } from "@/lib/api";
 import { clearSession } from "@/lib/auth";
 import { errorText, useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
@@ -24,15 +24,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-/** My account: change the profile picture, or delete the account for good. */
+/** My account: change the profile picture, or delete the account (or pause it while orders are still open). */
 export default function ProfilePage() {
   const router = useRouter();
   const { t } = useT();
   const { state, reload, setData } = useLoad(() => api.myAddress());
   const fileRef = useRef<HTMLInputElement>(null);
   const [savingPhoto, setSavingPhoto] = useState(false);
-  // Delete account: the dialog asks for the password to be sure it is really them.
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  // Before deleting, the API says whether it is possible: not while packages or shipments are still open.
+  const [check, setCheck] = useState<DeletionCheck | null>(null);
+  const [checking, setChecking] = useState(false);
+  // Delete or pause: the dialog asks for the password to be sure it is really them.
+  const [confirm, setConfirm] = useState<"delete" | "pause" | null>(null);
   const [password, setPassword] = useState("");
   const [deleting, setDeleting] = useState(false);
   const deleted = useRef(false);
@@ -72,12 +75,26 @@ export default function ProfilePage() {
     }
   }
 
-  async function deleteAccount(e: React.MouseEvent) {
+  async function startDelete() {
+    setChecking(true);
+    try {
+      const result = await api.deletionCheck();
+      setCheck(result);
+      if (result.can_delete) setConfirm("delete");
+    } catch (err) {
+      toast.error(errorText(err, t));
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function leave(e: React.MouseEvent) {
     e.preventDefault(); // keep the dialog open until the request finishes
     setDeleting(true);
     try {
-      await api.deleteMyAccount(password);
-      toast.success(t("toast.accountDeleted"));
+      if (confirm === "pause") await api.deactivateMyAccount(password);
+      else await api.deleteMyAccount(password);
+      toast.success(t(confirm === "pause" ? "toast.accountPaused" : "toast.accountDeleted"));
       // Go home first; the session is cleared once this page is gone (see the effect above),
       // otherwise the account layout sees no session and sends us to the login page instead.
       deleted.current = true;
@@ -134,34 +151,49 @@ export default function ProfilePage() {
           <h2 className="font-semibold text-red-700">{t("profile.delete.title")}</h2>
           <p className="mt-1 text-sm text-slate-600">{t("profile.delete.text")}</p>
           <p className="mt-1 text-sm text-slate-500">{t("profile.delete.rule")}</p>
-          <Button variant="danger" className="mt-4" onClick={() => setConfirmOpen(true)}>
-            <Trash2 className="size-4" aria-hidden />
+          <Button variant="danger" className="mt-4" onClick={startDelete} loading={checking}>
+            {!checking && <Trash2 className="size-4" aria-hidden />}
             {t("profile.delete.button")}
           </Button>
+          {/* Orders still open: it can't be deleted yet, but it can be paused. */}
+          {check && !check.can_delete && (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
+              <p className="font-medium text-amber-800">{t("profile.delete.blocked")}</p>
+              <ul className="mt-1 list-disc ps-5 text-amber-800">
+                {check.packages_waiting > 0 && <li>{t("profile.delete.packages", { n: check.packages_waiting })}</li>}
+                {check.shipments_open > 0 && <li>{t("profile.delete.shipments", { n: check.shipments_open })}</li>}
+              </ul>
+              <p className="mt-2 text-slate-600">{t("profile.pause.text")}</p>
+              <Button variant="secondary" className="mt-3" onClick={() => setConfirm("pause")}>
+                <PauseCircle className="size-4" aria-hidden />
+                {t("profile.pause.button")}
+              </Button>
+            </div>
+          )}
         </section>
       </div>
 
       <AlertDialog
-        open={confirmOpen}
+        open={confirm !== null}
         onOpenChange={(o) => {
-          if (deleting) return;
-          setConfirmOpen(o);
-          if (!o) setPassword("");
+          if (deleting || o) return;
+          setConfirm(null);
+          setPassword("");
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("profile.delete.confirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("profile.delete.confirmText")}</AlertDialogDescription>
+            <AlertDialogTitle>{t(confirm === "pause" ? "profile.pause.confirmTitle" : "profile.delete.confirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t(confirm === "pause" ? "profile.pause.confirmText" : "profile.delete.confirmText")}</AlertDialogDescription>
           </AlertDialogHeader>
           <Field label={t("login.password")}>
             <Input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting}>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={deleteAccount} disabled={deleting || !password} variant="destructive">
+            <AlertDialogAction onClick={leave} disabled={deleting || !password} variant={confirm === "pause" ? "default" : "destructive"}>
               {deleting && <span className="inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
-              {t("profile.delete.confirm")}
+              {t(confirm === "pause" ? "profile.pause.confirm" : "profile.delete.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

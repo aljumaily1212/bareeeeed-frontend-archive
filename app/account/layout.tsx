@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { House, Package, Truck, UserRound } from "lucide-react";
+import { api } from "@/lib/api";
 import { clearSession, useSession } from "@/lib/auth";
 import { USE_MOCK } from "@/lib/config";
 import { useT, type MessageKey } from "@/lib/i18n";
@@ -51,6 +52,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
   function logout() {
     setLeaving(true);
+    void api.logout(); // reads the refresh token now, before the session is cleared
     clearSession();
     router.replace("/");
   }

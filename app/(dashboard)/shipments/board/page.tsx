@@ -4,19 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Combine } from "lucide-react";
-import { api, type Shipment, type User } from "@/lib/api";
-import { customerName, driverName, statusLabel } from "@/lib/display";
+import { api, type Package, type Shipment, type User } from "@/lib/api";
+import { amountDue, customerName, driverName, statusLabel } from "@/lib/display";
 import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { canMerge, mergeKey } from "@/lib/merge";
 import { nextStaffStatus } from "@/lib/status";
 import { useLoad } from "@/lib/useLoad";
 import { slotLabel } from "@/lib/schedule";
-import { HUB_WAREHOUSE, WAREHOUSES, useWarehouse, warehouseForCity } from "@/lib/warehouses";
-import { zoneName } from "@/lib/zones";
+import { HUB_WAREHOUSE, useWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
+import { zoneName, zonesOf } from "@/lib/zones";
 import { BoxDialog } from "@/components/box-dialog";
 import { BoardSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
-import { Arrow, Button, ErrorState, Input, PageHeader, Select, StatusBadge, money } from "@/components/common";
+import { Arrow, Button, ErrorState, Input, PageHeader, StatusBadge, money } from "@/components/common";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +34,8 @@ type Column = { key: string; title: MessageKey; has: (s: Shipment) => boolean };
 /** Packing a merged shipment (more than one package) needs the new box weighed and measured. */
 const needsBox = (s: Shipment) => s.status === "packing" && s.package_ids.length > 1;
 const atHub = (s: Shipment) => s.status === "arrived_in_iraq" && (s.current_warehouse ?? HUB_WAREHOUSE) === HUB_WAREHOUSE;
+/** Shipments for Baghdad are already in their warehouse; the others are moved to their city's warehouse first. */
+const forBaghdad = (s: Shipment) => warehouseForCity(s.city)?.id === HUB_WAREHOUSE;
 const COLUMNS: Column[] = [
   { key: "packing", title: "status.packing", has: (s) => s.status === "packing" },
   { key: "shipped", title: "status.shipped", has: (s) => s.status === "shipped" },
@@ -45,10 +47,11 @@ const COLUMNS: Column[] = [
 
 export default function ShipmentBoardPage() {
   const { t, locale } = useT();
-  // Drivers are loaded too, to show the driver name (a shipment only has driver_id).
+  // Drivers are loaded too, to show the driver name (a shipment only has driver_id),
+  // and packages, so a single-package shipment can use the package's weight and size as its box.
   const { state, reload, setData } = useLoad(async () => {
-    const [shipments, drivers] = await Promise.all([api.listShipments(), api.listDrivers()]);
-    return { shipments, drivers };
+    const [shipments, drivers, packages] = await Promise.all([api.listShipments(), api.listDrivers(), api.listPackages()]);
+    return { shipments, drivers, packages };
   });
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -81,11 +84,14 @@ export default function ShipmentBoardPage() {
     }
   }
 
-  async function moveForward(s: Shipment) {
+  async function moveForward(s: Shipment, packages: Package[]) {
     const to = nextStaffStatus(s.status);
     if (!to) return;
     setBusyId(s.id);
     try {
+      // The API needs a box before "shipped". One package is already a box: record it with its own weight and size.
+      const only = packages.find((p) => p.id === s.package_ids[0]);
+      if (to === "shipped" && !s.box_size && only) await api.packShipment(s.id, { box_weight_kg: only.weight_kg, box_size: only.size });
       const updated = await api.updateShipmentStatus(s.id, to);
       setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === s.id ? updated : x)) }));
       toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(to, updated.current_warehouse, t, locale) }));
@@ -96,14 +102,14 @@ export default function ShipmentBoardPage() {
     }
   }
 
-  // Baghdad warehouse → a city warehouse.
-  async function transfer(s: Shipment, warehouse: string) {
+  // Baghdad warehouse → the warehouse of the shipment's city.
+  async function transfer(s: Shipment) {
     setBusyId(s.id);
     try {
-      const updated = await api.transferShipment(s.id, warehouse);
+      const updated = await api.transferShipment(s.id);
       setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === s.id ? updated : x)) }));
-      const name = WAREHOUSES.find((w) => w.id === warehouse)?.name[locale] ?? warehouse;
-      toast.success(t("toast.transferred", { id: s.id, warehouse: name }));
+      const warehouse = warehouseForCity(s.city);
+      toast.success(t("toast.transferred", { id: s.id, warehouse: warehouse ? warehouseName(warehouse, locale) : s.city }));
     } catch (err) {
       toast.error(errorText(err, t));
     } finally {
@@ -180,8 +186,8 @@ export default function ShipmentBoardPage() {
                       shipment={s}
                       drivers={drivers}
                       busy={busyId === s.id}
-                      onMove={() => (needsBox(s) ? setBoxFor(s) : moveForward(s))}
-                      onTransfer={(warehouse) => transfer(s, warehouse)}
+                      onMove={() => (needsBox(s) ? setBoxFor(s) : moveForward(s, state.data.packages))}
+                      onTransfer={() => transfer(s)}
                       mergeable={s.status === "packing" && (groupSize.get(mergeKey(s)) ?? 0) > 1}
                       selected={selected.includes(s.id)}
                       onSelect={() => setSelected((list) => (list.includes(s.id) ? list.filter((id) => id !== s.id) : [...list, s.id]))}
@@ -239,7 +245,7 @@ function BoardCard({
   drivers: User[];
   busy: boolean;
   onMove: () => void;
-  onTransfer: (warehouse: string) => void;
+  onTransfer: () => void;
   /** Packing and shares a customer + address with another packing shipment. */
   mergeable: boolean;
   selected: boolean;
@@ -266,7 +272,8 @@ function BoardCard({
       )}
       <p className="text-xs text-slate-500">
         {s.city}
-        {zoneName(s.zone, locale) && ` (${zoneName(s.zone, locale)})`} · {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span>
+        {zonesOf(s.city).length > 1 && zoneName(s.zone, locale) && ` (${zoneName(s.zone, locale)})`} · {t("common.kg", { n: s.total_weight_kg })} ·{" "}
+        <span dir="ltr">{money(amountDue(s), locale)}</span>
       </p>
       {s.box_size && (
         <p className="mt-1 text-xs text-slate-500">
@@ -281,12 +288,15 @@ function BoardCard({
         <p className="mt-3 text-xs text-slate-500">{t("redelivery.waiting")}</p>
       ) : s.status === "arrived_in_iraq" ? (
         <>
-          {/* In the Baghdad warehouse: move it to a city warehouse, or send it out from Baghdad. */}
-          {atHub(s) && <TransferControl shipment={s} busy={busy} onTransfer={onTransfer} />}
-          {/* Assigning a driver is what sends it out for delivery (done on the Assign driver page). */}
-          <Link href={`/shipments/assign?id=${s.id}`} replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
-            {atHub(s) ? t("board.directDelivery") : t("board.assignDriver")} <Arrow />
-          </Link>
+          {/* In the Baghdad warehouse: a shipment for another city is moved to that city's warehouse first. */}
+          {atHub(s) && !forBaghdad(s) ? (
+            <TransferButton shipment={s} busy={busy} onTransfer={onTransfer} />
+          ) : (
+            // Assigning a driver is what sends it out for delivery (done on the Assign driver page).
+            <Link href={`/shipments/assign?id=${s.id}`} replace className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
+              {t("board.assignDriver")} <Arrow />
+            </Link>
+          )}
         </>
       ) : s.status === "out_for_delivery" && s.failure_pending ? (
         <Link
@@ -304,7 +314,7 @@ function BoardCard({
               <br />
             </>
           )}
-          <span className="font-medium text-emerald-700">{t("payment.collect", { amount: money(s.price, locale) })}</span>
+          <span className="font-medium text-emerald-700">{t("payment.collect", { amount: money(amountDue(s), locale) })}</span>
           <br />
           <span className="text-slate-400">{t("board.driverMarks")}</span>
         </p>
@@ -319,28 +329,13 @@ function BoardCard({
   );
 }
 
-/** Baghdad warehouse → a city warehouse (the shipment's own city is picked by default). */
-function TransferControl({ shipment: s, busy, onTransfer }: { shipment: Shipment; busy: boolean; onTransfer: (warehouse: string) => void }) {
+/** Baghdad warehouse → the warehouse of the shipment's own city (press it when the shipment gets there). */
+function TransferButton({ shipment: s, busy, onTransfer }: { shipment: Shipment; busy: boolean; onTransfer: () => void }) {
   const { t, locale } = useT();
-  const others = WAREHOUSES.filter((w) => w.id !== HUB_WAREHOUSE);
-  const own = warehouseForCity(s.city)?.id;
-  const [to, setTo] = useState(own && own !== HUB_WAREHOUSE ? own : "");
+  const warehouse = warehouseForCity(s.city);
   return (
-    <div className="mt-3 space-y-1.5">
-      <p className="text-xs font-medium text-slate-600">{t("board.moveToWarehouse")}</p>
-      <div className="space-y-1.5">
-        <Select aria-label={t("board.moveToWarehouse")} value={to} onChange={(e) => setTo(e.target.value)} className="h-8 text-xs">
-          <option value="">{t("board.chooseWarehouse")}</option>
-          {others.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name[locale]}
-            </option>
-          ))}
-        </Select>
-        <Button variant="secondary" className="h-8 w-full text-xs" disabled={!to} loading={busy} onClick={() => onTransfer(to)}>
-          {t("board.move")}
-        </Button>
-      </div>
-    </div>
+    <Button variant="secondary" className="mt-3 h-auto w-full whitespace-normal !px-2 !py-1.5 text-xs" loading={busy} onClick={onTransfer}>
+      {t("board.arrivedAt", { warehouse: warehouse ? warehouseName(warehouse, locale) : s.city })} <Arrow />
+    </Button>
   );
 }

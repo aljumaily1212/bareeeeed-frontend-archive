@@ -4,9 +4,9 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, CircleAlert, RotateCcw, Warehouse as WarehouseIcon } from "lucide-react";
 import { toast } from "sonner";
-import { api, type MyShipment, type Package, type ShipmentStatus } from "@/lib/api";
-import { statusLabel } from "@/lib/display";
-import { errorText, useT } from "@/lib/i18n";
+import { api, type MyShipment, type Package, type Shipment, type ShipmentStatus, type TimelineEntry } from "@/lib/api";
+import { amountDue, statusLabel } from "@/lib/display";
+import { errorText, useT, type Locale, type TFunction } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
 import { HUB_WAREHOUSE, WAREHOUSES, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { cn } from "@/lib/utils";
@@ -135,7 +135,8 @@ function MyShipments() {
               key={s.id}
               shipment={s}
               packages={s.package_ids.map((id) => packages.get(id)).filter((p) => p !== undefined)}
-              onChange={(updated) => setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === updated.id ? updated : x)) }))}
+              // The API answers with the shipment only (no timeline), so it is merged into the one we have.
+              onChange={(updated) => setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)) }))}
             />
           ))}
         </div>
@@ -144,7 +145,7 @@ function MyShipments() {
   );
 }
 
-function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipment; packages: Package[]; onChange: (s: MyShipment) => void }) {
+function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipment; packages: Package[]; onChange: (s: Shipment) => void }) {
   const { t, locale } = useT();
   // Statuses not reached yet are shown greyed after the real history.
   const step = STATUS_FLOW.indexOf(s.status);
@@ -167,7 +168,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
             </p>
           )}
           <p className="text-sm text-slate-500">
-            {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(s.price, locale)}</span> · {shortDate(s.created_at, locale)}
+            {t("common.kg", { n: s.total_weight_kg })} · <span dir="ltr">{money(amountDue(s), locale)}</span> · {shortDate(s.created_at, locale)}
           </p>
           {s.status !== "delivered" && <p className="text-xs text-slate-500">{t("payment.cashOnDelivery")}</p>}
           {!!s.extra_fees && (
@@ -229,7 +230,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
           </p>
           <p className="text-xs text-brand-700">{t("account.code.hint")}</p>
           <p className="mt-3 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-800">
-            {t("payment.payDriver", { amount: money(s.price, locale) })}
+            {t("payment.payDriver", { amount: money(amountDue(s), locale) })}
           </p>
         </div>
       )}
@@ -237,6 +238,8 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
       <ol className="mt-5 space-y-3">
         {s.timeline.map((e, i) => {
           const failed = e.event === "delivery_failed";
+          const text = eventText(e, t, locale);
+          if (!text) return null;
           return (
             <li key={i} className="flex gap-3">
               <span
@@ -247,15 +250,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
                 {failed ? <CircleAlert className="size-3.5" aria-hidden /> : <Check className="size-3.5" aria-hidden />}
               </span>
               <div className="text-sm">
-                <p className={`font-medium ${failed ? "text-red-700" : "text-slate-800"}`}>
-                  {failed
-                    ? t("account.failed", { reason: t(`fail.${e.reason ?? "other"}`) })
-                    : e.event === "warehouse_transfer"
-                      ? t("tracking.transfer", { warehouse: WAREHOUSES.find((w) => w.id === e.warehouse)?.name[locale] ?? "" })
-                      : e.status
-                      ? statusLabel(e.status, HUB_WAREHOUSE, t, locale)
-                      : ""}
-                </p>
+                <p className={`font-medium ${failed ? "text-red-700" : "text-slate-800"}`}>{text}</p>
                 {e.note && <p className="text-slate-500">{e.note}</p>}
                 <p className="text-xs text-slate-400">{dateTime(e.at, locale)}</p>
               </div>
@@ -273,8 +268,29 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
   );
 }
 
+/** One step of the tracking history in words (null for a step the customer doesn't need to see). */
+function eventText(e: TimelineEntry, t: TFunction, locale: Locale) {
+  switch (e.event) {
+    case "delivery_failed":
+      return t("account.failed", { reason: t(`fail.${e.reason ?? "other"}`) });
+    case "warehouse_transfer":
+      return t("tracking.transfer", { warehouse: WAREHOUSES.find((w) => w.id === e.warehouse?.toLowerCase())?.name[locale] ?? e.warehouse ?? "" });
+    case "delivery_scheduled":
+      return t("tracking.scheduled");
+    case "redelivery_requested":
+      return t("tracking.redelivery");
+    case "shipments_merged":
+      return t("tracking.merged");
+    case "status_changed":
+      return e.status ? statusLabel(e.status, HUB_WAREHOUSE, t, locale) : null;
+    default:
+      // The driver's "couldn't deliver" request and staff's answer stay between them.
+      return null;
+  }
+}
+
 /** After a failed delivery: ask for another one. It costs an extra fee, shown before confirming. */
-function RedeliveryBox({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: MyShipment) => void }) {
+function RedeliveryBox({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: Shipment) => void }) {
   const { t, locale } = useT();
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -308,7 +324,7 @@ function RedeliveryBox({ shipment: s, onDone }: { shipment: MyShipment; onDone: 
           <AlertDialogHeader>
             <AlertDialogTitle>{t("redelivery.confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("redelivery.confirmText", { fee: money(fee, locale), total: money(s.price + fee, locale) })}
+              {t("redelivery.confirmText", { fee: money(fee, locale), total: money(amountDue(s) + fee, locale) })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

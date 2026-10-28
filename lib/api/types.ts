@@ -21,7 +21,7 @@ export interface User {
   name: string;
   phone: string;
   role: Role;
-  /** Drivers only: the zone they deliver in (see lib/zones.ts). Proposed for the backend. */
+  /** Drivers only: the zone they deliver in (see lib/zones.ts). */
   zone?: string | null;
 }
 
@@ -30,13 +30,17 @@ export interface User {
 export interface LoginRequest {
   phone: string;
   password: string;
+  /** Which account to open when one phone has a customer and a staff/driver account. */
+  role?: Role;
 }
 
-/** The API returns only the token and the role (no user name). */
+/** The API returns the tokens and the role (no user name). The refresh token gets a new access token when it expires. */
 export interface LoginResponse {
   access_token: string;
   token_type: string;
   role: Role;
+  refresh_token?: string;
+  expires_in?: number;
 }
 
 // ---------- Packages ----------
@@ -89,14 +93,21 @@ export type ShipmentStatus =
 /** How the customer pays. Only cash on delivery for now (the driver collects the price). */
 export type PaymentMethod = "cash";
 
-/** Delivery shift: before 4 PM (max 50 shipments a day) or after 4 PM (max 100). */
+/** Delivery shift: before 4 PM or after 4 PM. Each warehouse has its own limit per shift. */
 export type DeliveryShift = "morning" | "evening";
 
-/** GET /delivery-slots — how full each upcoming day's shifts are. */
+/** One shift of a day: `available` is false when it is full or less than 12 hours away. */
+export interface ShiftSlot {
+  booked: number;
+  limit: number;
+  available: boolean;
+}
+
+/** GET /delivery-slots?warehouse= — the next 7 days of one warehouse, grouped by day. */
 export interface DeliverySlotDay {
   date: string; // YYYY-MM-DD
-  morning: { booked: number; limit: number };
-  evening: { booked: number; limit: number };
+  morning: ShiftSlot;
+  evening: ShiftSlot;
 }
 
 export interface Shipment {
@@ -118,21 +129,23 @@ export interface Shipment {
   failure_pending?: boolean;
   /** Delivery failed (confirmed by staff): waiting for the customer to ask for another delivery. No driver until then. */
   redelivery_needed?: boolean;
-  /** Re-delivery fees added to the price so far (already inside `price`). */
+  /** Re-delivery fees added so far (not inside `price`). */
   extra_fees?: number;
-  /** Other shipments of the same customer that were merged into this one (proposed for the backend). */
+  /** What the driver collects: price + extra_fees. */
+  amount_due?: number;
+  /** Other shipments of the same customer that were merged into this one (mock only; the API has a timeline event). */
   merged_from?: number[];
-  /** All the shipment's packages are packed together in one box; staff record its weight and size (proposed). */
+  /** All the shipment's packages are packed together in one box; staff record its weight and size. */
   box_weight_kg?: number | null;
   box_size?: string | null;
   /**
    * Which Iraq warehouse holds the shipment while it is "arrived_in_iraq": every shipment lands in
-   * "baghdad" first, then staff move it to a city warehouse or send it straight out for delivery.
+   * "baghdad" first, then staff move it to its city's warehouse. A warehouse id (lib/warehouses.ts).
    */
   current_warehouse?: string | null;
-  /** Cash on delivery for now (proposed for the backend). */
+  /** Cash on delivery for now. */
   payment_method?: PaymentMethod;
-  /** The day and shift the customer chose for the delivery (proposed for the backend). */
+  /** The day and shift chosen for the delivery (by the customer, or by staff over the phone). */
   delivery_date?: string | null;
   delivery_shift?: DeliveryShift | null;
   customer_phone?: string;
@@ -200,17 +213,25 @@ export interface Address {
   zip_code: string;
   country?: string;
   full_address: string;
-  /** The customer's profile picture (null = none). Proposed for the backend with PUT/DELETE /me/photo. */
+  /** The customer's profile picture (null = none), from GET /me. */
   photo_url?: string | null;
+}
+
+/** GET /me/deletion-check — an account can only be deleted when nothing of it is still with us. */
+export interface DeletionCheck {
+  can_delete: boolean;
+  packages_waiting: number;
+  shipments_open: number;
 }
 
 export type FailReason = "not_home" | "wrong_address" | "refused" | "other";
 
 /**
  * A driver couldn't deliver (customer not available, …) and asks staff to mark the delivery as failed.
- * Only staff can confirm it (proposed: GET /deliveries/failure-requests).
+ * Only staff can confirm it (GET /deliveries/failure-requests). `id` is the delivery's id.
  */
 export interface FailureRequest {
+  id: number;
   shipment: Shipment;
   driver_id: number;
   driver_name?: string;
@@ -222,7 +243,15 @@ export interface FailureRequest {
 /** One step in a shipment's tracking history. A failed delivery has a reason and sends it back to arrived_in_iraq. */
 export interface TimelineEntry {
   /** "warehouse_transfer": moved from the Baghdad warehouse to the city's warehouse (`warehouse`). */
-  event: "status_changed" | "delivery_failed" | "warehouse_transfer";
+  event:
+    | "status_changed"
+    | "delivery_failed"
+    | "warehouse_transfer"
+    | "delivery_scheduled"
+    | "failure_requested"
+    | "failure_rejected"
+    | "redelivery_requested"
+    | "shipments_merged";
   status: ShipmentStatus | null;
   reason: FailReason | null;
   note: string | null;

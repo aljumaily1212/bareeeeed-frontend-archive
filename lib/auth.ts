@@ -9,6 +9,8 @@ const KEY = "bareeed.session";
 
 export interface Session {
   token: string;
+  /** Swapped for a new token when the API says the old one expired (POST /auth/refresh). */
+  refreshToken?: string;
   user: User;
 }
 
@@ -23,14 +25,28 @@ function readRaw(): string | null {
   }
 }
 
-export function getToken(): string | null {
+function readSession(): Session | null {
   const raw = readRaw();
   if (!raw) return null;
   try {
-    return (JSON.parse(raw) as Session).token;
+    return JSON.parse(raw) as Session;
   } catch {
     return null;
   }
+}
+
+export function getToken(): string | null {
+  return readSession()?.token ?? null;
+}
+
+export function getRefreshToken(): string | null {
+  return readSession()?.refreshToken ?? null;
+}
+
+/** After a refresh: the same user with the new tokens. */
+export function updateTokens(token: string, refreshToken: string) {
+  const session = readSession();
+  if (session) saveSession({ ...session, token, refreshToken });
 }
 
 export function saveSession(session: Session) {
