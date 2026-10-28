@@ -12,6 +12,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/skeleton";
+import { buttonClass } from "@/components/common";
 
 const NAV: { href: string; label: MessageKey; icon: typeof House }[] = [
   { href: "/account", label: "account.nav.home", icon: House },
@@ -75,7 +76,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             </span>
             <ThemeToggle />
             <LanguageSwitch />
-            <button onClick={logout} className="text-sm text-red-600 hover:underline">
+            <button onClick={logout} className={buttonClass("danger")}>
               {t("nav.logout")}
             </button>
           </div>

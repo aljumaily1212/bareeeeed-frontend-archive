@@ -17,7 +17,7 @@ import { ZONES, zoneLabel, zonesOf } from "@/lib/zones";
 import { CardsSkeleton } from "@/components/skeleton";
 import { ScheduleCapacity, SlotForm } from "@/components/schedule";
 import { WarehouseNote } from "@/components/warehouse";
-import { Button, EmptyState, ErrorState, PageHeader, Select, money } from "@/components/common";
+import { Button, EmptyState, ErrorState, PageHeader, Select, buttonClass, money } from "@/components/common";
 
 // useSearchParams needs a Suspense boundary around the page.
 export default function AssignDriverPage() {
@@ -101,7 +101,7 @@ function AssignDriver() {
     ? state.data.shipments.filter((s) => s.id === onlyId)
     : state.data.shipments.filter((s) => inWarehouse(s.city)).sort((a, b) => slotKey(a.delivery_date, a.delivery_shift).localeCompare(slotKey(b.delivery_date, b.delivery_shift)));
   const showAll = onlyId && (
-    <Link href="/shipments/assign" replace className="text-sm font-medium text-brand-600 hover:underline">
+    <Link href="/shipments/assign" replace className={buttonClass()}>
       {t("assign.showAll")}
     </Link>
   );
@@ -166,7 +166,7 @@ function AssignDriver() {
                           href={mapLink({ latitude: s.latitude, longitude: s.longitude })}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline"
+                          className={buttonClass("secondary", "mt-1")}
                         >
                           <ExternalLink className="size-3.5" aria-hidden />
                           {t("map.open")}
@@ -207,7 +207,7 @@ function AssignDriver() {
                     <button
                       type="button"
                       onClick={() => setSlotFor(s.id)}
-                      className="mt-3 flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline"
+                      className={buttonClass("secondary", "mt-3")}
                     >
                       <CalendarClock className="size-4" aria-hidden />
                       {t(slot ? "schedule.change" : "schedule.staffSet")}

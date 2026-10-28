@@ -8,7 +8,7 @@ import { statusLabel } from "@/lib/display";
 import { useT, type Locale, type MessageKey } from "@/lib/i18n";
 import { STATUS_COLOR } from "@/lib/status";
 import { Badge } from "@/components/ui/badge";
-import { Button as UIButton } from "@/components/ui/button";
+import { Button as UIButton, buttonVariants } from "@/components/ui/button";
 import { Card as UICard } from "@/components/ui/card";
 import { Input as UIInput } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -37,6 +37,14 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 // Our names → shadcn's variants
 const VARIANT = { primary: "default", secondary: "outline", ghost: "ghost", danger: "destructive" } as const;
+
+/**
+ * The look of <Button> for a Link or an <a> (and small text buttons), so actions are buttons, not underlined links.
+ * Small by default.
+ */
+export function buttonClass(variant: ButtonVariant = "secondary", className = "", size: "sm" | "default" = "sm") {
+  return cn(buttonVariants({ variant: VARIANT[variant], size }), className);
+}
 
 export function Button({
   variant = "primary",

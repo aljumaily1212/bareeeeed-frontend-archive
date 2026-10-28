@@ -9,7 +9,7 @@ import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { Avatar, PackageInfo } from "@/components/account";
 import { CardsSkeleton } from "@/components/skeleton";
-import { Arrow, ErrorState, LiveBadge, StatusBadge, money } from "@/components/common";
+import { Arrow, ErrorState, LiveBadge, StatusBadge, buttonClass, money } from "@/components/common";
 
 /**
  * Customer home: their US address (to use in US stores), quick links to My packages / My shipments,
@@ -87,7 +87,7 @@ export default function AccountHomePage() {
             {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
             {copied ? t("landing.hero.copied") : t("landing.hero.copy")}
           </button>
-          <Link href="/tutorial#step-4" className="ms-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">
+          <Link href="/tutorial#step-4" className={buttonClass("secondary", "ms-3 mt-5 h-9")}>
             {t("account.howToUse")}
           </Link>
         </div>
@@ -252,7 +252,7 @@ function SectionTitle({ title, href, extra }: { title: string; href: string; ext
         {title}
         {extra}
       </h2>
-      <Link href={href} replace className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">
+      <Link href={href} replace className={buttonClass()}>
         {t("account.seeAll")} <Arrow />
       </Link>
     </div>
