@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { ShipmentStatus } from "@/lib/api/types";
 import { CURRENCY } from "@/lib/config";
@@ -11,7 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button as UIButton, buttonVariants } from "@/components/ui/button";
 import { Card as UICard } from "@/components/ui/card";
 import { Input as UIInput } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 
 // Shared building blocks so every page looks and behaves the same.
 // They are thin wrappers around shadcn/ui (components/ui/*), so pages keep a simple API
@@ -86,13 +85,8 @@ export function Input({ invalid, className = "", ...props }: InputHTMLAttributes
   return <UIInput {...props} aria-invalid={invalid || undefined} className={className} />;
 }
 
-export function Select({
-  invalid,
-  className = "",
-  ...props
-}: Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> & { invalid?: boolean }) {
-  return <NativeSelect {...props} aria-invalid={invalid || undefined} className={cn("w-full", className)} />;
-}
+/** Dropdowns use the site's own list (components/select.tsx), with the same props as <select>. */
+export { Select } from "@/components/select";
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
