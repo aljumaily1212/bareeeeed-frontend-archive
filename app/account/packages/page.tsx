@@ -137,7 +137,9 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
   }
 
   return (
-    <Card className="h-fit lg:sticky lg:top-36">
+    // Sticky next to the list; taller than the screen (with the map) it scrolls inside itself, so the payment
+    // and the button can always be reached.
+    <Card className="h-fit lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:overscroll-contain">
       <h2 className="font-semibold">{t("account.ship.title")}</h2>
       <p className="mb-4 text-sm text-slate-500">
         {packageIds.length === 0
