@@ -25,6 +25,8 @@ export const en = {
   "warehouse.all": "All warehouses",
   "warehouse.pick": "I work here",
   "warehouse.current": "Your warehouse",
+  "toast.warehousePicked": "You now work in the {name}. Every page shows only its shipments.",
+  "toast.warehouseAll": "Every page now shows the shipments of all warehouses.",
   "warehouse.showing": "Showing {name} only.",
   "warehouse.change": "Change",
   "warehouse.waiting": "In the warehouse",

@@ -27,6 +27,8 @@ export const ar: Record<MessageKey, string> = {
   "warehouse.all": "كل المستودعات",
   "warehouse.pick": "أعمل هنا",
   "warehouse.current": "مستودعك الحالي",
+  "toast.warehousePicked": "تعمل الآن في {name}. تعرض كل الصفحات شحناته فقط.",
+  "toast.warehouseAll": "تعرض كل الصفحات الآن شحنات كل المستودعات.",
   "warehouse.showing": "تُعرض شحنات {name} فقط.",
   "warehouse.change": "تغيير",
   "warehouse.waiting": "في المستودع",
