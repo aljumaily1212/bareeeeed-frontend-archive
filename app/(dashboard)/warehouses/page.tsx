@@ -1,24 +1,21 @@
 "use client";
 
-import { Check, MapPin, Warehouse as WarehouseIcon } from "lucide-react";
-import { api, type ShipmentStatus } from "@/lib/api";
-import { errorText, useT, type MessageKey } from "@/lib/i18n";
+import { CalendarClock, Check, MapPin, Warehouse as WarehouseIcon } from "lucide-react";
+import { api } from "@/lib/api";
+import { errorText, useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { HUB_WAREHOUSE, WAREHOUSES, setWarehouse, useWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Button, ErrorState, PageHeader } from "@/components/common";
 
-// What each warehouse in Iraq has right now: waiting for a driver, out with a driver, delivered.
-const COUNTS: { status: ShipmentStatus; label: MessageKey }[] = [
-  { status: "arrived_in_iraq", label: "warehouse.waiting" },
-  { status: "out_for_delivery", label: "warehouse.out" },
-  { status: "delivered", label: "warehouse.delivered" },
-];
-
 export default function WarehousesPage() {
   const { t, locale } = useT();
   const { id: chosen } = useWarehouse();
-  const { state, reload } = useLoad(() => api.listShipments());
+  // In the warehouse and on the way come from GET /warehouses; out and delivered are counted from the shipments.
+  const { state, reload } = useLoad(async () => {
+    const [stats, shipments] = await Promise.all([api.listWarehouses(), api.listShipments()]);
+    return { stats, shipments };
+  });
 
   const header = (
     <PageHeader
@@ -40,8 +37,15 @@ export default function WarehousesPage() {
       {header}
       <div className="grid gap-4 sm:grid-cols-2">
         {WAREHOUSES.map((w) => {
-          // Waiting for a driver = in THIS warehouse now; the rest by the city they go to.
-          const mine = state.data.filter((s) => (s.status === "arrived_in_iraq" ? (s.current_warehouse ?? HUB_WAREHOUSE) === w.id : warehouseForCity(s.city)?.id === w.id));
+          const stats = state.data.stats.find((x) => x.id === w.id);
+          const city = state.data.shipments.filter((s) => warehouseForCity(s.city)?.id === w.id);
+          const counts = [
+            { label: t("warehouse.waiting"), n: stats?.in_warehouse ?? 0 },
+            // Still in Baghdad, on the road here (Baghdad itself has none).
+            ...(w.id === HUB_WAREHOUSE ? [] : [{ label: t("warehouse.onTheWay"), n: stats?.on_the_way ?? 0 }]),
+            { label: t("warehouse.out"), n: city.filter((s) => s.status === "out_for_delivery").length },
+            { label: t("warehouse.delivered"), n: city.filter((s) => s.status === "delivered").length },
+          ];
           const active = chosen === w.id;
           return (
             <article
@@ -61,14 +65,20 @@ export default function WarehousesPage() {
                 </div>
               </div>
 
-              <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-                {COUNTS.map(({ status, label }) => (
-                  <div key={status} className="rounded-lg bg-slate-50 p-2">
-                    <dd className="text-xl font-bold">{mine.filter((s) => s.status === status).length}</dd>
-                    <dt className="text-xs text-slate-500">{t(label)}</dt>
+              <dl className={`mt-4 grid gap-2 text-center ${counts.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
+                {counts.map(({ label, n }) => (
+                  <div key={label} className="flex flex-col-reverse justify-end rounded-lg bg-slate-50 p-2">
+                    <dt className="text-xs text-slate-500">{label}</dt>
+                    <dd className="text-xl font-bold">{n}</dd>
                   </div>
                 ))}
               </dl>
+              {stats && (
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+                  <CalendarClock className="size-3.5" aria-hidden />
+                  {t("warehouse.limits", { morning: stats.morning_limit, evening: stats.evening_limit })}
+                </p>
+              )}
 
               <Button
                 variant={active ? "primary" : "secondary"}

@@ -111,11 +111,12 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 /** The shipment's status; "arrived in Iraq" shows the warehouse that holds it (`warehouse`, Baghdad by default). */
-export function StatusBadge({ status, warehouse }: { status: ShipmentStatus; warehouse?: string | null }) {
+/** `city` (customer pages): a shipment still in Baghdad for another city shows "On the way to …". */
+export function StatusBadge({ status, warehouse, city }: { status: ShipmentStatus; warehouse?: string | null; city?: string }) {
   const { t, locale } = useT();
   return (
     <Badge variant="secondary" className={cn("h-auto whitespace-normal border-transparent text-center", STATUS_COLOR[status])}>
-      {statusLabel(status, warehouse, t, locale, true)}
+      {statusLabel(status, warehouse, t, locale, true, city)}
     </Badge>
   );
 }

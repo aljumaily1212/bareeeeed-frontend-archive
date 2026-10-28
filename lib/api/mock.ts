@@ -1,7 +1,7 @@
 import { clearSession, getToken } from "../auth";
 import { canMerge } from "../merge";
 import { SHIFT_LIMIT } from "../schedule";
-import { HUB_WAREHOUSE, warehouseForCity } from "../warehouses";
+import { HUB_WAREHOUSE, WAREHOUSES, warehouseForCity } from "../warehouses";
 import { zonesOf } from "../zones";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
@@ -30,6 +30,7 @@ import type {
   ShippingRequest,
   TimelineEntry,
   UpdateUserRequest,
+  WarehouseStats,
 } from "./types";
 
 // Fake backend (NEXT_PUBLIC_USE_MOCK=true). Same functions and data shapes as the real API
@@ -444,6 +445,21 @@ export const mockApi: Api = {
     const error = pickSlot(s, date, shift);
     return error ? fail(400, error) : wait(withFailure(s), 700);
   },
+
+  listWarehouses: () =>
+    wait<WarehouseStats[]>(
+      WAREHOUSES.map((w) => {
+        const arrived = shipments.filter((s) => s.status === "arrived_in_iraq");
+        return {
+          id: w.id,
+          morning_limit: SHIFT_LIMIT.morning,
+          evening_limit: SHIFT_LIMIT.evening,
+          in_warehouse: arrived.filter((s) => s.current_warehouse === w.id).length,
+          on_the_way:
+            w.id === HUB_WAREHOUSE ? 0 : arrived.filter((s) => s.current_warehouse === HUB_WAREHOUSE && warehouseForCity(s.city)?.id === w.id).length,
+        };
+      }),
+    ),
 
   listDrivers: () => wait(users.filter((u) => u.role === "driver" && u.is_active).map(withoutPassword)),
 

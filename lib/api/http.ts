@@ -14,6 +14,7 @@ import type {
   ManagedUser,
   MyShipment,
   UpdateUserRequest,
+  WarehouseStats,
   LoginRequest,
   LoginResponse,
   Package,
@@ -165,6 +166,12 @@ export const httpApi = {
   /** Staff pick or change the delivery time for a customer (for example over the phone). */
   setDeliverySlot: (id: number, date: string, shift: DeliveryShift) =>
     http.put<Shipment>(`/shipments/${id}/delivery-slot`, { date, shift }).then((r) => norm(r.data)),
+
+  /** The four warehouses with their shift limits, what is in each one, and what is on the way to it. */
+  listWarehouses: () =>
+    http
+      .get<(Omit<WarehouseStats, "id"> & { city: string })[]>("/warehouses")
+      .then((r) => r.data.map(({ city, ...w }): WarehouseStats => ({ id: city.toLowerCase(), ...w }))),
 
   /** Active drivers with their zone. */
   listDrivers: () => http.get<User[]>("/users/drivers").then((r) => r.data),

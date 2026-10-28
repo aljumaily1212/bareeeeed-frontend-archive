@@ -8,7 +8,7 @@ import { api, type MyShipment, type Package, type Shipment, type ShipmentStatus,
 import { amountDue, statusLabel } from "@/lib/display";
 import { errorText, useT, type Locale, type TFunction } from "@/lib/i18n";
 import { STATUS_FLOW } from "@/lib/status";
-import { HUB_WAREHOUSE, WAREHOUSES, warehouseForCity, warehouseName } from "@/lib/warehouses";
+import { HUB_WAREHOUSE, WAREHOUSES, atOwnWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { cn } from "@/lib/utils";
 import { useLoad } from "@/lib/useLoad";
 import { PackageInfo } from "@/components/account";
@@ -59,8 +59,8 @@ function MyShipments() {
   );
   const shipments = state.status === "success" ? state.data.shipments : null;
 
-  // Tell the customer when a refresh brings news: a new status, or the delivery code.
-  const seen = useRef<Map<number, { status: ShipmentStatus; code: string | null }> | null>(null);
+  // Tell the customer when a refresh brings news: a new status, the shipment reached its city, or the delivery code.
+  const seen = useRef<Map<number, { status: ShipmentStatus; code: string | null; there: boolean }> | null>(null);
   useEffect(() => {
     if (!shipments) return;
     const before = seen.current;
@@ -68,11 +68,14 @@ function MyShipments() {
       for (const s of shipments) {
         const old = before.get(s.id);
         if (!old) continue;
+        const there = atOwnWarehouse(s);
+        const warehouse = warehouseForCity(s.city);
         if (s.delivery_code && !old.code) toast.success(t("toast.codeReady", { id: s.id, code: s.delivery_code }));
-        else if (s.status !== old.status) toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(s.status, s.current_warehouse, t, locale) }));
+        else if (s.status !== old.status) toast.success(t("toast.statusMoved", { id: s.id, status: statusLabel(s.status, s.current_warehouse, t, locale, false, s.city) }));
+        else if (there && !old.there && warehouse) toast.success(t("toast.reachedCity", { id: s.id, warehouse: warehouseName(warehouse, locale) }));
       }
     }
-    seen.current = new Map(shipments.map((s) => [s.id, { status: s.status, code: s.delivery_code }]));
+    seen.current = new Map(shipments.map((s) => [s.id, { status: s.status, code: s.delivery_code, there: atOwnWarehouse(s) }]));
   }, [shipments, t, locale]);
 
   const header = (
@@ -177,7 +180,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
             </p>
           )}
         </div>
-        <StatusBadge status={s.status} warehouse={s.current_warehouse} />
+        <StatusBadge status={s.status} warehouse={s.current_warehouse} city={s.city} />
       </div>
 
       {!!s.merged_from?.length && (
@@ -216,7 +219,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress}
-        aria-label={statusLabel(s.status, s.current_warehouse, t, locale)}
+        aria-label={statusLabel(s.status, s.current_warehouse, t, locale, false, s.city)}
       >
         <div className="h-full rounded-full bg-brand-600 transition-all duration-700" style={{ width: `${Math.max(progress, 4)}%` }} />
       </div>
