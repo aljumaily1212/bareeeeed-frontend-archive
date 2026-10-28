@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarClock, Check, MapPin, Warehouse as WarehouseIcon } from "lucide-react";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
@@ -83,7 +84,11 @@ export default function WarehousesPage() {
               <Button
                 variant={active ? "primary" : "secondary"}
                 className="mt-4 w-full"
-                onClick={() => setWarehouse(active ? "all" : w.id)}
+                onClick={() => {
+                  // Same setting as the list at the top: every page now shows only this warehouse's shipments.
+                  setWarehouse(active ? "all" : w.id);
+                  toast.success(active ? t("toast.warehouseAll") : t("toast.warehousePicked", { name: warehouseName(w, locale) }));
+                }}
               >
                 {active && <Check className="size-4" aria-hidden />}
                 {t(active ? "warehouse.current" : "warehouse.pick")}
