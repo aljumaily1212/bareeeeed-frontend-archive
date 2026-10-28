@@ -3,16 +3,12 @@
 import { useEffect, useRef } from "react";
 import { motion, useInView, useReducedMotion, useSpring, useTransform } from "motion/react";
 import {
-  Cloud,
   Clock,
-  Database,
   Eye,
   Earth,
   HeartHandshake,
   Layers,
-  Monitor,
   ShieldCheck,
-  Smartphone,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -32,13 +28,6 @@ const VALUES: { icon: LucideIcon; title: MessageKey; text: MessageKey }[] = [
   { icon: Eye, title: "landing.about.value.honest.title", text: "landing.about.value.honest.text" },
   { icon: HeartHandshake, title: "landing.about.value.close.title", text: "landing.about.value.close.text" },
   { icon: ShieldCheck, title: "landing.about.value.careful.title", text: "landing.about.value.careful.text" },
-];
-
-const TEAM: { icon: LucideIcon; role: MessageKey; does: MessageKey }[] = [
-  { icon: Monitor, role: "landing.about.team.frontend", does: "landing.about.team.frontend.does" },
-  { icon: Database, role: "landing.about.team.backend", does: "landing.about.team.backend.does" },
-  { icon: Smartphone, role: "landing.about.team.mobile", does: "landing.about.team.mobile.does" },
-  { icon: Cloud, role: "landing.about.team.devops", does: "landing.about.team.devops.does" },
 ];
 
 // ---------- Section ----------
@@ -107,31 +96,6 @@ export function About() {
               </motion.span>
               <h4 className="mt-5 text-lg font-semibold text-slate-900">{t(v.title)}</h4>
               <p className="mt-2 leading-relaxed text-slate-600">{t(v.text)}</p>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Team */}
-        <Reveal className="mt-20 text-center">
-          <h3 className="text-2xl font-bold tracking-tight text-slate-900">{t("landing.about.teamTitle")}</h3>
-          <p className="mt-2 text-slate-600">{t("landing.about.teamText")}</p>
-        </Reveal>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {TEAM.map((m, i) => (
-            <motion.div
-              key={m.role}
-              initial={{ opacity: 0, scale: 0.92 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 0.5, delay: i * 0.08, ease: EASE }}
-              whileHover={{ y: -6 }}
-              className="relative rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-900/5 transition-shadow hover:shadow-xl hover:shadow-brand-900/5"
-            >
-              <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                <m.icon className="size-6" aria-hidden />
-              </span>
-              <p className="mt-4 font-semibold text-slate-900">{t(m.role)}</p>
-              <p className="mt-1 text-sm text-slate-500">{t(m.does)}</p>
             </motion.div>
           ))}
         </div>
