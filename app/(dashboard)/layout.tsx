@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 import { canUseDashboard, clearSession, useSession } from "@/lib/auth";
 import { USE_MOCK } from "@/lib/config";
 import { useT, type MessageKey } from "@/lib/i18n";
@@ -55,6 +56,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   function logout() {
     setLeaving(true);
+    void api.logout(); // reads the refresh token now, before the session is cleared
     clearSession();
     router.replace("/login");
   }

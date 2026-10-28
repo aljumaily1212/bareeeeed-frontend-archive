@@ -32,6 +32,11 @@ export function warehouseName(w: Warehouse, locale: Locale) {
   return w.name[locale];
 }
 
+/** True when the shipment is in the warehouse of its own city: only then can a delivery time be picked. */
+export function atOwnWarehouse(s: { city: string; status: string; current_warehouse?: string | null }) {
+  return s.status === "arrived_in_iraq" && !!s.current_warehouse && s.current_warehouse === warehouseForCity(s.city)?.id;
+}
+
 // ---------- The warehouse the staff member works in (saved in this browser) ----------
 // "all" shows every warehouse's shipments.
 

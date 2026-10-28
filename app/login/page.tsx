@@ -38,14 +38,14 @@ export default function LoginPage() {
     setError("");
     setIsCustomer(false);
     try {
-      const res = await api.login(values);
+      const res = await api.login({ ...values, role: "staff" });
       if (!canUseDashboard(res.role)) {
         setIsCustomer(res.role === "customer");
         setError(t(res.role === "customer" ? "login.isCustomer" : "login.staffOnly"));
         return;
       }
       // The API returns only the token and role, so we keep the phone as the display name.
-      saveSession({ token: res.access_token, user: { id: 0, name: values.phone, phone: values.phone, role: res.role } });
+      saveSession({ token: res.access_token, refreshToken: res.refresh_token, user: { id: 0, name: values.phone, phone: values.phone, role: res.role } });
       router.replace("/shipments/requests");
     } catch (err) {
       setError(errorText(err, t));

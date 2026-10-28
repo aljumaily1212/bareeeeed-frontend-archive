@@ -1,12 +1,12 @@
-import axios, { AxiosError, type AxiosResponse } from "axios";
+import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { API_URL } from "../config";
-import { clearSession, getToken } from "../auth";
+import { clearSession, getRefreshToken, getToken, updateTokens } from "../auth";
 import { DEFAULT_LOCALE, LOCALE_KEY } from "../boot";
 import { ApiError, NETWORK_ERROR } from "./errors";
-import type { ApiEnvelope } from "./types";
+import type { ApiEnvelope, LoginResponse } from "./types";
 
 /** Endpoints that do NOT need a token. Every other request gets "Authorization: Bearer <token>". */
-const PUBLIC_PATHS = ["/auth/login", "/auth/register", "/public/"];
+const PUBLIC_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/public/"];
 
 export const http = axios.create({
   baseURL: API_URL,
@@ -33,6 +33,26 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
+// ---------- Refresh: an expired token is swapped once for a new one, then the request is sent again ----------
+
+// Several requests can fail at the same time; they all wait for the same refresh.
+let refreshing: Promise<string | null> | null = null;
+
+function refreshToken(): Promise<string | null> {
+  const token = getRefreshToken();
+  if (!token) return Promise.resolve(null);
+  refreshing ??= axios
+    .post<ApiEnvelope<LoginResponse>>(`${API_URL}/auth/refresh`, { refresh_token: token }, { timeout: 20_000 })
+    .then(({ data }) => {
+      if (!data.success || !data.data.refresh_token) return null;
+      updateTokens(data.data.access_token, data.data.refresh_token);
+      return data.data.access_token;
+    })
+    .catch(() => null)
+    .finally(() => (refreshing = null));
+  return refreshing;
+}
+
 // ---------- Response interceptor: unwrap { success, data } and normalise errors ----------
 http.interceptors.response.use(
   (res: AxiosResponse<ApiEnvelope<unknown>>) => {
@@ -43,12 +63,22 @@ http.interceptors.response.use(
     // Pages receive only `data`, never the envelope.
     return { ...res, data: body?.success ? body.data : body };
   },
-  (err: AxiosError<ApiEnvelope<unknown>>) => {
+  async (err: AxiosError<ApiEnvelope<unknown>>) => {
     if (!err.response) {
       throw new ApiError(NETWORK_ERROR, "");
     }
     const { status, data } = err.response;
-    if (status === 401) {
+    const config = err.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined;
+    const isAuthCall = PUBLIC_PATHS.some((p) => config?.url?.startsWith(p));
+    if (status === 401 && config && !config.retried && !isAuthCall) {
+      const token = await refreshToken();
+      if (token) {
+        config.retried = true;
+        config.headers.Authorization = `Bearer ${token}`;
+        return http(config);
+      }
+    }
+    if (status === 401 && !isAuthCall) {
       // Clearing the session makes the dashboard layout send the user to /login.
       clearSession();
     }

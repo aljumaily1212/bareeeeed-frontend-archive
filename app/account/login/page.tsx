@@ -37,14 +37,14 @@ export default function CustomerLoginPage() {
     setError("");
     setIsStaff(false);
     try {
-      const res = await api.login(values);
+      const res = await api.login({ ...values, role: "customer" });
       if (res.role !== "customer") {
         setIsStaff(res.role === "staff");
         setError(t(res.role === "staff" ? "account.login.isStaff" : "account.login.customersOnly"));
         return;
       }
       // The login returns only the token and role; the name comes from /me/address on the account page.
-      saveSession({ token: res.access_token, user: { id: 0, name: values.phone, phone: values.phone, role: res.role } });
+      saveSession({ token: res.access_token, refreshToken: res.refresh_token, user: { id: 0, name: values.phone, phone: values.phone, role: res.role } });
       router.replace("/account");
     } catch (err) {
       setError(errorText(err, t));

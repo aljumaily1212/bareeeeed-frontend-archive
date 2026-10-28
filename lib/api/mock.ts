@@ -1,7 +1,7 @@
 import { clearSession, getToken } from "../auth";
 import { canMerge } from "../merge";
 import { SHIFT_LIMIT } from "../schedule";
-import { HUB_WAREHOUSE, WAREHOUSES, warehouseForCity } from "../warehouses";
+import { HUB_WAREHOUSE, warehouseForCity } from "../warehouses";
 import { zonesOf } from "../zones";
 import { isForwardMove, STAFF_STATUSES } from "../status";
 import { ApiError } from "./errors";
@@ -9,6 +9,7 @@ import type { Api } from "./http";
 import type {
   Address,
   CityRate,
+  DeletionCheck,
   CreatePackageRequest,
   CreateUserRequest,
   DeliveryShift,
@@ -47,10 +48,10 @@ const users: MockUser[] = [
   { id: 1, name: "Warehouse Staff", phone: MOCK_LOGIN.phone, role: "staff", password: MOCK_LOGIN.password, is_active: true, created_at: ago(40) },
   { id: 2, name: "Ali Hassan", phone: "07701111111", role: "customer", password: "customer123", is_active: true, created_at: ago(30) },
   { id: 3, name: "Sara Kareem", phone: "07702222222", role: "customer", password: "customer123", is_active: true, created_at: ago(25) },
-  { id: 4, name: "Mustafa Driver", phone: "07703333333", role: "driver", password: "driver123", is_active: true, created_at: ago(20), zone: "baghdad-karkh" },
-  { id: 5, name: "Hussein Driver", phone: "07704444444", role: "driver", password: "driver123", is_active: true, created_at: ago(18), zone: "baghdad-rusafa" },
-  { id: 8, name: "Ahmed Driver", phone: "07707777777", role: "driver", password: "driver123", is_active: true, created_at: ago(15), zone: "basra-center" },
-  { id: 9, name: "Karim Driver", phone: "07709999990", role: "driver", password: "driver123", is_active: true, created_at: ago(14), zone: "najaf-center" },
+  { id: 4, name: "Mustafa Driver", phone: "07703333333", role: "driver", password: "driver123", is_active: true, created_at: ago(20), zone: "baghdad_karkh" },
+  { id: 5, name: "Hussein Driver", phone: "07704444444", role: "driver", password: "driver123", is_active: true, created_at: ago(18), zone: "baghdad_rusafa" },
+  { id: 8, name: "Ahmed Driver", phone: "07707777777", role: "driver", password: "driver123", is_active: true, created_at: ago(15), zone: "basra" },
+  { id: 9, name: "Karim Driver", phone: "07709999990", role: "driver", password: "driver123", is_active: true, created_at: ago(14), zone: "najaf" },
   { id: 6, name: "Zahraa Ahmed", phone: "07705555555", role: "customer", password: "customer123", is_active: true, created_at: ago(12) },
   { id: 7, name: "Omar Saleh", phone: "07706666666", role: "customer", password: "customer123", is_active: false, created_at: ago(6) },
 ];
@@ -125,7 +126,8 @@ shipments
   .filter((s) => ["shipped", "arrived_in_iraq", "out_for_delivery", "delivered"].includes(s.status))
   .forEach((s) => Object.assign(s, { box_weight_kg: Math.round((s.total_weight_kg + 0.4) * 10) / 10, box_size: "40x30x20 cm" }));
 
-// Shipments in Iraq got a zone from staff (alternating); #106 and #111 still need one, and the others aren't in Iraq yet. All are cash.
+// Cities with one zone get it right away (like the API). Baghdad shipments in Iraq got Karkh or Rusafa from staff
+// (alternating); #111 still needs one. All are cash.
 const IN_IRAQ: ShipmentStatus[] = ["arrived_in_iraq", "out_for_delivery", "delivered"];
 
 // Every shipment lands in the Baghdad warehouse; #106 was already moved to Najaf. When were they moved (for tracking).
@@ -135,15 +137,16 @@ shipments
   .forEach((s) => (s.current_warehouse = s.id === 106 || s.status !== "arrived_in_iraq" ? (warehouseForCity(s.city)?.id ?? HUB_WAREHOUSE) : HUB_WAREHOUSE));
 shipments.forEach((s, i) =>
   Object.assign(s, {
-    zone: IN_IRAQ.includes(s.status) && s.id !== 106 && s.id !== 111 ? (zonesOf(s.city)[i % 2]?.id ?? null) : null,
+    zone: zonesOf(s.city).length === 1 ? zonesOf(s.city)[0].id : IN_IRAQ.includes(s.status) && s.id !== 111 ? zonesOf(s.city)[i % 2]?.id : null,
     payment_method: "cash",
   }),
 );
 
 // A driver who can't deliver asks staff to mark it failed; only staff confirm (confirmed → back to arrived_in_iraq).
-const failureRequests: { shipment_id: number; driver_id: number; reason: FailReason; note: string | null; requested_at: string }[] = [
-  { shipment_id: 108, driver_id: 4, reason: "not_home", note: "Called twice, no answer", requested_at: new Date(Date.now() - 40 * 60_000).toISOString() },
-  { shipment_id: 110, driver_id: 5, reason: "wrong_address", note: "No house 30 on this street", requested_at: new Date(Date.now() - 15 * 60_000).toISOString() },
+// `id` is the delivery's id, like the real API.
+const failureRequests: { id: number; shipment_id: number; driver_id: number; reason: FailReason; note: string | null; requested_at: string }[] = [
+  { id: 501, shipment_id: 108, driver_id: 4, reason: "not_home", note: "Called twice, no answer", requested_at: new Date(Date.now() - 40 * 60_000).toISOString() },
+  { id: 502, shipment_id: 110, driver_id: 5, reason: "wrong_address", note: "No house 30 on this street", requested_at: new Date(Date.now() - 15 * 60_000).toISOString() },
 ];
 /** Confirmed failed attempts per shipment, for the customer's tracking timeline. */
 const failedAttempts = new Map<number, { reason: FailReason; note: string | null; at: string }[]>([
@@ -152,7 +155,8 @@ const failedAttempts = new Map<number, { reason: FailReason; note: string | null
 shipments.find((s) => s.id === 107)!.redelivery_needed = true;
 
 // ---------- Scheduled delivery ----------
-// The next 7 days can be booked. Other customers' bookings are made up so some shifts look busy (tomorrow morning is full).
+// Each warehouse has its own limits; the next 7 days can be booked. Other customers' bookings are made up
+// so some shifts look busy (tomorrow morning is full).
 
 const isoDay = (offset: number) => {
   const d = new Date();
@@ -162,16 +166,32 @@ const isoDay = (offset: number) => {
 const BOOKING_DAYS = 7;
 const OTHERS_BOOKED: [number, number][] = [[50, 72], [31, 100], [18, 45], [9, 20], [4, 12], [0, 6], [0, 0]];
 
-function deliverySlots(): DeliverySlotDay[] {
+function deliverySlots(city: string): DeliverySlotDay[] {
   return Array.from({ length: BOOKING_DAYS }, (_, i) => {
     const date = isoDay(i + 1);
-    const ours = (shift: DeliveryShift) => shipments.filter((s) => s.delivery_date === date && s.delivery_shift === shift).length;
-    return {
-      date,
-      morning: { booked: Math.min(SHIFT_LIMIT.morning, OTHERS_BOOKED[i][0] + ours("morning")), limit: SHIFT_LIMIT.morning },
-      evening: { booked: Math.min(SHIFT_LIMIT.evening, OTHERS_BOOKED[i][1] + ours("evening")), limit: SHIFT_LIMIT.evening },
+    const slot = (shift: DeliveryShift, others: number) => {
+      const ours = shipments.filter((s) => s.city === city && s.delivery_date === date && s.delivery_shift === shift).length;
+      const booked = Math.min(SHIFT_LIMIT[shift], others + ours);
+      return { booked, limit: SHIFT_LIMIT[shift], available: booked < SHIFT_LIMIT[shift] };
     };
+    return { date, morning: slot("morning", OTHERS_BOOKED[i][0]), evening: slot("evening", OTHERS_BOOKED[i][1]) };
   });
+}
+
+/** A delivery time can be picked once the shipment is in the warehouse of its own city. */
+function canSchedule(s: Shipment) {
+  return s.status === "arrived_in_iraq" && !s.redelivery_needed && s.current_warehouse === warehouseForCity(s.city)?.id;
+}
+
+function pickSlot(s: Shipment, date: string, shift: DeliveryShift) {
+  if (!canSchedule(s)) return "A delivery time can be chosen once the shipment is in its city's warehouse";
+  const day = deliverySlots(s.city).find((d) => d.date === date);
+  if (!day) return "Choose one of the next 7 days";
+  const already = s.delivery_date === date && s.delivery_shift === shift;
+  if (!already && !day[shift].available) return "This shift is full. Please choose another time.";
+  s.delivery_date = date;
+  s.delivery_shift = shift;
+  return null;
 }
 
 // Shipments already in Iraq get a time, except #106 (the customer still has to pick one).
@@ -181,7 +201,12 @@ Object.assign(shipments.find((s) => s.id === 111)!, { delivery_date: isoDay(1), 
 
 /** Another delivery attempt costs the city's home delivery fee again. */
 const redeliveryFee = (city: string) => rates.find((r) => r.city === city)?.delivery_fee ?? 0;
-const withFailure = (s: Shipment): Shipment => ({ ...s, failure_pending: failureRequests.some((r) => r.shipment_id === s.id) });
+/** What the API adds to every shipment: the amount the driver collects, and whether a failure waits for staff. */
+const withFailure = (s: Shipment): Shipment => ({
+  ...s,
+  amount_due: s.price + (s.extra_fees ?? 0),
+  failure_pending: failureRequests.some((r) => r.shipment_id === s.id),
+});
 
 const wait = <T>(value: T, ms = 600) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), ms));
 const fail = (status: number, message: string, retryAfter?: number) =>
@@ -268,7 +293,7 @@ function timeline(s: Shipment): TimelineEntry[] {
 }
 
 const asMine = (s: Shipment): MyShipment => ({
-  ...s,
+  ...withFailure(s),
   delivery_code: s.status === "out_for_delivery" ? "4821" : null,
   timeline: timeline(s),
   redelivery_fee: s.redelivery_needed ? redeliveryFee(s.city) : undefined,
@@ -288,8 +313,15 @@ export const mockApi: Api = {
     }
     wrongTries.delete(phone);
     if (!user.is_active) return fail(403, "This account is banned");
-    return wait<LoginResponse>({ access_token: `mock-token-${user.id}`, token_type: "bearer", role: user.role });
+    return wait<LoginResponse>({
+      access_token: `mock-token-${user.id}`,
+      refresh_token: `mock-refresh-${user.id}`,
+      token_type: "bearer",
+      role: user.role,
+    });
   },
+
+  logout: () => wait(undefined, 200),
 
   lookupPoBox: (input: string) => {
     const number = input.trim().toUpperCase();
@@ -333,25 +365,21 @@ export const mockApi: Api = {
     if (!STAFF_STATUSES.includes(status) || !isForwardMove(s.status, status)) {
       return fail(400, `Cannot move from "${s.status}" to "${status}"`);
     }
-    if (status === "shipped" && !s.box_size) {
-      // One package: it is already the box (weighed and measured when it arrived). Several: staff record the new box.
-      const only = s.package_ids.length === 1 ? packages.find((p) => p.id === s.package_ids[0]) : null;
-      if (!only) return fail(400, "Pack the shipment in one box and record the box first");
-      s.box_weight_kg = only.weight_kg;
-      s.box_size = only.size;
-    }
+    if (status === "shipped" && !s.box_size) return fail(400, "Record the box before shipping");
     s.status = status;
     if (status === "arrived_in_iraq") s.current_warehouse = HUB_WAREHOUSE; // everything lands in Baghdad first
-    return wait(s);
+    return wait(withFailure(s));
   },
 
-  transferShipment: (id: number, warehouse: string) => {
+  // Baghdad warehouse → the warehouse of the shipment's own city.
+  transferShipment: (id: number) => {
     const s = shipments.find((x) => x.id === id);
     if (!s) return fail(404, `Shipment #${id} not found`);
     if (s.status !== "arrived_in_iraq" || s.current_warehouse !== HUB_WAREHOUSE) {
       return fail(400, "Only shipments in the Baghdad warehouse can be moved to another warehouse");
     }
-    if (warehouse === HUB_WAREHOUSE || !WAREHOUSES.some((w) => w.id === warehouse)) return fail(400, "Choose another warehouse");
+    const warehouse = warehouseForCity(s.city)?.id;
+    if (!warehouse || warehouse === HUB_WAREHOUSE) return fail(400, "Shipments for Baghdad are already in their warehouse");
     s.current_warehouse = warehouse;
     s.driver_id = null;
     transfers.set(s.id, new Date().toISOString());
@@ -368,17 +396,19 @@ export const mockApi: Api = {
     return wait(withFailure(s));
   },
 
-  // The oldest shipment stays and takes the others' packages; the price is worked out again with ONE delivery fee.
+  // The first shipment stays and takes the others' packages; the price is worked out again with ONE delivery fee.
   mergeShipments: (ids: number[]) => {
     const list = ids.map((id) => shipments.find((s) => s.id === id));
     if (list.some((s) => !s)) return fail(404, "Shipment not found");
     const chosen = list as Shipment[];
     if (!canMerge(chosen)) return fail(400, "Only shipments of the same customer, to the same address, still in the warehouse can be merged");
-    const [target, ...others] = [...chosen].sort((a, b) => a.id - b.id);
+    const [target, ...others] = chosen;
     target.package_ids = [...target.package_ids, ...others.flatMap((s) => s.package_ids)];
     target.total_weight_kg = Math.round(chosen.reduce((sum, s) => sum + s.total_weight_kg, 0) * 100) / 100;
     target.price = quote(target.total_weight_kg, target.city);
     target.status = chosen.some((s) => s.status === "packing") ? "packing" : "requested";
+    target.box_weight_kg = null; // a new box: it has to be recorded again
+    target.box_size = null;
     target.merged_from = [...(target.merged_from ?? []), ...others.flatMap((s) => [s.id, ...(s.merged_from ?? [])])];
     for (const s of others) shipments.splice(shipments.indexOf(s), 1);
     return wait(withFailure(target), 800);
@@ -405,7 +435,14 @@ export const mockApi: Api = {
     if (!s.delivery_date || !s.delivery_shift) return fail(400, "The customer hasn't chosen a delivery time yet");
     s.driver_id = driver.id;
     s.status = "out_for_delivery";
-    return wait(s);
+    return wait(withFailure(s));
+  },
+
+  setDeliverySlot: (id: number, date: string, shift: DeliveryShift) => {
+    const s = shipments.find((x) => x.id === id);
+    if (!s) return fail(404, `Shipment #${id} not found`);
+    const error = pickSlot(s, date, shift);
+    return error ? fail(400, error) : wait(withFailure(s), 700);
   },
 
   listDrivers: () => wait(users.filter((u) => u.role === "driver" && u.is_active).map(withoutPassword)),
@@ -413,6 +450,7 @@ export const mockApi: Api = {
   listFailureRequests: () =>
     wait<FailureRequest[]>(
       failureRequests.map((r) => ({
+        id: r.id,
         shipment: withFailure(shipments.find((s) => s.id === r.shipment_id)!),
         driver_id: r.driver_id,
         driver_name: users.find((u) => u.id === r.driver_id)?.name,
@@ -422,24 +460,25 @@ export const mockApi: Api = {
       })),
     ),
 
-  confirmFailure: (shipmentId: number) => {
-    const i = failureRequests.findIndex((r) => r.shipment_id === shipmentId);
-    const s = shipments.find((x) => x.id === shipmentId);
-    if (i < 0 || !s) return fail(404, "No failed delivery request for this shipment");
+  confirmFailure: (id: number) => {
+    const i = failureRequests.findIndex((r) => r.id === id);
+    const s = shipments.find((x) => x.id === failureRequests[i]?.shipment_id);
+    if (i < 0 || !s) return fail(404, "No failed delivery request for this delivery");
     const [r] = failureRequests.splice(i, 1);
     failedAttempts.set(s.id, [...(failedAttempts.get(s.id) ?? []), { reason: r.reason, note: r.note, at: new Date().toISOString() }]);
     s.status = "arrived_in_iraq";
     s.driver_id = null;
+    s.delivery_date = null; // the customer picks a new time
+    s.delivery_shift = null;
     s.redelivery_needed = true; // now the customer decides whether to pay for another delivery
-    return wait(withFailure(s));
+    return wait(undefined);
   },
 
-  rejectFailure: (shipmentId: number) => {
-    const i = failureRequests.findIndex((r) => r.shipment_id === shipmentId);
-    const s = shipments.find((x) => x.id === shipmentId);
-    if (i < 0 || !s) return fail(404, "No failed delivery request for this shipment");
+  rejectFailure: (id: number) => {
+    const i = failureRequests.findIndex((r) => r.id === id);
+    if (i < 0) return fail(404, "No failed delivery request for this delivery");
     failureRequests.splice(i, 1);
-    return wait(withFailure(s));
+    return wait(undefined);
   },
 
   getRates: () => wait(rates),
@@ -546,22 +585,39 @@ export const mockApi: Api = {
     return wait(undefined);
   },
 
+  deletionCheck: () => {
+    const user = me();
+    const box = user && boxOf(user.id);
+    if (!user || !box) return loggedOut();
+    const packages_waiting = packages.filter((p) => p.po_box_number === box && p.status === "arrived").length;
+    const shipments_open = shipments.filter((s) => s.customer_id === user.id && s.status !== "delivered").length;
+    return wait<DeletionCheck>({ can_delete: !packages_waiting && !shipments_open, packages_waiting, shipments_open });
+  },
+
   // Deleting your own account: the password must match, and nothing of yours may still be with us.
   deleteMyAccount: (password: string) => {
     const user = me();
     const box = user && boxOf(user.id);
     if (!user || !box) return loggedOut();
     if (user.password !== password) return fail(400, "Wrong password");
-    if (packages.some((p) => p.po_box_number === box && p.status === "arrived")) {
-      return fail(400, "You still have packages in our warehouse. Ship them first.");
-    }
-    if (shipments.some((s) => s.customer_id === user.id && s.status !== "delivered")) {
-      return fail(400, "You have shipments on the way. Wait until they are delivered.");
+    if (
+      packages.some((p) => p.po_box_number === box && p.status === "arrived") ||
+      shipments.some((s) => s.customer_id === user.id && s.status !== "delivered")
+    ) {
+      return fail(409, "You still have open orders");
     }
     users.splice(users.indexOf(user), 1);
     delete PO_BOXES[box];
     profilePhotos.delete(user.id);
     return wait(undefined, 900);
+  },
+
+  // Pausing: logging in again turns the account back on (the mock only checks the password).
+  deactivateMyAccount: (password: string) => {
+    const user = me();
+    if (!user) return loggedOut();
+    if (user.password !== password) return fail(400, "Wrong password");
+    return wait(undefined, 700);
   },
 
   myPackages: (status?: PackageStatus) => {
@@ -576,21 +632,15 @@ export const mockApi: Api = {
     return wait(mine.map(asMine));
   },
 
-  getDeliverySlots: () => wait(deliverySlots()),
+  getDeliverySlots: (city: string) => wait(deliverySlots(city)),
 
   scheduleDelivery: (shipmentId: number, date: string, shift: DeliveryShift) => {
     const user = me();
     if (!user) return loggedOut();
     const s = shipments.find((x) => x.id === shipmentId && x.customer_id === user.id);
     if (!s) return fail(404, "Shipment not found");
-    if (s.status !== "arrived_in_iraq" || s.redelivery_needed) return fail(400, "A delivery time can be chosen once the shipment is in Iraq");
-    const day = deliverySlots().find((d) => d.date === date);
-    if (!day) return fail(400, "Choose one of the next 7 days");
-    const already = s.delivery_date === date && s.delivery_shift === shift;
-    if (!already && day[shift].booked >= day[shift].limit) return fail(400, "This shift is full. Please choose another time.");
-    s.delivery_date = date;
-    s.delivery_shift = shift;
-    return wait(asMine(s), 700);
+    const error = pickSlot(s, date, shift);
+    return error ? fail(400, error) : wait(withFailure(s), 700);
   },
 
   requestRedelivery: (shipmentId: number) => {
@@ -599,13 +649,11 @@ export const mockApi: Api = {
     const s = shipments.find((x) => x.id === shipmentId && x.customer_id === user.id);
     if (!s) return fail(404, "Shipment not found");
     if (!s.redelivery_needed) return fail(400, "This shipment doesn't need another delivery");
-    const fee = redeliveryFee(s.city);
-    s.price += fee;
-    s.extra_fees = (s.extra_fees ?? 0) + fee;
+    s.extra_fees = (s.extra_fees ?? 0) + redeliveryFee(s.city);
     s.redelivery_needed = false;
     s.delivery_date = null; // the customer picks a new time for the new attempt
     s.delivery_shift = null;
-    return wait(asMine(s), 800);
+    return wait(withFailure(s), 800);
   },
 
   // Business rule 3: only the customer's own arrived packages. The server calculates the price.
@@ -628,6 +676,7 @@ export const mockApi: Api = {
       customer_phone: user.phone,
       package_ids: chosen.map((p) => p.id),
       city: body.city,
+      zone: zonesOf(body.city).length === 1 ? zonesOf(body.city)[0].id : null,
       address: body.address,
       payment_method: "cash",
       total_weight_kg: weight,
@@ -638,7 +687,7 @@ export const mockApi: Api = {
     };
     shipments.push(s);
     chosen.forEach((p) => (p.status = "in_shipment"));
-    return wait(s, 900);
+    return wait(withFailure(s), 900);
   },
 
   quote: (weight: number, city: string) => {

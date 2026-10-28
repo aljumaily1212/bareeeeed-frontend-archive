@@ -11,7 +11,7 @@ import { errorText, useT, type MessageKey } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
 import { ROLE_PERMISSIONS, ROLES, blockedReason, type UserAction } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
-import { ZONES, zoneName } from "@/lib/zones";
+import { ZONES, zoneLabel, zoneName } from "@/lib/zones";
 import {
   passwordResetSchema,
   userCreateSchema,
@@ -613,7 +613,7 @@ function DriverZoneField({ role, register, error }: { role: string; register: Us
         <option value="">{t("zones.choose")}</option>
         {ZONES.map((z) => (
           <option key={z.id} value={z.id}>
-            {z.name[locale]} · {z.city}
+            {zoneLabel(z, locale)}
           </option>
         ))}
       </Select>

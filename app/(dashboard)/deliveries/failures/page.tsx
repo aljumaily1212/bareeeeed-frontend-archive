@@ -20,14 +20,15 @@ export default function FailedDeliveriesPage() {
   const { t, locale } = useT();
   const { state, reload, setData } = useLoad(() => api.listFailureRequests());
   const { inWarehouse } = useWarehouse();
+  // `id` is the delivery's id (what the API confirms or rejects); the toast names the shipment.
   const [busy, setBusy] = useState<{ id: number; action: "confirm" | "reject" } | null>(null);
 
-  async function decide(shipmentId: number, action: "confirm" | "reject") {
-    setBusy({ id: shipmentId, action });
+  async function decide(id: number, shipmentId: number, action: "confirm" | "reject") {
+    setBusy({ id, action });
     try {
-      if (action === "confirm") await api.confirmFailure(shipmentId);
-      else await api.rejectFailure(shipmentId);
-      setData((list) => list.filter((r) => r.shipment.id !== shipmentId));
+      if (action === "confirm") await api.confirmFailure(id);
+      else await api.rejectFailure(id);
+      setData((list) => list.filter((r) => r.id !== id));
       toast.success(t(action === "confirm" ? "toast.failureConfirmed" : "toast.failureRejected", { id: shipmentId }));
     } catch (err) {
       toast.error(errorText(err, t));
@@ -64,7 +65,7 @@ export default function FailedDeliveriesPage() {
           {requests.map((r) => {
             const s = r.shipment;
             return (
-              <article key={s.id} className="rounded-xl border border-amber-200 bg-white p-5">
+              <article key={r.id} className="rounded-xl border border-amber-200 bg-white p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">
@@ -104,17 +105,17 @@ export default function FailedDeliveriesPage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button
                     variant="danger"
-                    onClick={() => decide(s.id, "confirm")}
-                    loading={busy?.id === s.id && busy.action === "confirm"}
-                    disabled={busy?.id === s.id}
+                    onClick={() => decide(r.id, s.id, "confirm")}
+                    loading={busy?.id === r.id && busy.action === "confirm"}
+                    disabled={busy?.id === r.id}
                   >
                     {t("failures.confirm")}
                   </Button>
                   <Button
                     variant="secondary"
-                    onClick={() => decide(s.id, "reject")}
-                    loading={busy?.id === s.id && busy.action === "reject"}
-                    disabled={busy?.id === s.id}
+                    onClick={() => decide(r.id, s.id, "reject")}
+                    loading={busy?.id === r.id && busy.action === "reject"}
+                    disabled={busy?.id === r.id}
                   >
                     {t("failures.reject")}
                   </Button>

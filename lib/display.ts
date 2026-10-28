@@ -5,6 +5,11 @@ import { HUB_WAREHOUSE, WAREHOUSES, warehouseName } from "./warehouses";
 // Small helpers for showing API data. Shipments from the staff endpoints carry the customer's
 // name; if it's missing we fall back to the id. Drivers are looked up in the drivers list.
 
+/** What the driver collects: the price plus any re-delivery fees (the API's amount_due). */
+export function amountDue(s: Shipment) {
+  return s.amount_due || s.price + (s.extra_fees ?? 0);
+}
+
 export function customerName(s: Shipment, t: TFunction) {
   return s.customer_name ?? t("common.customer", { id: s.customer_id });
 }

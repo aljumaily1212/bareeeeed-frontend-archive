@@ -3,21 +3,32 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { CalendarClock, Moon, Sun } from "lucide-react";
-import { api, type DeliveryShift, type MyShipment } from "@/lib/api";
+import { api, type DeliveryShift, type Shipment } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
 import { SHIFTS, dayLabel, slotLabel } from "@/lib/schedule";
 import { useLoad } from "@/lib/useLoad";
+import { atOwnWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/common";
 
 /**
  * Customer: choose when the shipment is delivered — a day, and before or after 4 PM.
- * Each shift shows how many places are left; a full one can't be picked.
+ * Only once the shipment is in its city's warehouse; until then it says where it is going.
  */
-export function SchedulePicker({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: MyShipment) => void }) {
+export function SchedulePicker({ shipment: s, onDone }: { shipment: Shipment; onDone: (s: Shipment) => void }) {
   const { t, locale } = useT();
   const current = slotLabel(s.delivery_date, s.delivery_shift, t, locale);
   const [open, setOpen] = useState(!current);
+  const warehouse = warehouseForCity(s.city);
+
+  if (!atOwnWarehouse(s)) {
+    return (
+      <p className="mt-4 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/60 p-4 text-sm text-brand-800">
+        <CalendarClock className="size-4 shrink-0" aria-hidden />
+        {t("schedule.later", { warehouse: warehouse ? warehouseName(warehouse, locale) : s.city })}
+      </p>
+    );
+  }
 
   return (
     <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/60 p-4">
@@ -26,7 +37,11 @@ export function SchedulePicker({ shipment: s, onDone }: { shipment: MyShipment; 
         {current ? t("schedule.current", { slot: current }) : t("schedule.pick")}
       </p>
       {open ? (
-        <SlotForm shipment={s} onDone={(updated) => (onDone(updated), setOpen(false))} />
+        <SlotForm
+          shipment={s}
+          save={(date, shift) => api.scheduleDelivery(s.id, date, shift)}
+          onDone={(updated) => (onDone(updated), setOpen(false))}
+        />
       ) : (
         <button type="button" onClick={() => setOpen(true)} className="mt-2 text-sm font-medium text-brand-700 hover:underline">
           {t("schedule.change")}
@@ -36,9 +51,21 @@ export function SchedulePicker({ shipment: s, onDone }: { shipment: MyShipment; 
   );
 }
 
-function SlotForm({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: MyShipment) => void }) {
+/**
+ * The days and shifts of the shipment's warehouse. Each shift shows how many places are left; a full one
+ * (or one less than 12 hours away) can't be picked. `save` is the customer's or the staff's endpoint.
+ */
+export function SlotForm({
+  shipment: s,
+  save,
+  onDone,
+}: {
+  shipment: Shipment;
+  save: (date: string, shift: DeliveryShift) => Promise<Shipment>;
+  onDone: (s: Shipment) => void;
+}) {
   const { t, locale } = useT();
-  const { state } = useLoad(() => api.getDeliverySlots(), "slots");
+  const { state } = useLoad(() => api.getDeliverySlots(s.city), `slots-${s.city}`);
   const [date, setDate] = useState(s.delivery_date ?? "");
   const [shift, setShift] = useState<DeliveryShift | "">(s.delivery_shift ?? "");
   const [saving, setSaving] = useState(false);
@@ -50,11 +77,11 @@ function SlotForm({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: M
   const day = days.find((d) => d.date === date);
   const isMine = (d: string, sh: DeliveryShift) => s.delivery_date === d && s.delivery_shift === sh;
 
-  async function save() {
+  async function submit() {
     if (!date || !shift) return;
     setSaving(true);
     try {
-      onDone(await api.scheduleDelivery(s.id, date, shift));
+      onDone(await save(date, shift));
       toast.success(t("toast.scheduled", { id: s.id }));
     } catch (err) {
       toast.error(errorText(err, t));
@@ -69,7 +96,7 @@ function SlotForm({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: M
       {/* Days */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {days.map((d) => {
-          const full = SHIFTS.every((sh) => d[sh].booked >= d[sh].limit && !isMine(d.date, sh));
+          const full = SHIFTS.every((sh) => !d[sh].available && !isMine(d.date, sh));
           return (
             <button
               key={d.date}
@@ -91,7 +118,7 @@ function SlotForm({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: M
         <div className="grid gap-2 sm:grid-cols-2">
           {SHIFTS.map((sh) => {
             const left = day[sh].limit - day[sh].booked;
-            const full = left <= 0 && !isMine(day.date, sh);
+            const full = !day[sh].available && !isMine(day.date, sh);
             const Icon = sh === "morning" ? Sun : Moon;
             return (
               <button
@@ -116,23 +143,24 @@ function SlotForm({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: M
           })}
         </div>
       )}
-      <Button onClick={save} loading={saving} disabled={!date || !shift}>
+      <Button onClick={submit} loading={saving} disabled={!date || !shift}>
         {t("schedule.confirm")}
       </Button>
     </div>
   );
 }
 
-/** Staff: how full each upcoming day is (before / after 4 PM). */
-export function ScheduleCapacity() {
+/** Staff: how full each upcoming day of one warehouse is (before / after 4 PM). */
+export function ScheduleCapacity({ city }: { city: string }) {
   const { t, locale } = useT();
-  const { state } = useLoad(() => api.getDeliverySlots(), "slots");
+  const { state } = useLoad(() => api.getDeliverySlots(city), `slots-${city}`);
+  const warehouse = warehouseForCity(city);
   if (state.status !== "success") return null;
   return (
     <section className="mb-6">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
         <CalendarClock className="size-4" aria-hidden />
-        {t("schedule.capacity")}
+        {t("schedule.capacity")} · {warehouse ? warehouseName(warehouse, locale) : city}
       </h2>
       <p className="mb-3 text-xs text-slate-500">{t("schedule.capacityHint")}</p>
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -140,7 +168,7 @@ export function ScheduleCapacity() {
           <div key={d.date} className="min-w-36 shrink-0 rounded-lg border border-slate-200 bg-white p-3 text-xs">
             <p className="mb-2 font-semibold text-slate-800">{dayLabel(d.date, locale)}</p>
             {SHIFTS.map((sh) => {
-              const pct = Math.round((d[sh].booked / d[sh].limit) * 100);
+              const pct = d[sh].limit ? Math.round((d[sh].booked / d[sh].limit) * 100) : 100;
               return (
                 <div key={sh} className="mb-1.5 last:mb-0">
                   <div className="flex justify-between text-slate-500">
