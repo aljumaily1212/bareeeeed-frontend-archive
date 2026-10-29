@@ -68,6 +68,8 @@ export function Navbar() {
           {/* Customers: their account (same as the mobile app), or the customer login. */}
           <Link
             href={isCustomer ? "/account" : "/account/login"}
+            // On phones only the icon shows, so the link keeps its name for screen readers.
+            aria-label={isCustomer ? t("landing.nav.account") : t("landing.nav.customer")}
             className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-brand-700"
           >
             <UserRound className="h-4 w-4" aria-hidden />
@@ -76,6 +78,7 @@ export function Navbar() {
           {/* Logged-in staff go straight to the dashboard; everyone else sees "Staff login". */}
           <Link
             href={isStaff ? "/shipments/requests" : "/login"}
+            aria-label={isStaff ? t("landing.nav.dashboard") : t("landing.nav.staff")}
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-50 transition-colors hover:bg-slate-700"
           >
             {isStaff ? (

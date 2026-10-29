@@ -82,7 +82,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <WarehouseSelect />
         </div>
 
-        <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:px-3">
+        <nav className="flex gap-1 overflow-x-auto scrollbar-thin px-2 pb-2 md:flex-col md:px-3">
           {NAV.map((item) => {
             const active = pathname === item.href;
             return (

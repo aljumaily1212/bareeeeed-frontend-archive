@@ -90,7 +90,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
         </div>
 
         {/* Tabs, like the bottom bar of the mobile app. `replace` keeps Back going to the landing page. */}
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2">
+        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto scrollbar-thin px-4 pb-2">
           {NAV.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (

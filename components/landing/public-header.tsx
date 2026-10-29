@@ -23,6 +23,7 @@ export function PublicHeader() {
           <LanguageSwitch />
           <Link
             href={isCustomer ? "/account" : "/account/register"}
+            aria-label={t(isCustomer ? "tutorial.cta.account" : "tutorial.cta.register")}
             className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
           >
             <UserPlus className="size-4" aria-hidden />

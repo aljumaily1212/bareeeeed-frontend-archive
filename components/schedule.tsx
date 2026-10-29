@@ -94,7 +94,7 @@ export function SlotForm({
     <div className="mt-3 space-y-3">
       <p className="text-sm text-slate-600">{t("schedule.pickHint")}</p>
       {/* Days */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto scrollbar-thin pb-1">
         {days.map((d) => {
           const full = SHIFTS.every((sh) => !d[sh].available && !isMine(d.date, sh));
           return (
@@ -163,7 +163,7 @@ export function ScheduleCapacity({ city }: { city: string }) {
         {t("schedule.capacity")} · {warehouse ? warehouseName(warehouse, locale) : city}
       </h2>
       <p className="mb-3 text-xs text-slate-500">{t("schedule.capacityHint")}</p>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 overflow-x-auto scrollbar-thin pb-1">
         {state.data.map((d) => (
           <div key={d.date} className="min-w-36 shrink-0 rounded-lg border border-slate-200 bg-white p-3 text-xs">
             <p className="mb-2 font-semibold text-slate-800">{dayLabel(d.date, locale)}</p>

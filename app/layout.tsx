@@ -4,6 +4,7 @@ import { Toaster } from "@/components/toaster";
 import { bootScript, DEFAULT_LOCALE } from "@/lib/boot";
 import { LocaleSync } from "@/lib/i18n";
 import { ThemeSync } from "@/lib/theme";
+import { TitleSync } from "@/components/title-sync";
 import "./globals.css";
 
 // One font for both Arabic and English.
@@ -13,9 +14,9 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
 });
 
+// No title here: TitleSync writes each page's own <title> in the chosen language.
 export const metadata: Metadata = {
-  title: "Bareeeeed Dashboard",
-  description: "Warehouse staff dashboard for Bareeeeed — US PO box & shipping to Iraq",
+  description: "عنوانك الأمريكي الخاص: اشترِ من المتاجر الأمريكية، ونوصل طرودك لباب بيتك بالعراق. Your own US address, delivered to your door in Iraq.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full font-sans">
         <LocaleSync />
         <ThemeSync />
+        <TitleSync />
         {children}
         <Toaster />
       </body>

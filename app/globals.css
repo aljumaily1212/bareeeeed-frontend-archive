@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* A thin scrollbar in the site's colours (instead of the browser's grey one) for strips that scroll sideways. */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-brand-300) transparent;
+}
+
 /* The hand cursor on everything you can click or pick; the "not allowed" sign on disabled controls. */
 @layer base {
   button:not(:disabled),

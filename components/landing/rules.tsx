@@ -31,7 +31,7 @@ export function RulesPage() {
           {/* Contents: a sticky list on big screens, a row of chips on phones. */}
           <nav aria-label={t("rules.contents")} className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             <p className="mb-3 text-sm font-semibold text-slate-500">{t("rules.contents")}</p>
-            <ol className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
+            <ol className="-mx-4 flex gap-2 overflow-x-auto scrollbar-thin px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
               {RULES.map((r, i) => (
                 <li key={i} className="shrink-0">
                   <a
