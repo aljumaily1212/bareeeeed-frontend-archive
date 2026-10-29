@@ -58,7 +58,7 @@ http.interceptors.response.use(
   (res: AxiosResponse<ApiEnvelope<unknown>>) => {
     const body = res.data;
     if (body && body.success === false) {
-      throw new ApiError(res.status, body.message, body.errors);
+      throw new ApiError(res.status, body.message, body.errors, undefined, body.code);
     }
     // Pages receive only `data`, never the envelope.
     return { ...res, data: body?.success ? body.data : body };
@@ -84,8 +84,9 @@ http.interceptors.response.use(
     }
     const message = data && data.success === false ? data.message : "";
     const errors = data && data.success === false ? data.errors : undefined;
+    const code = data && data.success === false ? data.code : undefined;
     // 429 = too many tries (e.g. 5 wrong passwords). The server says how long to wait in Retry-After.
     const retryAfter = Number(err.response.headers["retry-after"]) || undefined;
-    throw new ApiError(status, message, errors, retryAfter);
+    throw new ApiError(status, message, errors, retryAfter, code);
   },
 );

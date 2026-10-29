@@ -81,6 +81,9 @@ export function errorText(err: unknown, t: TFunction): string {
     if (err.status === NETWORK_ERROR) return t("error.network");
     // Locked out for a while: say exactly how long (clearer than a generic server message).
     if (err.status === 429 && err.retryAfter) return t("error.429", { s: err.retryAfter });
+    // A code we know → our own words (same style as the rest of the site); otherwise the API's message.
+    const coded = `apiError.${err.code}` as MessageKey;
+    if (err.code && coded in en) return t(coded);
     if (err.message) return err.message;
     const key = `error.${err.status}` as MessageKey;
     return key in en ? t(key) : t("error.generic");

@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { saveSession, useIsCustomer } from "@/lib/auth";
 import { errorText, useT } from "@/lib/i18n";
-import { registerSchema, type RegisterForm } from "@/lib/validation";
+import { LIMITS, registerSchema, type RegisterForm } from "@/lib/validation";
 import { AuthShell } from "@/components/account";
 import { Button, Field, FieldError, Input, buttonClass } from "@/components/common";
 
@@ -58,13 +58,13 @@ export default function RegisterPage() {
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <Field label={t("users.form.name")} error={errors.name?.message}>
-          <Input autoComplete="name" invalid={!!errors.name} {...register("name")} />
+          <Input autoComplete="name" invalid={!!errors.name} maxLength={LIMITS.name} {...register("name")} />
         </Field>
         <Field label={t("login.phone")} error={errors.phone?.message}>
           <Input type="tel" inputMode="numeric" dir="ltr" autoComplete="tel" placeholder="07XXXXXXXXX" invalid={!!errors.phone} {...register("phone")} />
         </Field>
         <Field label={t("login.password")} error={errors.password?.message} hint={t("users.form.passwordHint")}>
-          <Input type="password" dir="ltr" autoComplete="new-password" invalid={!!errors.password} {...register("password")} />
+          <Input type="password" dir="ltr" autoComplete="new-password" invalid={!!errors.password} maxLength={LIMITS.password} {...register("password")} />
         </Field>
         <Field label={t("users.form.confirmPassword")} error={errors.confirm?.message}>
           <Input type="password" dir="ltr" autoComplete="new-password" invalid={!!errors.confirm} {...register("confirm")} />

@@ -6,7 +6,7 @@ export type Role = "customer" | "staff" | "driver";
 /** Every API response is wrapped in this envelope. */
 export type ApiEnvelope<T> =
   | { success: true; data: T; message: string }
-  | { success: false; message: string; errors?: Record<string, unknown> };
+  | { success: false; message: string; code?: string; errors?: Record<string, unknown> };
 
 /** One page of a long list (GET /shipments). Max page_size is 100. */
 export interface Paginated<T> {
