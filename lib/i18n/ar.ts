@@ -432,6 +432,7 @@ export const ar: Record<MessageKey, string> = {
   "account.howToUse": "كيف أستخدمه؟",
   "account.seeAll": "عرض الكل",
   "account.live": "مباشر",
+  "account.menu": "حسابك",
   "account.updatedAt": "آخر تحديث {time}",
   "toast.codeReady": "خرجت الشحنة #{id} للتوصيل. رمز التوصيل: {code}",
   "map.pin": "موقع البيت على الخريطة",

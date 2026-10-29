@@ -430,6 +430,7 @@ export const en = {
   "account.howToUse": "How do I use it?",
   "account.seeAll": "See all",
   "account.live": "Live",
+  "account.menu": "Your account",
   "account.updatedAt": "updated {time}",
   "toast.codeReady": "Shipment #{id} is out for delivery. Your delivery code: {code}",
   "map.pin": "The house on the map",

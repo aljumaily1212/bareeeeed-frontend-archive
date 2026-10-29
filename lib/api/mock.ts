@@ -11,6 +11,7 @@ import type {
   Address,
   CityRate,
   DeletionCheck,
+  Profile,
   CreatePackageRequest,
   CreateUserRequest,
   DeliveryShift,
@@ -609,6 +610,23 @@ export const mockApi: Api = {
     if (!user) return loggedOut();
     profilePhotos.delete(user.id);
     return wait(undefined);
+  },
+
+  myProfile: () => {
+    const id = Number(getToken()?.replace("mock-token-", ""));
+    const user = users.find((u) => u.id === id);
+    if (!user) return loggedOut();
+    return wait<Profile>(
+      {
+        id: user.id,
+        name: user.name,
+        phone: user.phone,
+        role: user.role,
+        photo_url: profilePhotos.get(user.id) ?? null,
+        po_box_number: boxOf(user.id),
+      },
+      300,
+    );
   },
 
   deletionCheck: () => {

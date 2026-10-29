@@ -8,6 +8,7 @@ import type {
   CreateUserRequest,
   Address,
   DeletionCheck,
+  Profile as ProfileOut,
   DeliveryShift,
   DeliverySlotDay,
   FailReason,
@@ -280,6 +281,9 @@ export const httpApi = {
   removeMyPhoto: () => http.delete<null>("/me/photo").then(() => undefined),
 
   /** Can the account be deleted now? Not while packages wait in the warehouse or shipments are on the way. */
+  /** The logged-in account's name, phone and photo (for the account circle in the header). */
+  myProfile: () => http.get<ProfileOut>("/me").then((r) => r.data),
+
   deletionCheck: () => http.get<DeletionCheck>("/me/deletion-check").then((r) => r.data),
 
   /** DELETE /me: the customer deletes their own account. The password confirms it. */

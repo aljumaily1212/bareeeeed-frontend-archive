@@ -8,6 +8,8 @@ import { api } from "@/lib/api";
 import { clearSession, useSession } from "@/lib/auth";
 import { USE_MOCK } from "@/lib/config";
 import { useT, type MessageKey } from "@/lib/i18n";
+import { useLoad } from "@/lib/useLoad";
+import { AccountMenu } from "@/components/account";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -33,6 +35,9 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const isPublic = PUBLIC.includes(pathname);
   const allowed = session?.user.role === "customer";
   const [leaving, setLeaving] = useState(false);
+  // The real name and photo come from GET /me (the login only gives the role). Loaded again on every page,
+  // so a new photo from the profile page shows up here too.
+  const { state: profile } = useLoad(() => (allowed && !isPublic ? api.myProfile() : Promise.resolve(null)), pathname);
 
   // Not logged in as a customer (or the session expired) → customer login.
   useEffect(() => {
@@ -71,14 +76,16 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             )}
           </div>
           <div className="flex items-center gap-2">
-            <span className="hidden text-sm text-slate-600 sm:inline" dir="auto">
-              {session.user.name}
-            </span>
             <ThemeToggle />
             <LanguageSwitch />
             <button onClick={logout} className={buttonClass("danger")}>
               {t("nav.logout")}
             </button>
+            <AccountMenu
+              name={(profile.status === "success" && profile.data?.name) || session.user.name}
+              phone={(profile.status === "success" && profile.data?.phone) || session.user.phone}
+              photoUrl={profile.status === "success" ? profile.data?.photo_url : null}
+            />
           </div>
         </div>
 

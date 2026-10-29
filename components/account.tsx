@@ -1,6 +1,9 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
+import { Popover } from "radix-ui";
+import { UserRound } from "lucide-react";
 import { api, type Package } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { shortDate } from "@/components/common";
@@ -87,5 +90,68 @@ export function Avatar({ name, photoUrl, size = 48 }: { name: string; photoUrl?:
     >
       {name.trim().charAt(0).toUpperCase() || "?"}
     </span>
+  );
+}
+
+/**
+ * The account circle in the header: the photo, or the first letter of the name. Hovering (or tapping, on a
+ * phone) opens a small card with the full name, the phone number and a link to the account page.
+ */
+export function AccountMenu({ name, phone, photoUrl }: { name: string; phone: string; photoUrl?: string | null }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  // A short wait before closing, so the mouse can move from the circle onto the card.
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const show = () => {
+    if (closing.current) clearTimeout(closing.current);
+    setOpen(true);
+  };
+  const hide = () => {
+    closing.current = setTimeout(() => setOpen(false), 150);
+  };
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        aria-label={t("account.menu")}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        className="rounded-full outline-none ring-brand-200 transition-shadow hover:ring-2 focus-visible:ring-2 data-[state=open]:ring-2"
+      >
+        <Avatar name={name} photoUrl={photoUrl} size={36} />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={8}
+          onMouseEnter={show}
+          onMouseLeave={hide}
+          // Opening on hover must not move the keyboard focus into the card.
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="z-50 w-64 rounded-xl outline-none bg-popover p-4 text-popover-foreground shadow-lg ring-1 ring-foreground/10 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+        >
+          <div className="flex items-center gap-3">
+            <Avatar name={name} photoUrl={photoUrl} size={44} />
+            <div className="min-w-0">
+              <p className="truncate font-semibold" dir="auto">
+                {name}
+              </p>
+              <p className="text-sm text-muted-foreground" dir="ltr">
+                {phone}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/account/profile"
+            replace
+            onClick={() => setOpen(false)}
+            className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
+          >
+            <UserRound className="size-4" aria-hidden />
+            {t("account.nav.profile")}
+          </Link>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
