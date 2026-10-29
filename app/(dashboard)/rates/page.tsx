@@ -29,11 +29,11 @@ export default function RatesPage() {
   );
 }
 
-// Grid: city | price per kg | delivery fee | remove button
-const ROW = "grid grid-cols-[1fr_96px_96px_40px] items-start gap-2 sm:grid-cols-[1fr_140px_140px_40px] sm:gap-3";
+// Grid: city | price per kg | delivery fee
+const ROW = "grid grid-cols-[minmax(0,1fr)_96px_96px] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_140px_140px] sm:gap-3";
 
 function RatesForm({ initial }: { initial: CityRate[] }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [saved, setSaved] = useState<CityRate[]>(initial);
 
   const {
@@ -43,7 +43,8 @@ function RatesForm({ initial }: { initial: CityRate[] }) {
     reset,
     formState: { errors, isSubmitting },
   } = useForm<RatesFormValues>({ resolver: zodResolver(ratesSchema), defaultValues: { cities: initial } });
-  const { fields, append, remove } = useFieldArray({ control, name: "cities" });
+  // The cities are fixed (the four warehouses): only their prices change, they can't be added, renamed or removed.
+  const { fields } = useFieldArray({ control, name: "cities" });
 
   async function onSubmit(values: RatesFormValues) {
     try {
@@ -67,16 +68,12 @@ function RatesForm({ initial }: { initial: CityRate[] }) {
               <span>{t("rates.city")}</span>
               <span>{t("rates.pricePerKg")}</span>
               <span>{t("rates.deliveryFee")}</span>
-              <span />
             </div>
             {fields.map((field, i) => {
               const rowErrors = errors.cities?.[i];
               return (
                 <div key={field.id} className={ROW}>
-                  <div>
-                    <Input aria-label={t("rates.city")} invalid={!!rowErrors?.city} {...register(`cities.${i}.city`)} />
-                    <FieldError error={rowErrors?.city?.message} />
-                  </div>
+                  <p className="flex h-9 min-w-0 items-center truncate font-medium text-slate-800">{cityName(field, locale)}</p>
                   <div>
                     <Input
                       aria-label={t("rates.pricePerKg")}
@@ -95,22 +92,10 @@ function RatesForm({ initial }: { initial: CityRate[] }) {
                     />
                     <FieldError error={rowErrors?.delivery_fee?.message} />
                   </div>
-                  <Button
-                    type="button"
-                    variant="danger"
-                    className="!px-2"
-                    aria-label={t("rates.remove", { city: field.city })}
-                    onClick={() => remove(i)}
-                  >
-                    ✕
-                  </Button>
                 </div>
               );
             })}
             <FieldError error={errors.cities?.root?.message ?? errors.cities?.message} />
-            <Button type="button" variant="ghost" onClick={() => append({ city: "", price_per_kg: NaN, delivery_fee: NaN })}>
-              + {t("rates.addCity")}
-            </Button>
           </div>
 
           <Button type="submit" className="mt-6" loading={isSubmitting}>

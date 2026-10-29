@@ -210,8 +210,6 @@ export const ar: Record<MessageKey, string> = {
   "rates.description": "سعر الكيلوغرام وأجرة التوصيل إلى المنزل لكل مدينة.",
   "rates.city": "المدينة",
   "rates.pricePerKg": "سعر الكيلوغرام",
-  "rates.addCity": "إضافة مدينة",
-  "rates.remove": "حذف {city}",
   "rates.deliveryFee": "أجرة التوصيل",
   "rates.save": "حفظ الأسعار",
   "rates.check": "حاسبة السعر",
