@@ -37,7 +37,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const [leaving, setLeaving] = useState(false);
   // The real name and photo come from GET /me (the login only gives the role). Loaded again on every page,
   // so a new photo from the profile page shows up here too.
-  const { state: profile } = useLoad(() => (allowed && !isPublic ? api.myProfile() : Promise.resolve(null)), pathname);
+  // The key includes `allowed`: on a fresh load the session is not known on the first render, so it loads again once it is.
+  const { state: profile } = useLoad(() => (allowed && !isPublic ? api.myProfile() : Promise.resolve(null)), `${pathname}|${allowed}`);
 
   // Not logged in as a customer (or the session expired) → customer login.
   useEffect(() => {
