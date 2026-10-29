@@ -181,12 +181,12 @@ export default function AccountHomePage() {
               <div key={r.city} className="rounded-xl border border-slate-200 bg-white p-4">
                 <p className="font-semibold">{cityName(r, locale)}</p>
                 <p className="mt-2 text-sm text-slate-500">{t("rates.pricePerKg")}</p>
-                <p className="font-medium" dir="ltr">
-                  {money(r.price_per_kg, locale)}
+                <p className="font-medium">
+                  <span dir="ltr">{money(r.price_per_kg, locale)}</span>
                 </p>
                 <p className="mt-1 text-sm text-slate-500">{t("rates.deliveryFee")}</p>
-                <p className="font-medium" dir="ltr">
-                  {money(r.delivery_fee, locale)}
+                <p className="font-medium">
+                  <span dir="ltr">{money(r.delivery_fee, locale)}</span>
                 </p>
               </div>
             ))}

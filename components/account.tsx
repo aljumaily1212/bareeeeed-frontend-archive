@@ -136,8 +136,8 @@ export function AccountMenu({ name, phone, photoUrl }: { name: string; phone: st
               <p className="truncate font-semibold" dir="auto">
                 {name}
               </p>
-              <p className="text-sm text-muted-foreground" dir="ltr">
-                {phone}
+              <p className="text-sm text-muted-foreground">
+                <span dir="ltr">{phone}</span>
               </p>
             </div>
           </div>

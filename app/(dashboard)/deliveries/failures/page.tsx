@@ -72,9 +72,9 @@ export default function FailedDeliveriesPage() {
                       #{s.id} · {customerName(s, t)}
                     </p>
                     {s.customer_phone && (
-                      <p className="flex items-center gap-1 text-sm text-slate-500" dir="ltr">
+                      <p className="flex items-center gap-1 text-sm text-slate-500">
                         <Phone className="size-3.5" aria-hidden />
-                        {s.customer_phone}
+                        <span dir="ltr">{s.customer_phone}</span>
                       </p>
                     )}
                     <p className="text-sm text-slate-500">
