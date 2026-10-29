@@ -38,7 +38,7 @@ export function TableSkeleton({ rows = 4, cols = 6 }: { rows?: number; cols?: nu
 export function BoardSkeleton({ columns = 5 }: { columns?: number }) {
   return (
     <Loading>
-      <div className="-mx-4 overflow-x-auto px-4 pb-2">
+      <div className="-mx-4 overflow-x-auto scrollbar-thin px-4 pb-2">
         <div className="grid min-w-[1000px] grid-cols-5 gap-3">
           {Array.from({ length: columns }, (_, c) => (
             <div key={c} className="space-y-2 rounded-xl bg-slate-100 p-3">

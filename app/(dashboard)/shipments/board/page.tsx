@@ -165,7 +165,7 @@ export default function ShipmentBoardPage() {
         </div>
       )}
 
-      <div className="-mx-4 overflow-x-auto px-4 pb-2">
+      <div className="-mx-4 overflow-x-auto scrollbar-thin px-4 pb-2">
         <div className="grid min-w-[1080px] grid-cols-6 gap-2">
           {COLUMNS.map((col) => {
             const cards = items.filter(col.has);
