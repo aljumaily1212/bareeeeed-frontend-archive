@@ -161,17 +161,19 @@ export function timeOnly(ms: number, locale: Locale) {
   return new Date(ms).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-/** Green pulsing dot + "Live · updated 10:42:05" for pages that refresh themselves. */
+/** A small pulsing green dot + "Live" for pages that refresh themselves; the last update time is in the tooltip. */
 export function LiveBadge({ updatedAt }: { updatedAt: number | null }) {
   const { t, locale } = useT();
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+    <span
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
+      title={updatedAt !== null ? t("account.updatedAt", { time: timeOnly(updatedAt, locale) }) : undefined}
+    >
       <span className="relative flex size-2" aria-hidden>
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
         <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
       </span>
       {t("account.live")}
-      {updatedAt !== null && <span className="text-emerald-600/80">· {t("account.updatedAt", { time: timeOnly(updatedAt, locale) })}</span>}
     </span>
   );
 }
