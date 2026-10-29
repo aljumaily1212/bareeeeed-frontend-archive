@@ -17,6 +17,12 @@ const item = {
   hidden: { opacity: 0, y: 24 },
   show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
 };
+// The heading is the biggest thing on the first screen: it shows at once (no fade, which waits for the
+// JavaScript and makes the page look slow on phones) and only slides into place.
+const heading = {
+  hidden: { y: 24 },
+  show: { y: 0, transition: { duration: 0.7, ease: EASE } },
+};
 
 export function Hero() {
   const { t } = useT();
@@ -38,7 +44,7 @@ export function Hero() {
             {t("landing.hero.badge")}
           </motion.span>
 
-          <motion.h1 variants={item} className="mt-6 text-4xl leading-tight font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+          <motion.h1 variants={heading} className="mt-6 text-4xl leading-tight font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
             {t("landing.hero.title1")}
             <br />
             <span className="text-brand-600">
