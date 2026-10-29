@@ -41,25 +41,18 @@ export function Journey() {
 
           <ol className="relative grid grid-cols-5 gap-2">
             {STEPS.map((s, i) => (
-              <motion.li
-                key={s.status}
-                className="flex flex-col items-center text-center"
-                initial={{ opacity: 0.35 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true, amount: 0.6 }}
-                transition={{ delay: 0.2 + i * STEP_DELAY, duration: 0.3 }}
-              >
+              <li key={s.status} className="flex flex-col items-center text-center">
                 <motion.span
                   className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-[#1e293b]"
-                  initial={{ scale: 0.8, backgroundColor: "#1e293b" }}
-                  whileInView={{ scale: [0.8, 1.15, 1], backgroundColor: "#4f46e5" }}
+                  initial={{ scale: 0.8, opacity: 0.35, backgroundColor: "#1e293b" }}
+                  whileInView={{ scale: [0.8, 1.15, 1], opacity: 1, backgroundColor: "#4f46e5" }}
                   viewport={{ once: true, amount: 0.6 }}
                   transition={{ delay: 0.2 + i * STEP_DELAY, duration: 0.5, ease: EASE }}
                 >
                   <s.icon className="h-6 w-6" aria-hidden />
                 </motion.span>
                 <span className="mt-3 text-xs font-medium text-white/85 sm:text-sm">{t(`landing.status.${s.status}`)}</span>
-              </motion.li>
+              </li>
             ))}
           </ol>
         </div>

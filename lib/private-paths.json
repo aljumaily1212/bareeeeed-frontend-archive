@@ -1,0 +1,11 @@
+[
+  "/account",
+  "/login",
+  "/packages",
+  "/shipments",
+  "/deliveries",
+  "/warehouses",
+  "/rates",
+  "/analytics",
+  "/users"
+]
