@@ -154,8 +154,8 @@ function AssignDriver() {
                         #{s.id} · {customerName(s, t)}
                       </p>
                       {s.customer_phone && (
-                        <p className="text-sm text-slate-500" dir="ltr">
-                          {s.customer_phone}
+                        <p className="text-sm text-slate-500">
+                          <span dir="ltr">{s.customer_phone}</span>
                         </p>
                       )}
                       <p className="text-sm text-slate-500">

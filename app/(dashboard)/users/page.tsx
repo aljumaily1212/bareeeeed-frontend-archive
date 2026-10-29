@@ -175,8 +175,8 @@ export default function UsersPage() {
                             </span>
                           )}
                         </p>
-                        <p className="text-xs text-muted-foreground" dir="ltr">
-                          {u.phone}
+                        <p className="text-xs text-muted-foreground">
+                          <span dir="ltr">{u.phone}</span>
                         </p>
                       </div>
                     </div>

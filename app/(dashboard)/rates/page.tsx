@@ -139,11 +139,13 @@ function PriceCheck({ rates }: { rates: CityRate[] }) {
       </div>
       {valid ? (
         <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
-          <p className="text-slate-500" dir="ltr">
-            {w} kg × {money(rate.price_per_kg, locale)} + {money(rate.delivery_fee, locale)}
+          <p className="text-slate-500">
+            <span dir="ltr">
+              {w} kg × {money(rate.price_per_kg, locale)} + {money(rate.delivery_fee, locale)}
+            </span>
           </p>
-          <p className="mt-1 text-xl font-semibold" dir="ltr">
-            {money(Math.round(w * rate.price_per_kg + rate.delivery_fee), locale)}
+          <p className="mt-1 text-xl font-semibold">
+            <span dir="ltr">{money(Math.round(w * rate.price_per_kg + rate.delivery_fee), locale)}</span>
           </p>
         </div>
       ) : (

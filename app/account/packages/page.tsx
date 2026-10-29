@@ -210,11 +210,13 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
               <p className="text-slate-500">{t("account.ship.price")}</p>
               {quote.status === "success" && quote.data ? (
                 <>
-                  <p className="text-xs text-slate-500" dir="ltr">
-                    {quote.data.weight_kg} kg × {money(quote.data.price_per_kg, locale)} + {money(quote.data.delivery_fee, locale)}
+                  <p className="text-xs text-slate-500">
+                    <span dir="ltr">
+                      {quote.data.weight_kg} kg × {money(quote.data.price_per_kg, locale)} + {money(quote.data.delivery_fee, locale)}
+                    </span>
                   </p>
-                  <p className="mt-1 text-xl font-semibold" dir="ltr">
-                    {money(quote.data.price, locale)}
+                  <p className="mt-1 text-xl font-semibold">
+                    <span dir="ltr">{money(quote.data.price, locale)}</span>
                   </p>
                 </>
               ) : quote.status === "error" ? (
