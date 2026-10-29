@@ -23,7 +23,7 @@ import {
 import { useIsCustomer } from "@/lib/auth";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { PROHIBITED_RULE } from "@/lib/rules";
-import { EASE, Reveal } from "./motion-helpers";
+import { EASE, Reveal, scrollToSection } from "./motion-helpers";
 import { PublicHeader } from "./public-header";
 import { buttonClass } from "@/components/common";
 
@@ -109,6 +109,7 @@ export function TutorialPage() {
                 <motion.li key={s.title} variants={{ hidden: { opacity: 0, scale: 0.8 }, show: { opacity: 1, scale: 1 } }}>
                   <a
                     href={`#step-${i + 1}`}
+                    onClick={scrollToSection}
                     className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm transition-colors hover:border-brand-300 hover:text-brand-700"
                   >
                     <span className="inline-flex size-5 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">

@@ -16,6 +16,9 @@ export function scrollToSection(e: MouseEvent<HTMLAnchorElement>) {
   e.preventDefault();
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  // The address shows the section (so the link can be shared), but it REPLACES the page in the history:
+  // Back leaves the page instead of going through every section that was clicked.
+  history.replaceState(history.state, "", `#${id}`);
 }
 
 /** Fades + slides its content in when it scrolls into view (once). */
