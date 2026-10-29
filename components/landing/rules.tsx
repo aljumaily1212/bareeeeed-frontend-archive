@@ -7,7 +7,7 @@ import { ScrollText, ShieldAlert } from "lucide-react";
 import { useIsCustomer } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { PROHIBITED_RULE, RULES } from "@/lib/rules";
-import { EASE, Reveal } from "./motion-helpers";
+import { EASE, Reveal, scrollToSection } from "./motion-helpers";
 import { PublicHeader } from "./public-header";
 
 /** Rules & Regulations: the same 12 clauses as the Flutter app, with a list of contents to jump to each one. */
@@ -36,6 +36,7 @@ export function RulesPage() {
                 <li key={i} className="shrink-0">
                   <a
                     href={`#rule-${i + 1}`}
+                    onClick={scrollToSection}
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors lg:whitespace-normal ${
                       i + 1 === PROHIBITED_RULE
                         ? "bg-red-50 font-medium text-red-700 hover:bg-red-100"
