@@ -13,6 +13,7 @@ import { ROLE_PERMISSIONS, ROLES, blockedReason, type UserAction } from "@/lib/p
 import { cn } from "@/lib/utils";
 import { ZONES, zoneLabel, zoneName } from "@/lib/zones";
 import {
+  LIMITS,
   passwordResetSchema,
   userCreateSchema,
   userEditSchema,
@@ -343,13 +344,13 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
         </DialogHeader>
         <form id="create-user" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
           <Field label={t("users.form.name")} error={errors.name?.message}>
-            <Input invalid={!!errors.name} autoComplete="off" {...register("name")} />
+            <Input invalid={!!errors.name} autoComplete="off" maxLength={LIMITS.name} {...register("name")} />
           </Field>
           <Field label={t("users.form.phone")} error={errors.phone?.message}>
             <Input dir="ltr" inputMode="tel" placeholder="07XXXXXXXXX" invalid={!!errors.phone} autoComplete="off" {...register("phone")} />
           </Field>
           <Field label={t("users.form.password")} error={errors.password?.message} hint={t("users.form.passwordHint")}>
-            <Input type="password" dir="ltr" invalid={!!errors.password} autoComplete="new-password" {...register("password")} />
+            <Input type="password" dir="ltr" invalid={!!errors.password} autoComplete="new-password" maxLength={LIMITS.password} {...register("password")} />
           </Field>
           <Field label={t("users.form.role")}>
             <Select {...register("role")}>
@@ -414,7 +415,7 @@ function EditUserDialog({
         </DialogHeader>
         <form id="edit-user" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
           <Field label={t("users.form.name")} error={errors.name?.message}>
-            <Input invalid={!!errors.name} {...register("name")} />
+            <Input invalid={!!errors.name} maxLength={LIMITS.name} {...register("name")} />
           </Field>
           <Field label={t("users.form.phone")} error={errors.phone?.message}>
             <Input dir="ltr" inputMode="tel" invalid={!!errors.phone} {...register("phone")} />
@@ -469,7 +470,7 @@ function ResetPasswordDialog({ user, onClose, onDone }: { user: ManagedUser; onC
         </DialogHeader>
         <form id="reset-password" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
           <Field label={t("users.form.password")} error={errors.password?.message} hint={t("users.form.passwordHint")}>
-            <Input type="password" dir="ltr" invalid={!!errors.password} autoComplete="new-password" {...register("password")} />
+            <Input type="password" dir="ltr" invalid={!!errors.password} autoComplete="new-password" maxLength={LIMITS.password} {...register("password")} />
           </Field>
           <Field label={t("users.form.confirmPassword")} error={errors.confirm?.message}>
             <Input type="password" dir="ltr" invalid={!!errors.confirm} autoComplete="new-password" {...register("confirm")} />

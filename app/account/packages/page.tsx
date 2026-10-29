@@ -11,7 +11,7 @@ import { cityName } from "@/lib/display";
 import { pinInCity, type Pin } from "@/lib/geo";
 import { errorText, useT } from "@/lib/i18n";
 import { useLoad } from "@/lib/useLoad";
-import { shippingSchema, type ShippingForm } from "@/lib/validation";
+import { LIMITS, shippingSchema, type ShippingForm } from "@/lib/validation";
 import { PackageInfo } from "@/components/account";
 import { MapPicker } from "@/components/map-picker";
 import { CardsSkeleton } from "@/components/skeleton";
@@ -177,7 +177,7 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
             </Select>
           </Field>
           <Field label={t("account.ship.address")} error={errors.address?.message}>
-            <Input placeholder={t("account.ship.addressHint")} invalid={!!errors.address} {...register("address")} />
+            <Input placeholder={t("account.ship.addressHint")} invalid={!!errors.address} maxLength={LIMITS.address} {...register("address")} />
           </Field>
           {/* Not a <label> like the fields above: a click on the map would be passed on to the "My location" button. */}
           <div className="space-y-2">

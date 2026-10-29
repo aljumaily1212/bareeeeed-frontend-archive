@@ -9,6 +9,9 @@ const msg = (key: MessageKey) => key;
 
 export const MAX_PHOTO_MB = 5;
 
+/** The API's limits (from its /docs), so a form never sends something the API would refuse. Also used as maxLength. */
+export const LIMITS = { name: 100, password: 128, poBox: 20, address: 200, packageKg: 100, boxKg: 1000, rate: 1_000_000 } as const;
+
 // ---------- Login ----------
 
 export const loginSchema = z.object({
@@ -44,8 +47,8 @@ const packageSize = z
   });
 
 export const packageSchema = z.object({
-  po_box_number: z.string().trim().min(1, msg("v.required")),
-  weight_kg: z.number({ error: msg("v.number") }).positive(msg("v.positive")).max(100, msg("v.weightMax")),
+  po_box_number: z.string().trim().min(1, msg("v.required")).max(LIMITS.poBox, msg("v.poBoxMax")),
+  weight_kg: z.number({ error: msg("v.number") }).positive(msg("v.positive")).max(LIMITS.packageKg, msg("v.weightMax")),
   size: packageSize,
   photo: z
     .custom<File>(isFile, { error: msg("v.photoRequired") })
@@ -55,16 +58,17 @@ export const packageSchema = z.object({
 export type PackageForm = z.infer<typeof packageSchema>;
 
 // The one box a shipment is packed in: all its packages go together, weighed and measured again.
+// A merged box can be heavier than one package, so its limit is the API's 1000 kg.
 export const boxSchema = z.object({
-  weight_kg: z.number({ error: msg("v.number") }).positive(msg("v.positive")).max(100, msg("v.weightMax")),
+  weight_kg: z.number({ error: msg("v.number") }).positive(msg("v.positive")).max(LIMITS.boxKg, msg("v.boxWeightMax")),
   size: packageSize,
 });
 export type BoxForm = z.infer<typeof boxSchema>;
 
 // ---------- Rates ----------
 
-// One row per city. The API only accepts whole numbers of 0 or more.
-const wholeNumber = z.number({ error: msg("v.number") }).int(msg("v.int")).min(0, msg("v.min0"));
+// One row per city. Whole numbers up to 1,000,000; the price per kg must be more than 0, the delivery fee can be 0.
+const wholeNumber = z.number({ error: msg("v.number") }).int(msg("v.int")).min(0, msg("v.min0")).max(LIMITS.rate, msg("v.rateMax"));
 
 export const ratesSchema = z
   .object({
@@ -73,7 +77,7 @@ export const ratesSchema = z
         z.object({
           id: z.number().optional(),
           city: z.string().trim().min(1, msg("v.required")),
-          price_per_kg: wholeNumber,
+          price_per_kg: wholeNumber.refine((n) => n > 0, msg("v.positive")),
           delivery_fee: wholeNumber,
         }),
       )
@@ -94,13 +98,13 @@ export type RatesForm = z.infer<typeof ratesSchema>;
 
 // ---------- Users ----------
 
-// Same rules as the API: name ≥ 2, phone 10–15 digits (optional +), password ≥ 8.
-const userName = z.string().trim().min(2, msg("v.nameMin"));
+// Same rules as the API: name 2–100, phone 10–15 digits (optional +), password 8–128.
+const userName = z.string().trim().min(2, msg("v.nameMin")).max(LIMITS.name, msg("v.nameMax"));
 const userPhone = z
   .string()
   .trim()
   .regex(/^\+?[0-9]{10,15}$/, msg("v.phoneApi"));
-const userPassword = z.string().min(8, msg("v.passwordMin"));
+const userPassword = z.string().min(8, msg("v.passwordMin")).max(LIMITS.password, msg("v.passwordMax"));
 
 // A driver works in one zone (lib/zones.ts); staff accounts have none.
 const driverZone = <T extends { role: string; zone?: string }>(d: T) => d.role !== "driver" || !!d.zone;
@@ -149,6 +153,6 @@ export type RegisterForm = z.infer<typeof registerSchema>;
 // Request shipping: the packages are picked with checkboxes; the form holds the city and the address in Iraq.
 export const shippingSchema = z.object({
   city: z.string().min(1, msg("v.required")),
-  address: z.string().trim().min(5, msg("v.addressMin")).max(200, msg("v.addressMax")),
+  address: z.string().trim().min(5, msg("v.addressMin")).max(LIMITS.address, msg("v.addressMax")),
 });
 export type ShippingForm = z.infer<typeof shippingSchema>;

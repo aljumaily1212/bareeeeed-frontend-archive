@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Package as PackageIcon, Phone, Search, Trash2, UserRound } from "lucide-react";
 import { api, ApiError, type Package, type PoBox } from "@/lib/api";
 import { errorText, useT } from "@/lib/i18n";
-import { MAX_PHOTO_MB, packageSchema, type PackageForm } from "@/lib/validation";
+import { LIMITS, MAX_PHOTO_MB, packageSchema, type PackageForm } from "@/lib/validation";
 import { Button, Card, EmptyState, Field, FieldError, Input, PageHeader } from "@/components/common";
 import {
   AlertDialog,
@@ -121,6 +121,7 @@ export default function ReceivePackagePage() {
                 <Input
                   dir="ltr"
                   placeholder="BRD-100001"
+                  maxLength={LIMITS.poBox}
                   invalid={!!errors.po_box_number || !!lookupError}
                   {...poBoxField}
                   onKeyDown={(e) => {

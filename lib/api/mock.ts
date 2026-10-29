@@ -214,8 +214,8 @@ const withFailure = (s: Shipment): Shipment => ({
 });
 
 const wait = <T>(value: T, ms = 600) => new Promise<T>((r) => setTimeout(() => r(structuredClone(value)), ms));
-const fail = (status: number, message: string, retryAfter?: number) =>
-  new Promise<never>((_, reject) => setTimeout(() => reject(new ApiError(status, message, undefined, retryAfter)), 600));
+const fail = (status: number, message: string, retryAfter?: number, code?: string) =>
+  new Promise<never>((_, reject) => setTimeout(() => reject(new ApiError(status, message, undefined, retryAfter, code)), 600));
 
 // Like the real API: 5 wrong passwords for a phone → 429 for a minute (Retry-After in seconds).
 const LOCK_AFTER = 5;
@@ -308,13 +308,13 @@ export const mockApi: Api = {
   login: ({ phone, password }: LoginRequest) => {
     const lock = wrongTries.get(phone);
     if (lock && lock.until > Date.now()) {
-      return fail(429, "Too many wrong passwords", Math.ceil((lock.until - Date.now()) / 1000));
+      return fail(429, "Too many wrong passwords", Math.ceil((lock.until - Date.now()) / 1000), "too_many_login_attempts");
     }
     const user = users.find((u) => u.phone === phone && u.password === password);
     if (!user) {
       const count = (lock && lock.until <= Date.now() && lock.until > 0 ? 0 : (lock?.count ?? 0)) + 1;
       wrongTries.set(phone, { count, until: count >= LOCK_AFTER ? Date.now() + LOCK_MS : 0 });
-      return fail(401, "Wrong phone number or password");
+      return fail(401, "Wrong phone number or password", undefined, "wrong_login");
     }
     wrongTries.delete(phone);
     if (!user.is_active) return fail(403, "This account is banned");
@@ -439,7 +439,7 @@ export const mockApi: Api = {
     const driver = users.find((u) => u.id === driverId && u.role === "driver");
     if (!s) return fail(404, `Shipment #${id} not found`);
     if (!driver || !driver.is_active) return fail(400, "This driver is not available");
-    if (!s.zone) return fail(400, "Put the shipment in a zone first");
+    if (!s.zone) return fail(400, "Put the shipment in a zone first", undefined, "zone_not_set");
     if (driver.zone !== s.zone) return fail(400, "This driver works in another zone");
     if (s.status !== "arrived_in_iraq") return fail(400, "Only shipments that arrived in Iraq can get a driver");
     if (s.redelivery_needed) return fail(400, "The customer hasn't asked for another delivery yet");
@@ -648,7 +648,7 @@ export const mockApi: Api = {
       packages.some((p) => p.po_box_number === box && p.status === "arrived") ||
       shipments.some((s) => s.customer_id === user.id && s.status !== "delivered")
     ) {
-      return fail(409, "You still have open orders");
+      return fail(409, "You still have open orders", undefined, "account_has_open_orders");
     }
     users.splice(users.indexOf(user), 1);
     delete PO_BOXES[box];
@@ -713,7 +713,7 @@ export const mockApi: Api = {
     if (!rates.some((r) => r.city === body.city)) return fail(400, "We don't deliver to this city yet");
     if (body.payment_method !== "cash") return fail(400, "Only cash on delivery is available for now");
     if (body.latitude == null || body.longitude == null) return fail(422, "Drop a pin on the map for the delivery address");
-    if (!pinInCity(body, body.city)) return fail(400, "The pin is outside the chosen city");
+    if (!pinInCity(body, body.city)) return fail(400, "The pin is outside the chosen city", undefined, "pin_outside_city");
     const weight = Math.round(chosen.reduce((sum, p) => sum + p.weight_kg, 0) * 100) / 100;
     const s: Shipment = {
       id: nextShipmentId++,
