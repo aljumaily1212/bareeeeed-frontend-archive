@@ -233,6 +233,16 @@ export interface Address {
   photo_url?: string | null;
 }
 
+/** GET /me — the logged-in account: the real name (the login only gives the role), phone and photo. */
+export interface Profile {
+  id: number;
+  name: string;
+  phone: string;
+  role: Role;
+  photo_url: string | null;
+  po_box_number: string | null;
+}
+
 /** GET /me/deletion-check — an account can only be deleted when nothing of it is still with us. */
 export interface DeletionCheck {
   can_delete: boolean;
