@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { api, type MyShipment, type Package, type Shipment, type ShipmentStatus, type TimelineEntry } from "@/lib/api";
 import { amountDue, statusLabel } from "@/lib/display";
 import { errorText, useT, type Locale, type TFunction } from "@/lib/i18n";
+import { SHIFTS, slotLabel } from "@/lib/schedule";
 import { STATUS_FLOW } from "@/lib/status";
 import { HUB_WAREHOUSE, WAREHOUSES, atOwnWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouses";
 import { cn } from "@/lib/utils";
@@ -184,7 +185,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
       </div>
 
       {!!s.merged_from?.length && (
-        <p className="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+        <p className="mt-4 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">
           {t("merge.notice", { ids: s.merged_from.map((id) => `#${id}`).join(", "), id: s.id })}
         </p>
       )}
@@ -254,7 +255,7 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
               </span>
               <div className="text-sm">
                 <p className={`font-medium ${failed ? "text-red-700" : "text-slate-800"}`}>{text}</p>
-                {e.note && <p className="text-slate-500">{e.note}</p>}
+                {noteText(e, t, locale) && <p className="text-slate-500">{noteText(e, t, locale)}</p>}
                 <p className="text-xs text-slate-400">{dateTime(e.at, locale)}</p>
               </div>
             </li>
@@ -290,6 +291,21 @@ function eventText(e: TimelineEntry, t: TFunction, locale: Locale) {
       // The driver's "couldn't deliver" request and staff's answer stay between them.
       return null;
   }
+}
+
+/**
+ * The small line under a tracking step. The API writes some notes for itself in English ("morning 2026-10-30",
+ * "Merged #25"): the time is shown in words, the merge is already explained in the box above. Other notes
+ * (the driver's words after a failed delivery) are shown as they are.
+ */
+function noteText(e: TimelineEntry, t: TFunction, locale: Locale) {
+  if (!e.note) return null;
+  if (e.event === "delivery_scheduled") {
+    const [shift, date] = e.note.split(" ");
+    return SHIFTS.includes(shift as (typeof SHIFTS)[number]) ? slotLabel(date, shift as (typeof SHIFTS)[number], t, locale) : null;
+  }
+  if (e.event === "shipments_merged") return null;
+  return e.note;
 }
 
 /** After a failed delivery: ask for another one. It costs an extra fee, shown before confirming. */
