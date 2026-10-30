@@ -1,8 +1,5 @@
 import type { MessageKey } from "./en";
 
-// النصوص العربية. لوحة الموظفين وحساب الزبون بالفصحى، وصفحة الهبوط باللهجة العراقية.
-// أي مفتاح موجود في en.ts لازم يكون موجود هنا هم.
-
 export const ar: Record<MessageKey, string> = {
   "app.name": "بريييد",
   "app.subtitle": "لوحة المستودع",
@@ -388,7 +385,6 @@ export const ar: Record<MessageKey, string> = {
   "v.addressMin": "اكتب العنوان كاملاً (5 أحرف على الأقل).",
   "v.addressMax": "العنوان طويل جداً (الحد الأقصى 200 حرف).",
 
-  // ---------- منطقة الزبون ----------
   "rules.title": "القواعد والأنظمة وشروط الاستخدام",
   "rules.subtitle": "هذه الشروط نفسها في الموقع والتطبيق. يرجى قراءتها قبل استخدام الخدمة.",
   "rules.contents": "المحتويات",
@@ -503,7 +499,6 @@ export const ar: Record<MessageKey, string> = {
   "fail.refused": "رفض الاستلام",
   "fail.other": "سبب آخر",
 
-  // ---------- صفحة الهبوط ----------
   "landing.nav.customer": "دخول الزبائن",
   "landing.nav.account": "حسابي",
   "landing.nav.how": "شلون يشتغل",

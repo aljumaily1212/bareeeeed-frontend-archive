@@ -19,7 +19,6 @@ export default function CustomerLoginPage() {
   const { t } = useT();
   const isCustomer = useIsCustomer();
   const [error, setError] = useState("");
-  // A staff member typed their account here: show a button to the staff login.
   const [isStaff, setIsStaff] = useState(false);
 
   const {
@@ -28,7 +27,6 @@ export default function CustomerLoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
 
-  // Already logged in as a customer → go to the account.
   useEffect(() => {
     if (isCustomer) router.replace("/account");
   }, [isCustomer, router]);
@@ -43,7 +41,6 @@ export default function CustomerLoginPage() {
         setError(t(res.role === "staff" ? "account.login.isStaff" : "account.login.customersOnly"));
         return;
       }
-      // The login returns only the token and role; the name comes from /me/address on the account page.
       saveSession({ token: res.access_token, refreshToken: res.refresh_token, user: { id: 0, name: values.phone, phone: values.phone, role: res.role } });
       router.replace("/account");
     } catch (err) {

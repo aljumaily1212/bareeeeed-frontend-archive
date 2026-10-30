@@ -12,15 +12,10 @@ import { CardsSkeleton } from "@/components/skeleton";
 import { WarehouseNote } from "@/components/warehouse";
 import { Button, EmptyState, ErrorState, PageHeader, dateTime } from "@/components/common";
 
-/**
- * A driver who can't deliver (customer not available, …) sends a request from the app.
- * Only staff decide: confirm → the shipment goes back to "arrived in Iraq"; reject → the driver tries again.
- */
 export default function FailedDeliveriesPage() {
   const { t, locale } = useT();
   const { state, reload, setData } = useLoad(() => api.listFailureRequests());
   const { inWarehouse } = useWarehouse();
-  // `id` is the delivery's id (what the API confirms or rejects); the toast names the shipment.
   const [busy, setBusy] = useState<{ id: number; action: "confirm" | "reject" } | null>(null);
 
   async function decide(id: number, shipmentId: number, action: "confirm" | "reject") {

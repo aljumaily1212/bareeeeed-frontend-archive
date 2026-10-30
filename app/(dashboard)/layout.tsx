@@ -32,16 +32,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { t } = useT();
   const { session, ready } = useSession();
   const allowed = !!session && canUseDashboard(session.user.role);
-  // True while logging out on purpose, so nothing else flashes before we reach /login.
   const [leaving, setLeaving] = useState(false);
 
-  // Not logged in, session expired (the API answered 401 and axios cleared the session),
-  // or not a staff account → straight back to the login page (scope: "a 401 sends the user back to login").
   useEffect(() => {
     if (ready && !allowed) router.replace("/login");
   }, [ready, allowed, router]);
 
-  // While we don't know yet, or while we are on our way to /login, show the skeleton.
   if (!ready || leaving || !allowed) {
     return (
       <div className="flex min-h-screen">
@@ -57,7 +53,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   function logout() {
     setLeaving(true);
-    void api.logout(); // reads the refresh token now, before the session is cleared
+    void api.logout();
     clearSession();
     router.replace("/login");
   }
@@ -66,7 +62,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="border-b border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-e">
         <div className="flex items-center justify-between gap-2 px-4 py-4 md:px-5">
-          {/* `replace`: moving inside the dashboard doesn't add history, so Back returns to the landing page */}
           <Link href="/shipments/requests" replace className="text-lg">
             <Logo size={32} />
           </Link>
@@ -77,7 +72,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           )}
         </div>
 
-        {/* The warehouse this staff member works in: the board and Assign driver show only its shipments. */}
         <div className="px-4 pb-3 md:px-5">
           <WarehouseSelect />
         </div>
@@ -116,7 +110,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="min-w-0 flex-1">
-        {/* Small screens: user, language and logout in a top bar */}
         <div className="flex items-center justify-end gap-3 border-b border-slate-200 bg-white px-4 py-2 text-sm md:hidden">
           <span className="text-slate-600">{session.user.name}</span>
           <ThemeToggle />

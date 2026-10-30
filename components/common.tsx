@@ -12,10 +12,6 @@ import { Button as UIButton, buttonVariants } from "@/components/ui/button";
 import { Card as UICard } from "@/components/ui/card";
 import { Input as UIInput } from "@/components/ui/input";
 
-// Shared building blocks so every page looks and behaves the same.
-// They are thin wrappers around shadcn/ui (components/ui/*), so pages keep a simple API
-// and every control has the same height (36px), radius and spacing.
-
 export function PageHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -34,13 +30,8 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
-// Our names → shadcn's variants
 const VARIANT = { primary: "default", secondary: "outline", ghost: "ghost", danger: "destructive" } as const;
 
-/**
- * The look of <Button> for a Link or an <a> (and small text buttons), so actions are buttons, not underlined links.
- * Small by default.
- */
 export function buttonClass(variant: ButtonVariant = "secondary", className = "", size: "sm" | "default" = "sm") {
   return cn(buttonVariants({ variant: VARIANT[variant], size }), className);
 }
@@ -63,7 +54,6 @@ export function Button({
   );
 }
 
-/** Label + input + error. `error` is a translation key from the zod schema. */
 export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-2">
@@ -85,7 +75,6 @@ export function Input({ invalid, className = "", ...props }: InputHTMLAttributes
   return <UIInput {...props} aria-invalid={invalid || undefined} className={className} />;
 }
 
-/** Dropdowns use the site's own list (components/select.tsx), with the same props as <select>. */
 export { Select } from "@/components/select";
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {
@@ -112,8 +101,6 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-/** The shipment's status; "arrived in Iraq" shows the warehouse that holds it (`warehouse`, Baghdad by default). */
-/** `city` (customer pages): a shipment still in Baghdad for another city shows "On the way to …". */
 export function StatusBadge({ status, warehouse, city }: { status: ShipmentStatus; warehouse?: string | null; city?: string }) {
   const { t, locale } = useT();
   return (
@@ -123,7 +110,6 @@ export function StatusBadge({ status, warehouse, city }: { status: ShipmentStatu
   );
 }
 
-/** "→" that points the right way in both English (LTR) and Arabic (RTL). */
 export function Arrow() {
   return (
     <span className="inline-block rtl:rotate-180" aria-hidden>
@@ -132,10 +118,8 @@ export function Arrow() {
   );
 }
 
-// Numbers and dates always use Latin digits so they match what the API and the app show.
 const intlLocale = (locale: Locale) => (locale === "ar" ? "ar-IQ-u-nu-latn" : "en-GB");
 
-// Whole dinars, no decimals: "IQD 21,000" in English, "21,000 د.ع." in Arabic (Latin digits).
 export function money(value: number, locale: Locale = "en") {
   return new Intl.NumberFormat(intlLocale(locale), {
     style: "currency",
@@ -161,7 +145,6 @@ export function timeOnly(ms: number, locale: Locale) {
   return new Date(ms).toLocaleTimeString(intlLocale(locale), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-/** A small pulsing green dot + "Live" for pages that refresh themselves; the last update time is in the tooltip. */
 export function LiveBadge({ updatedAt }: { updatedAt: number | null }) {
   const { t, locale } = useT();
   return (

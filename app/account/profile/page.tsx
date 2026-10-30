@@ -24,23 +24,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-/** My account: change the profile picture, or delete the account (or pause it while orders are still open). */
 export default function ProfilePage() {
   const router = useRouter();
   const { t } = useT();
   const { state, reload, setData } = useLoad(() => api.myAddress());
   const fileRef = useRef<HTMLInputElement>(null);
   const [savingPhoto, setSavingPhoto] = useState(false);
-  // Before deleting, the API says whether it is possible: not while packages or shipments are still open.
   const [check, setCheck] = useState<DeletionCheck | null>(null);
   const [checking, setChecking] = useState(false);
-  // Delete or pause: the dialog asks for the password to be sure it is really them.
   const [confirm, setConfirm] = useState<"delete" | "pause" | null>(null);
   const [password, setPassword] = useState("");
   const [deleting, setDeleting] = useState(false);
   const deleted = useRef(false);
 
-  // After the account is deleted: clear the session when we have left the account area.
   useEffect(() => () => {
     if (deleted.current) clearSession();
   }, []);
@@ -58,7 +54,7 @@ export default function ProfilePage() {
       toast.error(errorText(err, t));
     } finally {
       setSavingPhoto(false);
-      if (fileRef.current) fileRef.current.value = ""; // the same file can be picked again
+      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -89,14 +85,12 @@ export default function ProfilePage() {
   }
 
   async function leave(e: React.MouseEvent) {
-    e.preventDefault(); // keep the dialog open until the request finishes
+    e.preventDefault();
     setDeleting(true);
     try {
       if (confirm === "pause") await api.deactivateMyAccount(password);
       else await api.deleteMyAccount(password);
       toast.success(t(confirm === "pause" ? "toast.accountPaused" : "toast.accountDeleted"));
-      // Go home first; the session is cleared once this page is gone (see the effect above),
-      // otherwise the account layout sees no session and sends us to the login page instead.
       deleted.current = true;
       router.replace("/");
     } catch (err) {
@@ -146,7 +140,6 @@ export default function ProfilePage() {
           {t("rules.link")}
         </Link>
 
-        {/* Danger zone: deleting the account can't be undone. */}
         <section className="rounded-xl border border-red-200 bg-red-50/50 p-5">
           <h2 className="font-semibold text-red-700">{t("profile.delete.title")}</h2>
           <p className="mt-1 text-sm text-slate-600">{t("profile.delete.text")}</p>
@@ -155,7 +148,6 @@ export default function ProfilePage() {
             {!checking && <Trash2 className="size-4" aria-hidden />}
             {t("profile.delete.button")}
           </Button>
-          {/* Orders still open: it can't be deleted yet, but it can be paused. */}
           {check && !check.can_delete && (
             <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
               <p className="font-medium text-amber-800">{t("profile.delete.blocked")}</p>

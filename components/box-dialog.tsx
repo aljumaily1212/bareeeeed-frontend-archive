@@ -10,10 +10,6 @@ import { boxSchema, type BoxForm } from "@/lib/validation";
 import { Button, Field, Input } from "@/components/common";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-/**
- * Packing → shipped: every package of the order goes in ONE box. Staff weigh and measure that box,
- * then the shipment is sent (box first, then the status, so it never leaves without a box).
- */
 export function BoxDialog({ shipment: s, onClose, onShipped }: { shipment: Shipment; onClose: () => void; onShipped: (s: Shipment) => void }) {
   const { t } = useT();
   const {

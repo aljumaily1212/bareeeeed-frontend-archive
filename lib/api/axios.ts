@@ -5,7 +5,6 @@ import { DEFAULT_LOCALE, LOCALE_KEY } from "../boot";
 import { ApiError, NETWORK_ERROR } from "./errors";
 import type { ApiEnvelope, LoginResponse } from "./types";
 
-/** Endpoints that do NOT need a token. Every other request gets "Authorization: Bearer <token>". */
 const PUBLIC_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/public/"];
 
 export const http = axios.create({
@@ -13,7 +12,6 @@ export const http = axios.create({
   timeout: 20_000,
 });
 
-/** The language picked on the site, so the API sends its messages in the same language. */
 function currentLocale() {
   try {
     return localStorage.getItem(LOCALE_KEY) ?? DEFAULT_LOCALE;
@@ -22,7 +20,6 @@ function currentLocale() {
   }
 }
 
-// ---------- Request interceptor: attach the token and the language ----------
 http.interceptors.request.use((config) => {
   const isPublic = PUBLIC_PATHS.some((p) => config.url?.startsWith(p));
   const token = getToken();
@@ -33,9 +30,6 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
-// ---------- Refresh: an expired token is swapped once for a new one, then the request is sent again ----------
-
-// Several requests can fail at the same time; they all wait for the same refresh.
 let refreshing: Promise<string | null> | null = null;
 
 function refreshToken(): Promise<string | null> {
@@ -53,14 +47,12 @@ function refreshToken(): Promise<string | null> {
   return refreshing;
 }
 
-// ---------- Response interceptor: unwrap { success, data } and normalise errors ----------
 http.interceptors.response.use(
   (res: AxiosResponse<ApiEnvelope<unknown>>) => {
     const body = res.data;
     if (body && body.success === false) {
       throw new ApiError(res.status, body.message, body.errors, undefined, body.code);
     }
-    // Pages receive only `data`, never the envelope.
     return { ...res, data: body?.success ? body.data : body };
   },
   async (err: AxiosError<ApiEnvelope<unknown>>) => {
@@ -79,13 +71,11 @@ http.interceptors.response.use(
       }
     }
     if (status === 401 && !isAuthCall) {
-      // Clearing the session makes the dashboard layout send the user to /login.
       clearSession();
     }
     const message = data && data.success === false ? data.message : "";
     const errors = data && data.success === false ? data.errors : undefined;
     const code = data && data.success === false ? data.code : undefined;
-    // 429 = too many tries (e.g. 5 wrong passwords). The server says how long to wait in Retry-After.
     const retryAfter = Number(err.response.headers["retry-after"]) || undefined;
     throw new ApiError(status, message, errors, retryAfter, code);
   },

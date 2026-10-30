@@ -10,7 +10,6 @@ import { EASE } from "./motion-helpers";
 
 const SEEN_KEY = "bareeed.welcomeSeen";
 
-/** First visit only: asks "new here?" and sends new customers to the guide. Not shown to logged-in users. */
 export function WelcomePrompt() {
   const router = useRouter();
   const { t } = useT();
@@ -23,10 +22,8 @@ export function WelcomePrompt() {
     try {
       seen = localStorage.getItem(SEEN_KEY) === "1";
     } catch {
-      // storage blocked: don't nag
     }
     if (seen) return;
-    // A short pause so the page appears first.
     const timer = setTimeout(() => setOpen(true), 1200);
     return () => clearTimeout(timer);
   }, [ready, session]);
@@ -35,7 +32,6 @@ export function WelcomePrompt() {
     try {
       localStorage.setItem(SEEN_KEY, "1");
     } catch {
-      // ignore
     }
     setOpen(false);
     if (isNew) router.push("/tutorial");

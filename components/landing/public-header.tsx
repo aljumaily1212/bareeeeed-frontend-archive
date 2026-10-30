@@ -8,7 +8,6 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-/** Top bar of the public pages (guide, rules): logo, theme, language, and sign up (or "my account"). */
 export function PublicHeader() {
   const { t } = useT();
   const isCustomer = useIsCustomer();

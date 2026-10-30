@@ -32,7 +32,6 @@ export default function RegisterPage() {
   async function onSubmit({ name, phone, password }: RegisterForm) {
     setError("");
     try {
-      // Sign-up gives back the PO box but no token, so we log in right after with the same phone and password.
       const created = await api.register({ name, phone, password });
       const res = await api.login({ phone, password, role: "customer" });
       saveSession({ token: res.access_token, refreshToken: res.refresh_token, user: { ...created.user, role: res.role } });

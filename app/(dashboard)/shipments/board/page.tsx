@@ -28,13 +28,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-// "requested" lives on the Shipping requests page, so the board starts at "packing".
-// "Arrived in Iraq" is two columns: everything lands in the Baghdad warehouse, then some move to a city warehouse.
 type Column = { key: string; title: MessageKey; has: (s: Shipment) => boolean };
-/** Packing a merged shipment (more than one package) needs the new box weighed and measured. */
 const needsBox = (s: Shipment) => s.status === "packing" && s.package_ids.length > 1;
 const atHub = (s: Shipment) => s.status === "arrived_in_iraq" && (s.current_warehouse ?? HUB_WAREHOUSE) === HUB_WAREHOUSE;
-/** Shipments for Baghdad are already in their warehouse; the others are moved to their city's warehouse first. */
 const forBaghdad = (s: Shipment) => warehouseForCity(s.city)?.id === HUB_WAREHOUSE;
 const COLUMNS: Column[] = [
   { key: "packing", title: "status.packing", has: (s) => s.status === "packing" },
@@ -47,24 +43,20 @@ const COLUMNS: Column[] = [
 
 export default function ShipmentBoardPage() {
   const { t, locale } = useT();
-  // Drivers are loaded too, to show the driver name (a shipment only has driver_id).
   const { state, reload, setData } = useLoad(async () => {
     const [shipments, drivers] = await Promise.all([api.listShipments(), api.listDrivers()]);
     return { shipments, drivers };
   });
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
-  // Packing → shipped: a merged shipment (several packages) is a new box, so it goes through the box dialog.
-  // A single package already has its weight and size from the warehouse, so it is shipped straight away.
   const [boxFor, setBoxFor] = useState<Shipment | null>(null);
-  // Packing shipments of the same customer and address can be merged here too, then packed in one box.
   const [selected, setSelected] = useState<number[]>([]);
   const [confirmMerge, setConfirmMerge] = useState(false);
   const [merging, setMerging] = useState(false);
   const { inWarehouse } = useWarehouse();
 
   async function mergeAndPack(e: React.MouseEvent) {
-    e.preventDefault(); // keep the dialog open until the request finishes
+    e.preventDefault();
     setMerging(true);
     try {
       const merged = await api.mergeShipments(selected);
@@ -75,7 +67,7 @@ export default function ShipmentBoardPage() {
       toast.success(t("toast.merged", { id: merged.id }));
       setSelected([]);
       setConfirmMerge(false);
-      setBoxFor(merged); // straight on to packing the one box
+      setBoxFor(merged);
     } catch (err) {
       toast.error(errorText(err, t));
     } finally {
@@ -83,7 +75,6 @@ export default function ShipmentBoardPage() {
     }
   }
 
-  // One package and no box: the server uses the package as the box when it is shipped.
   async function moveForward(s: Shipment) {
     const to = nextStaffStatus(s.status);
     if (!to) return;
@@ -99,7 +90,6 @@ export default function ShipmentBoardPage() {
     }
   }
 
-  // Baghdad warehouse → the warehouse of the shipment's city.
   async function transfer(s: Shipment) {
     setBusyId(s.id);
     try {
@@ -134,7 +124,6 @@ export default function ShipmentBoardPage() {
   const items = state.data.shipments.filter(
     (s) => inWarehouse(s.city) && (!q || [String(s.id), customerName(s, t), s.customer_phone ?? "", s.city].some((v) => v.toLowerCase().includes(q))),
   );
-  // Packing shipments that share a customer + address with another one can be ticked for merging.
   const packing = state.data.shipments.filter((s) => s.status === "packing" && inWarehouse(s.city));
   const groupSize = new Map<string, number>();
   for (const s of packing) groupSize.set(mergeKey(s), (groupSize.get(mergeKey(s)) ?? 0) + 1);
@@ -243,7 +232,6 @@ function BoardCard({
   busy: boolean;
   onMove: () => void;
   onTransfer: () => void;
-  /** Packing and shares a customer + address with another packing shipment. */
   mergeable: boolean;
   selected: boolean;
   onSelect: () => void;
@@ -285,11 +273,9 @@ function BoardCard({
         <p className="mt-3 text-xs text-slate-500">{t("redelivery.waiting")}</p>
       ) : s.status === "arrived_in_iraq" ? (
         <>
-          {/* In the Baghdad warehouse: a shipment for another city is moved to that city's warehouse first. */}
           {atHub(s) && !forBaghdad(s) ? (
             <TransferButton shipment={s} busy={busy} onTransfer={onTransfer} />
           ) : (
-            // Assigning a driver is what sends it out for delivery (done on the Assign driver page).
             <Link href={`/shipments/assign?id=${s.id}`} replace className={buttonClass("secondary", "mt-3 h-auto w-full whitespace-normal py-1.5 text-xs")}>
               {t("board.assignDriver")} <Arrow />
             </Link>
@@ -326,7 +312,6 @@ function BoardCard({
   );
 }
 
-/** Baghdad warehouse → the warehouse of the shipment's own city (press it when the shipment gets there). */
 function TransferButton({ shipment: s, busy, onTransfer }: { shipment: Shipment; busy: boolean; onTransfer: () => void }) {
   const { t, locale } = useT();
   const warehouse = warehouseForCity(s.city);

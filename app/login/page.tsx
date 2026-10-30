@@ -20,7 +20,6 @@ export default function LoginPage() {
   const { t } = useT();
   const { session } = useSession();
   const [error, setError] = useState("");
-  // A customer typed their account here: show a button to the customer login.
   const [isCustomer, setIsCustomer] = useState(false);
 
   const {
@@ -29,7 +28,6 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
 
-  // Already logged in as staff → go to the dashboard (a logged-in customer can still log in here as staff).
   useEffect(() => {
     if (session && canUseDashboard(session.user.role)) router.replace("/shipments/requests");
   }, [session, router]);
@@ -44,7 +42,6 @@ export default function LoginPage() {
         setError(t(res.role === "customer" ? "login.isCustomer" : "login.staffOnly"));
         return;
       }
-      // The API returns only the token and role, so we keep the phone as the display name.
       saveSession({ token: res.access_token, refreshToken: res.refresh_token, user: { id: 0, name: values.phone, phone: values.phone, role: res.role } });
       router.replace("/shipments/requests");
     } catch (err) {

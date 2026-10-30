@@ -11,10 +11,6 @@ import { atOwnWarehouse, warehouseForCity, warehouseName } from "@/lib/warehouse
 import { cn } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/common";
 
-/**
- * Customer: choose when the shipment is delivered — a day, and before or after 4 PM.
- * Only once the shipment is in its city's warehouse; until then it says where it is going.
- */
 export function SchedulePicker({ shipment: s, onDone }: { shipment: Shipment; onDone: (s: Shipment) => void }) {
   const { t, locale } = useT();
   const current = slotLabel(s.delivery_date, s.delivery_shift, t, locale);
@@ -51,10 +47,6 @@ export function SchedulePicker({ shipment: s, onDone }: { shipment: Shipment; on
   );
 }
 
-/**
- * The days and shifts of the shipment's warehouse. Each shift shows how many places are left; a full one
- * (or one less than 12 hours away) can't be picked. `save` is the customer's or the staff's endpoint.
- */
 export function SlotForm({
   shipment: s,
   save,
@@ -93,7 +85,6 @@ export function SlotForm({
   return (
     <div className="mt-3 space-y-3">
       <p className="text-sm text-slate-600">{t("schedule.pickHint")}</p>
-      {/* Days */}
       <div className="flex gap-2 overflow-x-auto scrollbar-thin pb-1">
         {days.map((d) => {
           const full = SHIFTS.every((sh) => !d[sh].available && !isMine(d.date, sh));
@@ -113,7 +104,6 @@ export function SlotForm({
           );
         })}
       </div>
-      {/* Shifts of the chosen day, with the places left */}
       {day && (
         <div className="grid gap-2 sm:grid-cols-2">
           {SHIFTS.map((sh) => {
@@ -150,7 +140,6 @@ export function SlotForm({
   );
 }
 
-/** Staff: how full each upcoming day of one warehouse is (before / after 4 PM). */
 export function ScheduleCapacity({ city }: { city: string }) {
   const { t, locale } = useT();
   const { state } = useLoad(() => api.getDeliverySlots(city), `slots-${city}`);

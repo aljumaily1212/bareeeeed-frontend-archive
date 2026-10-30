@@ -6,31 +6,17 @@ import { useT, type MessageKey } from "@/lib/i18n";
 import { LogoMark } from "@/components/logo";
 import { EASE, Reveal } from "./motion-helpers";
 
-/*
-  Isometric warehouse machine (our own drawing, inline SVG + Motion):
-  open boxes ride the left belt into the machine, the screen shows weigh → photo → ✓,
-  and sealed boxes with a Bareeeeed label leave on the right belt.
-
-  Isometric math: a 3D point (x, y, z) is drawn at
-    screenX = CX + (x − y) · cos30°
-    screenY = CY + (x + y) · sin30° − z
-  The machine stands at x = y = 0. The left belt runs along y, the right belt along x.
-*/
-
 const CX = 320;
 const CY = 290;
-const C = 0.866; // cos 30°
+const C = 0.866;
 
-/** 3D → 2D, relative to a ground point (0,0) of the drawing. */
 const rel = (x: number, y: number, z: number): [number, number] => [(x - y) * C, (x + y) * 0.5 - z];
-/** 3D → 2D, in the whole drawing. */
 const P = (x: number, y: number, z: number): [number, number] => {
   const [sx, sy] = rel(x, y, z);
   return [CX + sx, CY + sy];
 };
 const pts = (list: [number, number][]) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 
-/** A solid block: top face + the two front faces (the only ones the viewer sees). */
 function Block({
   x,
   y,
@@ -62,47 +48,38 @@ function Block({
   );
 }
 
-// Box sizes and cardboard colors
-const BA = 22; // half width
-const BH = 34; // height
+const BA = 22;
+const BH = 34;
 const CARD = { top: "#ecc08a", left: "#d9a066", right: "#bf8047", inner: "#9c6534", flap: "#f0c994" };
-const BELT_Z = 40; // belt surface height
+const BELT_Z = 40;
 
-/** Open box (before the machine): inside is dark, four flaps open outward. */
 function OpenBox() {
   const p = (x: number, y: number, z: number) => rel(x, y, z);
   const a = BA;
   const h = BH;
   return (
     <g>
-      {/* back flaps */}
       <polygon points={pts([p(-a, -a, h), p(a, -a, h), p(a, -a - 12, h + 9), p(-a, -a - 12, h + 9)])} fill={CARD.flap} />
       <polygon points={pts([p(-a, -a, h), p(-a, a, h), p(-a - 12, a, h + 9), p(-a - 12, -a, h + 9)])} fill={CARD.top} />
-      {/* inside */}
       <polygon points={pts([p(-a, -a, h), p(a, -a, h), p(a, a, h), p(-a, a, h)])} fill={CARD.inner} />
-      {/* body */}
       <polygon points={pts([p(-a, a, 0), p(a, a, 0), p(a, a, h), p(-a, a, h)])} fill={CARD.left} />
       <polygon points={pts([p(a, -a, 0), p(a, a, 0), p(a, a, h), p(a, -a, h)])} fill={CARD.right} />
-      {/* front flaps */}
       <polygon points={pts([p(-a, a, h), p(a, a, h), p(a, a + 12, h + 9), p(-a, a + 12, h + 9)])} fill={CARD.flap} />
       <polygon points={pts([p(a, -a, h), p(a, a, h), p(a + 12, a, h + 9), p(a + 12, -a, h + 9)])} fill={CARD.top} />
     </g>
   );
 }
 
-/** Sealed box (after the machine): tape on top and a Bareeeeed label on the side. */
 function SealedBox() {
   const p = (x: number, y: number, z: number) => rel(x, y, z);
   const a = BA;
   const h = BH;
-  // The label sits on the right face (x = +a); this matrix maps flat (u, w) onto that face.
   const [lx, ly] = p(a, a - 8, h - 8);
   return (
     <g>
       <polygon points={pts([p(-a, -a, h), p(a, -a, h), p(a, a, h), p(-a, a, h)])} fill={CARD.top} />
       <polygon points={pts([p(-a, a, 0), p(a, a, 0), p(a, a, h), p(-a, a, h)])} fill={CARD.left} />
       <polygon points={pts([p(a, -a, 0), p(a, a, 0), p(a, a, h), p(a, -a, h)])} fill={CARD.right} />
-      {/* tape across the top and down the front */}
       <polygon points={pts([p(-a, -3, h), p(a, -3, h), p(a, 3, h), p(-a, 3, h)])} fill="#f6dcb4" />
       <polygon points={pts([p(a, -3, h), p(a, 3, h), p(a, 3, h - 12), p(a, -3, h - 12)])} fill="#f6dcb4" />
       <g transform={`matrix(${C} -0.5 0 1 ${lx} ${ly})`}>
@@ -115,12 +92,10 @@ function SealedBox() {
   );
 }
 
-// ---------- Timing ----------
-const TRAVEL = 6; // seconds a box takes on one belt
-const BOXES = 2; // boxes per belt (enough space between them)
-const STEP = TRAVEL / BOXES; // one box reaches the machine every 3 s → one screen cycle
+const TRAVEL = 6;
+const BOXES = 2;
+const STEP = TRAVEL / BOXES;
 
-/** Moves a box along a belt, fading in at the start and out at the end. */
 function MovingBox({ from, to, delay, children }: { from: [number, number]; to: [number, number]; delay: number; children: React.ReactNode }) {
   return (
     <motion.g
@@ -137,7 +112,6 @@ function MovingBox({ from, to, delay, children }: { from: [number, number]; to: 
   );
 }
 
-/** Screen on the machine: weigh → photo (flash) → ✓, once per box. */
 function MachineScreen() {
   const cycle = { duration: STEP, repeat: Infinity, ease: "linear" as const };
   return (
@@ -156,13 +130,11 @@ function MachineScreen() {
       >
         2.4 kg
       </motion.text>
-      {/* camera */}
       <motion.g animate={{ opacity: [0, 0, 1, 1, 0, 0] }} transition={{ ...cycle, times: [0, 0.34, 0.38, 0.55, 0.58, 1] }}>
         <rect x="60" y="17" width="20" height="14" rx="2" fill="#e2e8f0" />
         <rect x="64" y="14" width="7" height="4" rx="1" fill="#e2e8f0" />
         <circle cx="70" cy="24" r="4" fill="#0f172a" />
       </motion.g>
-      {/* flash */}
       <motion.rect
         x="25"
         y="8"
@@ -173,7 +145,6 @@ function MachineScreen() {
         animate={{ opacity: [0, 0, 0.85, 0, 0] }}
         transition={{ ...cycle, times: [0, 0.4, 0.43, 0.5, 1] }}
       />
-      {/* check */}
       <motion.path
         d="M58 25 l8 8 l16 -16"
         fill="none"
@@ -189,13 +160,11 @@ function MachineScreen() {
 }
 
 function WarehouseMachine() {
-  const M = 70; // machine half size
-  const MH = 150; // machine height
-  // Flat drawings on the machine's two front faces (u = across, w = down from z=140)
-  const leftFace = P(-M, M, 140); // face y = +M, u along +x
-  const rightFace = P(M, M, 140); // face x = +M, u along −y
+  const M = 70;
+  const MH = 150;
+  const leftFace = P(-M, M, 140);
+  const rightFace = P(M, M, 140);
 
-  // Belts start at the machine faces and run outward.
   const leftStart = P(0, 262, BELT_Z);
   const leftEnd = P(0, 94, BELT_Z);
   const rightStart = P(94, 0, BELT_Z);
@@ -203,12 +172,9 @@ function WarehouseMachine() {
 
   return (
     <svg viewBox="0 0 640 500" className="h-auto w-full" role="img" aria-label="Warehouse machine">
-      {/* soft floor */}
       <ellipse cx={CX} cy={P(80, 80, 0)[1]} rx="290" ry="125" fill="#6366f1" opacity="0.07" />
 
-      {/* machine body */}
       <Block x={0} y={0} z={0} a={M} b={M} h={MH} top="#e2e8f0" left="#cbd5e1" right="#94a3b8" />
-      {/* openings where the belts go in / come out */}
       <g transform={`matrix(${C} 0.5 0 1 ${leftFace[0]} ${leftFace[1]})`}>
         <rect x="25" y="45" width="90" height="65" fill="#1e293b" />
         {[0, 1, 2, 3, 4].map((i) => (
@@ -220,13 +186,11 @@ function WarehouseMachine() {
         <MachineScreen />
       </g>
 
-      {/* belts (drawn after the machine so they sit in front of it) */}
       {[
         { x: 0, y: 166, a: 40, b: 96 },
         { x: 166, y: 0, a: 96, b: 40 },
       ].map((belt, i) => (
         <g key={i}>
-          {/* legs */}
           {[
             [belt.x - belt.a + 6, belt.y + belt.b - 6],
             [belt.x + belt.a - 6, belt.y + belt.b - 6],
@@ -239,7 +203,6 @@ function WarehouseMachine() {
           <Block x={belt.x} y={belt.y} z={30} a={belt.a} b={belt.b} h={10} top="#334155" left="#475569" right="#1e293b" />
         </g>
       ))}
-      {/* moving belt marks */}
       <motion.line
         x1={leftStart[0]} y1={leftStart[1]} x2={leftEnd[0]} y2={leftEnd[1]}
         stroke="#64748b" strokeWidth="2" strokeDasharray="8 14"
@@ -253,7 +216,6 @@ function WarehouseMachine() {
         transition={{ duration: 22 / ((258 - 94) / TRAVEL), ease: "linear", repeat: Infinity }}
       />
 
-      {/* boxes: open ones go in, sealed ones come out */}
       {Array.from({ length: BOXES }, (_, i) => (
         <MovingBox key={`in-${i}`} from={leftStart} to={leftEnd} delay={i * STEP}>
           <OpenBox />
@@ -265,7 +227,6 @@ function WarehouseMachine() {
         </MovingBox>
       ))}
 
-      {/* our logo floating above the machine, with its shadow on the roof */}
       <motion.ellipse
         cx={CX}
         cy={P(0, 0, MH)[1]}
@@ -290,7 +251,6 @@ const STEPS: { icon: LucideIcon; title: MessageKey; text: MessageKey }[] = [
   { icon: PackageCheck, title: "landing.warehouse.pack.title", text: "landing.warehouse.pack.text" },
 ];
 
-/** Landing section: what happens to a package inside our US warehouse. */
 export function Warehouse() {
   const { t } = useT();
   return (
@@ -323,7 +283,6 @@ export function Warehouse() {
           </ul>
         </div>
         <Reveal delay={0.1}>
-          {/* The drawing is left-to-right like a diagram in both languages. */}
           <div dir="ltr" className="mx-auto max-w-xl">
             <WarehouseMachine />
           </div>

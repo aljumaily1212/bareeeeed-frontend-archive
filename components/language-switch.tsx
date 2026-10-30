@@ -4,10 +4,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { setLocale, useT } from "@/lib/i18n";
 import { fadeSwitch } from "@/lib/view-transition";
 
-/**
- * Button that switches between Arabic and English. Shows the name of the OTHER language.
- * The page cross-fades to the new language, and the button text slides to the next one.
- */
 export function LanguageSwitch({ className = "" }: { className?: string }) {
   const { t, locale } = useT();
   return (

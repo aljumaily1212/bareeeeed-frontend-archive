@@ -1,11 +1,7 @@
-// Skeleton loading: grey placeholder shapes in the same layout as the real content,
-// so the page doesn't jump when the data arrives.
-
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded-md bg-slate-200 ${className}`} aria-hidden />;
 }
 
-/** Wrapper that tells screen readers the area is loading. */
 function Loading({ children }: { children: React.ReactNode }) {
   return (
     <div role="status" aria-busy="true" aria-label="Loading">

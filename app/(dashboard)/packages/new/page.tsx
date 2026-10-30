@@ -22,14 +22,12 @@ import {
 
 export default function ReceivePackagePage() {
   const { t } = useT();
-  const [fileKey, setFileKey] = useState(0); // changing it clears the file input
+  const [fileKey, setFileKey] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
   const [received, setReceived] = useState<Package[]>([]);
-  // Step 1: find the PO box. Step 2 (the rest of the form) opens once we know who owns it.
   const [box, setBox] = useState<PoBox | null>(null);
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
-  // A package registered by mistake, waiting for the delete confirmation.
   const [toDelete, setToDelete] = useState<Package | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -44,7 +42,6 @@ export default function ReceivePackagePage() {
     formState: { errors, isSubmitting },
   } = useForm<PackageForm>({ resolver: zodResolver(packageSchema) });
 
-  // Free the preview URL when the photo changes.
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview);
@@ -73,8 +70,7 @@ export default function ReceivePackagePage() {
       const pkg = await api.createPackage(values);
       setReceived((r) => [pkg, ...r]);
       toast.success(t("toast.packageCreated", { id: pkg.id, box: pkg.po_box_number }));
-      // Ready for the next package: same customer, empty weight/size/photo.
-      reset({ po_box_number: box.number, weight_kg: NaN, size: "" }); // NaN = empty number input
+      reset({ po_box_number: box.number, weight_kg: NaN, size: "" });
       setBox({ ...box, packages_waiting: box.packages_waiting + 1 });
       setPreview(null);
       setFileKey((k) => k + 1);
@@ -83,9 +79,8 @@ export default function ReceivePackagePage() {
     }
   }
 
-  // DELETE /packages/{id}: only while the package is still in the warehouse (the API checks it too).
   async function deletePackage(e: React.MouseEvent) {
-    e.preventDefault(); // keep the dialog open until the request finishes
+    e.preventDefault();
     if (!toDelete) return;
     setDeleting(true);
     try {
@@ -102,7 +97,6 @@ export default function ReceivePackagePage() {
   }
 
   const poBoxField = register("po_box_number", {
-    // Typing a different number closes step 2 until the new box is found.
     onChange: () => {
       setLookupError(null);
       if (box) setBox(null);
@@ -125,7 +119,6 @@ export default function ReceivePackagePage() {
                   invalid={!!errors.po_box_number || !!lookupError}
                   {...poBoxField}
                   onKeyDown={(e) => {
-                    // Enter searches the PO box instead of submitting the form.
                     if (e.key === "Enter") {
                       e.preventDefault();
                       lookup();

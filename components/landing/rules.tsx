@@ -10,7 +10,6 @@ import { PROHIBITED_RULE, RULES } from "@/lib/rules";
 import { EASE, Reveal, scrollToSection } from "./motion-helpers";
 import { PublicHeader } from "./public-header";
 
-/** Rules & Regulations: the same 12 clauses as the Flutter app, with a list of contents to jump to each one. */
 export function RulesPage() {
   const { t, locale } = useT();
   const isCustomer = useIsCustomer();
@@ -28,7 +27,6 @@ export function RulesPage() {
         </motion.div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[260px_1fr]">
-          {/* Contents: a sticky list on big screens, a row of chips on phones. */}
           <nav aria-label={t("rules.contents")} className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             <p className="mb-3 text-sm font-semibold text-slate-500">{t("rules.contents")}</p>
             <ol className="-mx-4 flex gap-2 overflow-x-auto scrollbar-thin px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
@@ -94,7 +92,6 @@ export function RulesPage() {
   );
 }
 
-/** Paragraphs, with the "•" lines grouped into a list. */
 function RuleBody({ text }: { text: string }) {
   const blocks: (string | string[])[] = [];
   for (const line of text.split("\n").map((l) => l.trim())) {

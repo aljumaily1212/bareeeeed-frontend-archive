@@ -4,12 +4,8 @@ import { useId } from "react";
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
-// Bareeeeed logo: parcel icon + the name in one solid color.
-// The same icon file is in public/brand/icon.svg (and app/icon.svg for the browser tab).
-
-/** The parcel icon. */
 export function LogoMark({ size = 32, className = "" }: { size?: number; className?: string }) {
-  const id = useId(); // unique gradient id, so several logos on one page don't clash
+  const id = useId();
   return (
     <svg viewBox="0 0 120 120" width={size} height={size} className={className} aria-hidden>
       <defs>
@@ -27,7 +23,6 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
   );
 }
 
-/** The name: "Bareeeeed" / "بريييد" in one solid color. */
 export function Wordmark({ onDark, className = "" }: { onDark?: boolean; className?: string }) {
   const { t } = useT();
   const theme = useTheme();
@@ -36,7 +31,6 @@ export function Wordmark({ onDark, className = "" }: { onDark?: boolean; classNa
   return <span className={`font-extrabold tracking-tight ${color} ${className}`}>{t("app.name")}</span>;
 }
 
-/** Icon + name, side by side. */
 export function Logo({ size = 32, onDark, className = "" }: { size?: number; onDark?: boolean; className?: string }) {
   const { t } = useT();
   return (

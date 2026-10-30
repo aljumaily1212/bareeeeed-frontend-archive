@@ -11,7 +11,6 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-/** Frame for the customer login and sign-up pages: logo, title, the form, and a link under it. */
 export function AuthShell({
   title,
   subtitle,
@@ -48,7 +47,6 @@ export function AuthShell({
   );
 }
 
-/** A package with its photo, weight, size and status (home page, My packages, and inside each shipment). */
 export function PackageInfo({ pkg, showStatus = true }: { pkg: Package; showStatus?: boolean }) {
   const { t, locale } = useT();
   return (
@@ -75,7 +73,6 @@ export function PackageInfo({ pkg, showStatus = true }: { pkg: Package; showStat
   );
 }
 
-/** The customer's profile picture, or their first letter when there is none. */
 export function Avatar({ name, photoUrl, size = 48 }: { name: string; photoUrl?: string | null; size?: number }) {
   const style = { width: size, height: size };
   if (photoUrl) {
@@ -93,14 +90,9 @@ export function Avatar({ name, photoUrl, size = 48 }: { name: string; photoUrl?:
   );
 }
 
-/**
- * The account circle in the header: the photo, or the first letter of the name. Hovering (or tapping, on a
- * phone) opens a small card with the full name, the phone number and a link to the account page.
- */
 export function AccountMenu({ name, phone, photoUrl }: { name: string; phone: string; photoUrl?: string | null }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
-  // A short wait before closing, so the mouse can move from the circle onto the card.
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = () => {
     if (closing.current) clearTimeout(closing.current);
@@ -126,7 +118,6 @@ export function AccountMenu({ name, phone, photoUrl }: { name: string; phone: st
           sideOffset={8}
           onMouseEnter={show}
           onMouseLeave={hide}
-          // Opening on hover must not move the keyboard focus into the card.
           onOpenAutoFocus={(e) => e.preventDefault()}
           className="z-50 w-64 rounded-xl outline-none bg-popover p-4 text-popover-foreground shadow-lg ring-1 ring-foreground/10 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         >

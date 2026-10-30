@@ -47,7 +47,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 type Filter = "all" | "staff" | "driver" | "customer" | "banned";
 const FILTERS: Filter[] = ["all", "staff", "driver", "customer", "banned"];
 
-/** Which dialog is open, and for which user. */
 type DialogState =
   | { kind: "create" }
   | { kind: "edit" | "reset" | "ban" | "unban" | "delete"; user: ManagedUser }
@@ -87,7 +86,6 @@ export default function UsersPage() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const users = state.data;
-  // Safety rules (lib/permissions.ts): why an action is disabled for this user, or null.
   const blocked = (action: UserAction, u: ManagedUser) => blockedReason(action, u, users, session?.user.phone);
   const q = search.trim().toLowerCase();
   const rows = users
@@ -105,7 +103,6 @@ export default function UsersPage() {
     <>
       {header}
 
-      {/* Numbers at a glance */}
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="flex items-center gap-4 rounded-xl bg-card p-4 shadow-sm ring-1 ring-foreground/10">
@@ -120,7 +117,6 @@ export default function UsersPage() {
         ))}
       </div>
 
-      {/* Filters + search */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1" role="tablist">
           {FILTERS.map((f) => (
@@ -232,7 +228,6 @@ export default function UsersPage() {
                         >
                           <Trash2 aria-hidden /> {t("users.delete")}
                         </DropdownMenuItem>
-                        {/* Say why something is greyed out, instead of leaving the user guessing. */}
                         {blocked("delete", u) && (
                           <p className="px-2 pt-1 pb-1.5 text-xs leading-snug text-muted-foreground">{t(blocked("delete", u)!)}</p>
                         )}
@@ -248,7 +243,6 @@ export default function UsersPage() {
 
       <PermissionsCard />
 
-      {/* ---------- Dialogs ---------- */}
       {dialog?.kind === "create" && (
         <CreateUserDialog
           onClose={() => setDialog(null)}
@@ -299,7 +293,6 @@ export default function UsersPage() {
   );
 }
 
-/** Circle with the first letters of the name, colored by the name. */
 function Avatar({ name }: { name: string }) {
   const initials = name
     .split(/\s+/)
@@ -380,7 +373,6 @@ function EditUserDialog({
   onSaved,
 }: {
   user: ManagedUser;
-  /** Why the role can't be changed (safety rules), or null. */
   roleLocked: MessageKey | null;
   onClose: () => void;
   onSaved: (u: ManagedUser) => void;
@@ -421,7 +413,6 @@ function EditUserDialog({
             <Input dir="ltr" inputMode="tel" invalid={!!errors.phone} {...register("phone")} />
           </Field>
           <Field label={t("users.form.role")} hint={roleLocked ? t(roleLocked) : undefined}>
-            {/* Locked for customers, your own account and the last active staff member (lib/permissions.ts). */}
             <Select disabled={!!roleLocked} {...register("role")}>
               {user.role === "customer" && <option value="customer">{t("users.role.customer")}</option>}
               <option value="driver">{t("users.role.driver")}</option>
@@ -505,7 +496,7 @@ function ConfirmDialog({
   const danger = kind !== "unban";
 
   async function run(e: React.MouseEvent) {
-    e.preventDefault(); // keep the dialog open until the request finishes
+    e.preventDefault();
     setBusy(true);
     try {
       await onConfirm();
@@ -544,7 +535,6 @@ function ConfirmDialog({
   );
 }
 
-/** What each role can do: ✓ / ✗ per role, with words for screen readers (never color alone). */
 function PermissionsCard() {
   const { t } = useT();
   return (
@@ -604,7 +594,6 @@ function PermissionsCard() {
   );
 }
 
-/** Drivers only: the zone they deliver in. Hidden for staff accounts. */
 function DriverZoneField({ role, register, error }: { role: string; register: UseFormRegisterReturn<"zone">; error?: string }) {
   const { t, locale } = useT();
   if (role !== "driver") return null;

@@ -32,17 +32,15 @@ export default function ShippingRequestsPage() {
   const [openId, setOpenId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const { inWarehouse } = useWarehouse();
-  // Merge: requests of the same customer to the same address can become one shipment (one box, one delivery fee).
   const [selected, setSelected] = useState<number[]>([]);
   const [confirmMerge, setConfirmMerge] = useState(false);
   const [merging, setMerging] = useState(false);
 
   async function merge(e: React.MouseEvent) {
-    e.preventDefault(); // keep the dialog open until the request finishes
+    e.preventDefault();
     setMerging(true);
     try {
       const merged = await api.mergeShipments(selected);
-      // The merged shipment stays (updated); the others are gone.
       setData((d) => d.filter((s) => s.id === merged.id || !selected.includes(s.id)).map((s) => (s.id === merged.id ? merged : s)));
       toast.success(t("toast.merged", { id: merged.id }));
       setSelected([]);
@@ -83,12 +81,10 @@ export default function ShippingRequestsPage() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const q = search.trim().toLowerCase();
-  // Only the requests going to the chosen warehouse's city.
   const mine = state.data.filter((s) => inWarehouse(s.city));
   const rows = mine.filter(
     (s) => !q || [String(s.id), customerName(s, t), s.customer_phone ?? "", s.city].some((v) => v.toLowerCase().includes(q)),
   );
-  // How many requests share each customer + address: 2 or more can be merged.
   const sameBox = new Map<string, number>();
   for (const s of mine) sameBox.set(mergeKey(s), (sameBox.get(mergeKey(s)) ?? 0) + 1);
   const picked = state.data.filter((s) => selected.includes(s.id));
@@ -103,7 +99,6 @@ export default function ShippingRequestsPage() {
         <Input placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      {/* Shown once something is ticked: merge the ticked requests into one box. */}
       {selected.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm">
           <span className="font-medium text-brand-800">{t("merge.selected", { n: selected.length })}</span>

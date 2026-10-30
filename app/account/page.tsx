@@ -11,13 +11,8 @@ import { Avatar, PackageInfo } from "@/components/account";
 import { CardsSkeleton } from "@/components/skeleton";
 import { Arrow, ErrorState, LiveBadge, StatusBadge, buttonClass, money } from "@/components/common";
 
-/**
- * Customer home: their US address (to use in US stores), quick links to My packages / My shipments,
- * counts, the latest packages, shipments on the way, prices per city, and how it works.
- */
 export default function AccountHomePage() {
   const { t, locale } = useT();
-  // Refreshes itself every 30 s so the counts and "on the way" stay live.
   const { state, reload, updatedAt } = useLoad(async () => {
     const [address, packages, shipments, rates] = await Promise.all([
       api.myAddress(),
@@ -49,7 +44,6 @@ export default function AccountHomePage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // clipboard not allowed — ignore
     }
   }
 
@@ -65,7 +59,6 @@ export default function AccountHomePage() {
         </div>
       </div>
 
-      {/* US address, in the same style as the landing page */}
       <div className="tape-stripes rounded-[1.5rem] bg-brand-600 p-4 sm:p-6">
         <div className="rounded-2xl bg-white p-5 shadow-xl shadow-brand-900/20">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -93,7 +86,6 @@ export default function AccountHomePage() {
         </div>
       </div>
 
-      {/* How to order: the step-by-step guide (from copying the address to getting the package). */}
       <Link
         href="/tutorial"
         className="group flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 transition-colors hover:border-amber-300"
@@ -110,13 +102,11 @@ export default function AccountHomePage() {
         </span>
       </Link>
 
-      {/* Big buttons to the two main pages */}
       <div className="grid gap-4 sm:grid-cols-2">
         <GoCard href="/account/packages" icon={Package} title={t("account.nav.packages")} text={t("account.go.packages")} />
         <GoCard href="/account/shipments" icon={Truck} title={t("account.nav.shipments")} text={t("account.go.shipments")} />
       </div>
 
-      {/* Counts */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, href, color }) => (
           <Link key={label} href={href} replace className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-brand-300">
@@ -171,7 +161,6 @@ export default function AccountHomePage() {
         </section>
       </div>
 
-      {/* Prices per city, from GET /rates */}
       {rates.length > 0 && (
         <section>
           <h2 className="font-semibold">{t("account.rates.title")}</h2>
@@ -194,7 +183,6 @@ export default function AccountHomePage() {
         </section>
       )}
 
-      {/* How it works, the same 3 steps as the landing page and the app */}
       <section>
         <h2 className="mb-3 font-semibold">{t("landing.how.title")}</h2>
         <ol className="grid gap-3 md:grid-cols-3">
@@ -222,7 +210,6 @@ export default function AccountHomePage() {
   );
 }
 
-/** A big link card to one of the main pages. */
 function GoCard({ href, icon: Icon, title, text }: { href: string; icon: LucideIcon; title: string; text: string }) {
   return (
     <Link
