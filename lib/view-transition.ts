@@ -1,8 +1,5 @@
 import { flushSync } from "react-dom";
 
-// Page-change animations using the browser's View Transitions API.
-// Browsers without it (or with "reduce motion" on) just switch instantly.
-
 function canAnimate() {
   return (
     typeof document !== "undefined" &&
@@ -11,7 +8,6 @@ function canAnimate() {
   );
 }
 
-/** Cross-fades the whole page while `update` runs (used for the language switch). */
 export function fadeSwitch(update: () => void) {
   if (!canAnimate()) return update();
   document.documentElement.dataset.vt = "fade";
@@ -19,7 +15,6 @@ export function fadeSwitch(update: () => void) {
   t.finished.finally(() => delete document.documentElement.dataset.vt);
 }
 
-/** The new page grows as a circle from (x, y) — used for the light/dark switch. */
 export function circleSwitch(update: () => void, x: number, y: number) {
   if (!canAnimate()) return update();
   document.documentElement.dataset.vt = "circle";

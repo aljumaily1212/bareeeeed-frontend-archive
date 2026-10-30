@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { useT, type MessageKey } from "@/lib/i18n";
 
-// The browser tab title of each page, in the site's language: "شحناتي · بريييد".
 const TITLES: Record<string, MessageKey> = {
   "/tutorial": "tutorial.badge",
   "/rules": "rules.link",
@@ -25,10 +24,6 @@ const TITLES: Record<string, MessageKey> = {
   "/users": "nav.users",
 };
 
-/**
- * The page's <title>, following the page and the language. The pages are client pages (no metadata), so it is
- * rendered here; React puts a <title> into <head> wherever it is rendered.
- */
 export function TitleSync() {
   const pathname = usePathname();
   const { t } = useT();

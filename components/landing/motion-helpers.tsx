@@ -5,10 +5,8 @@ import { motion, useSpring, useTransform } from "motion/react";
 import type { Locale } from "@/lib/i18n";
 import { money } from "@/components/common";
 
-/** Smooth "ease out" curve used across the landing page. */
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Smooth-scroll to the section in the link's href (#id) without adding a browser history entry. */
 export function scrollToSection(e: MouseEvent<HTMLAnchorElement>) {
   const id = e.currentTarget.getAttribute("href")?.slice(1);
   const el = id && document.getElementById(id);
@@ -16,12 +14,9 @@ export function scrollToSection(e: MouseEvent<HTMLAnchorElement>) {
   e.preventDefault();
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
-  // The address shows the section (so the link can be shared), but it REPLACES the page in the history:
-  // Back leaves the page instead of going through every section that was clicked.
   history.replaceState(history.state, "", `#${id}`);
 }
 
-/** Fades + slides its content in when it scrolls into view (once). */
 export function Reveal({
   children,
   delay = 0,
@@ -46,7 +41,6 @@ export function Reveal({
   );
 }
 
-/** A price that counts smoothly to its new value whenever it changes. */
 export function AnimatedMoney({ value, locale, className = "" }: { value: number; locale: Locale; className?: string }) {
   const spring = useSpring(0, { stiffness: 90, damping: 18 });
   const text = useTransform(spring, (v) => money(v, locale));

@@ -1,6 +1,5 @@
 import type { ShipmentStatus } from "./api/types";
 
-/** Business rule 5: status only moves forward, in this order. */
 export const STATUS_FLOW: ShipmentStatus[] = [
   "requested",
   "packing",
@@ -10,7 +9,6 @@ export const STATUS_FLOW: ShipmentStatus[] = [
   "delivered",
 ];
 
-/** The statuses staff set by hand (PATCH /shipments/{id}/status). Out for delivery comes from assigning a driver. */
 export const STAFF_STATUSES: ShipmentStatus[] = ["packing", "shipped", "arrived_in_iraq"];
 
 export const STATUS_COLOR: Record<ShipmentStatus, string> = {
@@ -27,7 +25,6 @@ export function nextStatus(status: ShipmentStatus): ShipmentStatus | null {
   return i >= 0 && i < STATUS_FLOW.length - 1 ? STATUS_FLOW[i + 1] : null;
 }
 
-/** The next status staff can set with a button, or null (arrived → assign a driver; out for delivery → the driver). */
 export function nextStaffStatus(status: ShipmentStatus): ShipmentStatus | null {
   const to = nextStatus(status);
   return to && STAFF_STATUSES.includes(to) ? to : null;

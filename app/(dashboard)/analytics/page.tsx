@@ -19,7 +19,6 @@ const PERIODS: Period[] = [7, 30, 90, "all"];
 const dayLabel = (ms: number, locale: Locale) =>
   new Date(ms).toLocaleDateString(locale === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { day: "numeric", month: "short" });
 
-/** Analytics for staff: revenue, shipments, cities, statuses and customers, from the live API data. */
 export default function AnalyticsPage() {
   const { t, locale } = useT();
   const [period, setPeriod] = useState<Period>(30);
@@ -50,8 +49,6 @@ export default function AnalyticsPage() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const { users, rates } = state.data;
-  // A chosen warehouse limits everything to its city: its shipments, and the packages inside them
-  // (packages not shipped yet are still in the US warehouse, so they belong to no Iraq warehouse).
   const shipments = state.data.shipments.filter((s) => inWarehouse(s.city));
   const shippedIds = new Set(shipments.flatMap((s) => s.package_ids));
   const packages = current ? state.data.packages.filter((p) => shippedIds.has(p.id)) : state.data.packages;
@@ -72,7 +69,6 @@ export default function AnalyticsPage() {
       {header}
       <WarehouseNote />
 
-      {/* Period filter: one row above everything it changes. */}
       <div className="mb-6 flex flex-wrap items-center gap-2" role="group" aria-label={t("analytics.period")}>
         <span className="text-sm text-slate-500">{t("analytics.period")}:</span>
         {PERIODS.map((p) => (
@@ -90,7 +86,6 @@ export default function AnalyticsPage() {
         ))}
       </div>
 
-      {/* Headline numbers */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <StatTile icon={Banknote} label={t("analytics.revenue")} value={money(sum.revenue, locale)} note={t("analytics.revenueNote")} />
         <StatTile icon={Truck} label={t("analytics.shipments")} value={String(sum.shipments)} note={t("analytics.shipmentsNote")} />
@@ -110,7 +105,6 @@ export default function AnalyticsPage() {
         />
       </div>
 
-      {/* Over time */}
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
         <div className="mb-4 flex items-baseline justify-between gap-2">
           <h2 className="font-semibold">{t("analytics.overTime")}</h2>

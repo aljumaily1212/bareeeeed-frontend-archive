@@ -1,6 +1,3 @@
-// Rules & Regulations, word for word the same as the Flutter app (one text for the whole team).
-// Lines that start with "•" are shown as a list.
-
 export type Rule = { title: { ar: string; en: string }; body: { ar: string; en: string } };
 
 export const RULES: Rule[] = [
@@ -126,5 +123,4 @@ export const RULES: Rule[] = [
   }
 ];
 
-/** Clause 7 is the prohibited goods list (linked from the guide and the sign-up page). */
 export const PROHIBITED_RULE = 7;

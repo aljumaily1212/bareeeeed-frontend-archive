@@ -4,7 +4,6 @@ import { Toaster as Sonner } from "sonner";
 import { useLocale } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
-/** Toast messages (sonner). Use anywhere: `toast.success("Saved")` / `toast.error("...")` from "sonner". */
 export function Toaster() {
   const locale = useLocale();
   const theme = useTheme();

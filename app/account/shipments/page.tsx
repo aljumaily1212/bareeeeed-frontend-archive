@@ -27,14 +27,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-/** Live tracking: the list refreshes itself in the background every 20 seconds and when the tab is opened again. */
 const REFRESH_MS = 20_000;
 
-/** Tabs on top of the list; the home page cards open the page on a tab with ?show=active or ?show=delivered. */
 const FILTERS = ["all", "active", "delivered"] as const;
 type Filter = (typeof FILTERS)[number];
 
-// useSearchParams needs a Suspense boundary around the page.
 export default function MyShipmentsPage() {
   return (
     <Suspense>
@@ -43,13 +40,11 @@ export default function MyShipmentsPage() {
   );
 }
 
-/** The customer's shipments with their tracking timeline (like the Track tab in the app). */
 function MyShipments() {
   const { t, locale } = useT();
   const router = useRouter();
   const show = useSearchParams().get("show");
   const filter: Filter = FILTERS.includes(show as Filter) ? (show as Filter) : "all";
-  // Packages too, so each shipment shows the photos of what is inside it.
   const { state, reload, updatedAt, setData } = useLoad(
     async () => {
       const [shipments, packages] = await Promise.all([api.myShipments(), api.myPackages()]);
@@ -60,7 +55,6 @@ function MyShipments() {
   );
   const shipments = state.status === "success" ? state.data.shipments : null;
 
-  // Tell the customer when a refresh brings news: a new status, the shipment reached its city, or the delivery code.
   const seen = useRef<Map<number, { status: ShipmentStatus; code: string | null; there: boolean }> | null>(null);
   useEffect(() => {
     if (!shipments) return;
@@ -139,7 +133,6 @@ function MyShipments() {
               key={s.id}
               shipment={s}
               packages={s.package_ids.map((id) => packages.get(id)).filter((p) => p !== undefined)}
-              // The API answers with the shipment only (no timeline), so it is merged into the one we have.
               onChange={(updated) => setData((d) => ({ ...d, shipments: d.shipments.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)) }))}
             />
           ))}
@@ -151,7 +144,6 @@ function MyShipments() {
 
 function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipment; packages: Package[]; onChange: (s: Shipment) => void }) {
   const { t, locale } = useT();
-  // Statuses not reached yet are shown greyed after the real history.
   const step = STATUS_FLOW.indexOf(s.status);
   const upcoming = STATUS_FLOW.slice(step + 1);
   const progress = Math.round((step / (STATUS_FLOW.length - 1)) * 100);
@@ -192,7 +184,6 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
       {s.redelivery_needed && <RedeliveryBox shipment={s} onDone={onChange} />}
       {s.status === "arrived_in_iraq" && !s.redelivery_needed && <SchedulePicker shipment={s} onDone={onChange} />}
 
-      {/* What is inside: each package with its photo, weight and size. */}
       <p className="mt-4 text-xs font-medium text-slate-500">
         {t("account.shipments.packages")}
         {s.box_size && (
@@ -213,7 +204,6 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         <p className="text-sm text-slate-500">{s.package_ids.map((id) => `#${id}`).join(", ")}</p>
       )}
 
-      {/* How far along the 6 steps the shipment is; the width animates when a refresh moves it. */}
       <div
         className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"
         role="progressbar"
@@ -225,7 +215,6 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
         <div className="h-full rounded-full bg-brand-600 transition-all duration-700" style={{ width: `${Math.max(progress, 4)}%` }} />
       </div>
 
-      {/* Shown only while out for delivery: the customer tells this code to the driver. */}
       {s.delivery_code && (
         <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50 p-4 text-center">
           <p className="text-sm font-medium text-brand-700">{t("account.code.title")}</p>
@@ -272,7 +261,6 @@ function ShipmentCard({ shipment: s, packages, onChange }: { shipment: MyShipmen
   );
 }
 
-/** One step of the tracking history in words (null for a step the customer doesn't need to see). */
 function eventText(e: TimelineEntry, t: TFunction, locale: Locale) {
   switch (e.event) {
     case "delivery_failed":
@@ -288,16 +276,10 @@ function eventText(e: TimelineEntry, t: TFunction, locale: Locale) {
     case "status_changed":
       return e.status ? statusLabel(e.status, HUB_WAREHOUSE, t, locale) : null;
     default:
-      // The driver's "couldn't deliver" request and staff's answer stay between them.
       return null;
   }
 }
 
-/**
- * The small line under a tracking step. The API writes some notes for itself in English ("morning 2026-10-30",
- * "Merged #25"): the time is shown in words, the merge is already explained in the box above. Other notes
- * (the driver's words after a failed delivery) are shown as they are.
- */
 function noteText(e: TimelineEntry, t: TFunction, locale: Locale) {
   if (!e.note) return null;
   if (e.event === "delivery_scheduled") {
@@ -308,7 +290,6 @@ function noteText(e: TimelineEntry, t: TFunction, locale: Locale) {
   return e.note;
 }
 
-/** After a failed delivery: ask for another one. It costs an extra fee, shown before confirming. */
 function RedeliveryBox({ shipment: s, onDone }: { shipment: MyShipment; onDone: (s: Shipment) => void }) {
   const { t, locale } = useT();
   const [open, setOpen] = useState(false);
@@ -316,7 +297,7 @@ function RedeliveryBox({ shipment: s, onDone }: { shipment: MyShipment; onDone: 
   const fee = s.redelivery_fee ?? 0;
 
   async function confirm(e: React.MouseEvent) {
-    e.preventDefault(); // keep the dialog open until the request finishes
+    e.preventDefault();
     setSending(true);
     try {
       onDone(await api.requestRedelivery(s.id));

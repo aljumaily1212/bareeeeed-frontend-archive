@@ -12,7 +12,6 @@ import { Button, ErrorState, PageHeader } from "@/components/common";
 export default function WarehousesPage() {
   const { t, locale } = useT();
   const { id: chosen } = useWarehouse();
-  // In the warehouse and on the way come from GET /warehouses; out and delivered are counted from the shipments.
   const { state, reload } = useLoad(async () => {
     const [stats, shipments] = await Promise.all([api.listWarehouses(), api.listShipments()]);
     return { stats, shipments };
@@ -42,7 +41,6 @@ export default function WarehousesPage() {
           const city = state.data.shipments.filter((s) => warehouseForCity(s.city)?.id === w.id);
           const counts = [
             { label: t("warehouse.waiting"), n: stats?.in_warehouse ?? 0 },
-            // Still in Baghdad, on the road here (Baghdad itself has none).
             ...(w.id === HUB_WAREHOUSE ? [] : [{ label: t("warehouse.onTheWay"), n: stats?.on_the_way ?? 0 }]),
             { label: t("warehouse.out"), n: city.filter((s) => s.status === "out_for_delivery").length },
             { label: t("warehouse.delivered"), n: city.filter((s) => s.status === "delivered").length },
@@ -85,7 +83,6 @@ export default function WarehousesPage() {
                 variant={active ? "primary" : "secondary"}
                 className="mt-4 w-full"
                 onClick={() => {
-                  // Same setting as the list at the top: every page now shows only this warehouse's shipments.
                   setWarehouse(active ? "all" : w.id);
                   toast.success(active ? t("toast.warehouseAll") : t("toast.warehousePicked", { name: warehouseName(w, locale) }));
                 }}

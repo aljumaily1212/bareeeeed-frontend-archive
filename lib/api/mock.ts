@@ -35,12 +35,7 @@ import type {
   WarehouseStats,
 } from "./types";
 
-// Fake backend (NEXT_PUBLIC_USE_MOCK=true). Same functions and data shapes as the real API
-// (see /docs), and it enforces the same business rules, so the UI shows the same errors.
-// Data lives in memory: a full page reload resets it.
-
 export const MOCK_LOGIN = { phone: "07700000000", password: "staff123" };
-/** Mock customer (Ali Hassan, PO box BRD-100001) for the customer area. */
 export const MOCK_CUSTOMER_LOGIN = { phone: "07701111111", password: "customer123" };
 
 type MockUser = ManagedUser & { password: string };
@@ -62,7 +57,6 @@ const users: MockUser[] = [
 const withoutPassword = ({ password: _pw, ...u }: MockUser): ManagedUser => (void _pw, u);
 let nextUserId = 100;
 
-// PO box number → customer id (same number format as the real API).
 const PO_BOXES: Record<string, number> = { "BRD-100001": 2, "BRD-100002": 3, "BRD-100003": 6, "BRD-100004": 7 };
 
 const packages: Package[] = [];
@@ -74,7 +68,6 @@ let rates: CityRate[] = [
   { id: 4, city: "Najaf", city_ar: "النجف", price_per_kg: 9500, delivery_fee: 7000 },
 ];
 
-/** Business rule 4: price = weight × city rate + home delivery fee (whole number). */
 function quote(weight: number, city: string) {
   const r = rates.find((c) => c.city === city);
   return r ? Math.round(weight * r.price_per_kg + r.delivery_fee) : 0;
@@ -124,16 +117,12 @@ const shipments: Shipment[] = [
   ship(111, 3, "Baghdad", "Al-Jadriya, St 3, House 12", 2.2, "arrived_in_iraq", 7),
 ];
 
-// Shipments that already left the warehouse were packed in one box.
 shipments
   .filter((s) => ["shipped", "arrived_in_iraq", "out_for_delivery", "delivered"].includes(s.status))
   .forEach((s) => Object.assign(s, { box_weight_kg: Math.round((s.total_weight_kg + 0.4) * 10) / 10, box_size: "40x30x20 cm" }));
 
-// Cities with one zone get it right away (like the API). Baghdad shipments in Iraq got Karkh or Rusafa from staff
-// (alternating); #111 still needs one. All are cash.
 const IN_IRAQ: ShipmentStatus[] = ["arrived_in_iraq", "out_for_delivery", "delivered"];
 
-// Every shipment lands in the Baghdad warehouse; #106 was already moved to Najaf. When were they moved (for tracking).
 const transfers = new Map<number, string>([[106, new Date(Date.now() - 3 * 3_600_000).toISOString()]]);
 shipments
   .filter((s) => IN_IRAQ.includes(s.status))
@@ -145,21 +134,14 @@ shipments.forEach((s, i) =>
   }),
 );
 
-// A driver who can't deliver asks staff to mark it failed; only staff confirm (confirmed → back to arrived_in_iraq).
-// `id` is the delivery's id, like the real API.
 const failureRequests: { id: number; shipment_id: number; driver_id: number; reason: FailReason; note: string | null; requested_at: string }[] = [
   { id: 501, shipment_id: 108, driver_id: 4, reason: "not_home", note: "Called twice, no answer", requested_at: new Date(Date.now() - 40 * 60_000).toISOString() },
   { id: 502, shipment_id: 110, driver_id: 5, reason: "wrong_address", note: "No house 30 on this street", requested_at: new Date(Date.now() - 15 * 60_000).toISOString() },
 ];
-/** Confirmed failed attempts per shipment, for the customer's tracking timeline. */
 const failedAttempts = new Map<number, { reason: FailReason; note: string | null; at: string }[]>([
   [107, [{ reason: "not_home", note: null, at: new Date(Date.now() - 20 * 3_600_000).toISOString() }]],
 ]);
 shipments.find((s) => s.id === 107)!.redelivery_needed = true;
-
-// ---------- Scheduled delivery ----------
-// Each warehouse has its own limits; the next 7 days can be booked. Other customers' bookings are made up
-// so some shifts look busy (tomorrow morning is full).
 
 const isoDay = (offset: number) => {
   const d = new Date();
@@ -181,7 +163,6 @@ function deliverySlots(city: string): DeliverySlotDay[] {
   });
 }
 
-/** A delivery time can be picked once the shipment is in the warehouse of its own city. */
 function canSchedule(s: Shipment) {
   return s.status === "arrived_in_iraq" && !s.redelivery_needed && s.current_warehouse === warehouseForCity(s.city)?.id;
 }
@@ -197,14 +178,11 @@ function pickSlot(s: Shipment, date: string, shift: DeliveryShift) {
   return null;
 }
 
-// Shipments already in Iraq get a time, except #106 (the customer still has to pick one).
 Object.assign(shipments.find((s) => s.id === 108)!, { delivery_date: isoDay(0), delivery_shift: "evening" });
 Object.assign(shipments.find((s) => s.id === 110)!, { delivery_date: isoDay(0), delivery_shift: "morning" });
 Object.assign(shipments.find((s) => s.id === 111)!, { delivery_date: isoDay(1), delivery_shift: "evening" });
 
-/** Another delivery attempt costs the city's home delivery fee again. */
 const redeliveryFee = (city: string) => rates.find((r) => r.city === city)?.delivery_fee ?? 0;
-/** What the API adds to every shipment: the amount the driver collects, and whether a failure waits for staff. */
 const withFailure = (s: Shipment): Shipment => ({
   ...s,
   merged_from: s.merged_from ?? [],
@@ -217,20 +195,15 @@ const wait = <T>(value: T, ms = 600) => new Promise<T>((r) => setTimeout(() => r
 const fail = (status: number, message: string, retryAfter?: number, code?: string) =>
   new Promise<never>((_, reject) => setTimeout(() => reject(new ApiError(status, message, undefined, retryAfter, code)), 600));
 
-// Like the real API: 5 wrong passwords for a phone → 429 for a minute (Retry-After in seconds).
 const LOCK_AFTER = 5;
 const LOCK_MS = 60_000;
 const wrongTries = new Map<string, { count: number; until: number }>();
 
-/** Like a 401 from the real API: the token is no longer valid, so the session is cleared (the page sends you to login). */
 const loggedOut = () => {
   clearSession();
   return fail(401, "Please log in again");
 };
 
-// ---------- Customer data (same shapes as /me/* on the real API) ----------
-
-// A simple box picture so mock packages have a photo.
 const BOX_PHOTO =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
@@ -239,7 +212,6 @@ const BOX_PHOTO =
 
 const boxOf = (customerId: number) => Object.keys(PO_BOXES).find((n) => PO_BOXES[n] === customerId) ?? null;
 
-// Every shipment holds one package; customer 2 (Ali, BRD-100001) also has two packages waiting in the warehouse.
 for (const s of shipments) {
   const box = boxOf(s.customer_id);
   if (!box) continue;
@@ -261,21 +233,17 @@ packages.push(
 let nextPackageId = 3;
 let nextShipmentId = 200;
 let nextBox = 100005;
-/** Customers' profile pictures, by user id (kept in memory like the rest of the mock). */
 const profilePhotos = new Map<number, string>();
 
-/** The logged-in customer, from the mock token "mock-token-<id>". */
 function me() {
   const id = Number(getToken()?.replace("mock-token-", ""));
   return users.find((u) => u.id === id && u.role === "customer") ?? null;
 }
 
-/** Tracking history: one "status_changed" step per status reached so far, an hour apart. */
 function timeline(s: Shipment): TimelineEntry[] {
   const flow: ShipmentStatus[] = ["requested", "packing", "shipped", "arrived_in_iraq", "out_for_delivery", "delivered"];
   const start = new Date(s.created_at).getTime();
   const fails = failedAttempts.get(s.id) ?? [];
-  // After a failed delivery the history goes up to "out for delivery", then the failure, then what came after.
   const reached = fails.length ? "out_for_delivery" : s.status;
   const list: TimelineEntry[] = flow.slice(0, flow.indexOf(reached) + 1).map((status, i) => ({
     event: "status_changed",
@@ -342,7 +310,6 @@ export const mockApi: Api = {
     });
   },
 
-  // Business rule 2: a package can only be registered to an existing PO box.
   createPackage: (body: CreatePackageRequest) => {
     const number = body.po_box_number.trim().toUpperCase();
     if (!(number in PO_BOXES)) return fail(400, `PO box ${body.po_box_number} does not exist`);
@@ -361,8 +328,6 @@ export const mockApi: Api = {
 
   listShipments: (status?: ShipmentStatus) => wait(shipments.filter((s) => !status || s.status === status).map(withFailure)),
 
-  // Business rule 5: status only moves forward, one step at a time.
-  // Staff can only set packing / shipped / arrived_in_iraq; out_for_delivery comes from assigning a driver.
   updateShipmentStatus: (id: number, status: ShipmentStatus) => {
     const s = shipments.find((x) => x.id === id);
     if (!s) return fail(404, `Shipment #${id} not found`);
@@ -371,18 +336,16 @@ export const mockApi: Api = {
       return fail(400, `Cannot move from "${s.status}" to "${status}"`);
     }
     if (status === "shipped" && !s.box_size) {
-      // One package: the server uses it as the box. Several: staff record the new box first.
       const only = s.package_ids.length === 1 ? packages.find((p) => p.id === s.package_ids[0]) : null;
       if (!only) return fail(400, "Record the box before shipping");
       s.box_weight_kg = only.weight_kg;
       s.box_size = only.size;
     }
     s.status = status;
-    if (status === "arrived_in_iraq") s.current_warehouse = HUB_WAREHOUSE; // everything lands in Baghdad first
+    if (status === "arrived_in_iraq") s.current_warehouse = HUB_WAREHOUSE;
     return wait(withFailure(s));
   },
 
-  // Baghdad warehouse → the warehouse of the shipment's own city.
   transferShipment: (id: number) => {
     const s = shipments.find((x) => x.id === id);
     if (!s) return fail(404, `Shipment #${id} not found`);
@@ -397,7 +360,6 @@ export const mockApi: Api = {
     return wait(withFailure(s));
   },
 
-  // Assigning a driver sends an arrived shipment out for delivery.
   setShipmentZone: (id: number, zone: string) => {
     const s = shipments.find((x) => x.id === id);
     if (!s) return fail(404, `Shipment #${id} not found`);
@@ -407,7 +369,6 @@ export const mockApi: Api = {
     return wait(withFailure(s));
   },
 
-  // The first shipment stays and takes the others' packages; the price is worked out again with ONE delivery fee.
   mergeShipments: (ids: number[]) => {
     const list = ids.map((id) => shipments.find((s) => s.id === id));
     if (list.some((s) => !s)) return fail(404, "Shipment not found");
@@ -418,7 +379,7 @@ export const mockApi: Api = {
     target.total_weight_kg = Math.round(chosen.reduce((sum, s) => sum + s.total_weight_kg, 0) * 100) / 100;
     target.price = quote(target.total_weight_kg, target.city);
     target.status = chosen.some((s) => s.status === "packing") ? "packing" : "requested";
-    target.box_weight_kg = null; // a new box: it has to be recorded again
+    target.box_weight_kg = null;
     target.box_size = null;
     target.merged_from = [...(target.merged_from ?? []), ...others.flatMap((s) => [s.id, ...(s.merged_from ?? [])])];
     for (const s of others) shipments.splice(shipments.indexOf(s), 1);
@@ -494,9 +455,9 @@ export const mockApi: Api = {
     failedAttempts.set(s.id, [...(failedAttempts.get(s.id) ?? []), { reason: r.reason, note: r.note, at: new Date().toISOString() }]);
     s.status = "arrived_in_iraq";
     s.driver_id = null;
-    s.delivery_date = null; // the customer picks a new time
+    s.delivery_date = null;
     s.delivery_shift = null;
-    s.redelivery_needed = true; // now the customer decides whether to pay for another delivery
+    s.redelivery_needed = true;
     return wait(undefined);
   },
 
@@ -510,14 +471,11 @@ export const mockApi: Api = {
   getRates: () => wait(rates),
 
   updateRates: (list: CityRate[]) => {
-    // Like the API: the Arabic name (city_ar) comes from the server, not from the form.
     rates = list.map((c, i) => ({ ...rates.find((r) => r.city === c.city), ...c, id: c.id ?? 1000 + i }));
     return wait(rates);
   },
 
   getPublicRates: () => wait(rates),
-
-  // ---------- Users ----------
 
   listPackages: () => wait([...packages].sort((a, b) => b.arrived_at.localeCompare(a.arrived_at))),
 
@@ -553,7 +511,6 @@ export const mockApi: Api = {
     return wait(undefined);
   },
 
-  // Only a package still in the warehouse can be deleted (not one already in a shipment).
   deletePackage: (id: number) => {
     const i = packages.findIndex((p) => p.id === id);
     if (i < 0) return fail(404, `Package #${id} not found`);
@@ -568,8 +525,6 @@ export const mockApi: Api = {
     users.splice(i, 1);
     return wait(undefined);
   },
-
-  // ---------- Customer ----------
 
   register: (body: RegisterRequest) => {
     if (users.some((u) => u.phone === body.phone)) return fail(400, "Phone number is already used");
@@ -638,7 +593,6 @@ export const mockApi: Api = {
     return wait<DeletionCheck>({ can_delete: !packages_waiting && !shipments_open, packages_waiting, shipments_open });
   },
 
-  // Deleting your own account: the password must match, and nothing of yours may still be with us.
   deleteMyAccount: (password: string) => {
     const user = me();
     const box = user && boxOf(user.id);
@@ -656,7 +610,6 @@ export const mockApi: Api = {
     return wait(undefined, 900);
   },
 
-  // Pausing: logging in again turns the account back on (the mock only checks the password).
   deactivateMyAccount: (password: string) => {
     const user = me();
     if (!user) return loggedOut();
@@ -695,12 +648,11 @@ export const mockApi: Api = {
     if (!s.redelivery_needed) return fail(400, "This shipment doesn't need another delivery");
     s.extra_fees = (s.extra_fees ?? 0) + redeliveryFee(s.city);
     s.redelivery_needed = false;
-    s.delivery_date = null; // the customer picks a new time for the new attempt
+    s.delivery_date = null;
     s.delivery_shift = null;
     return wait(withFailure(s), 800);
   },
 
-  // Business rule 3: only the customer's own arrived packages. The server calculates the price.
   requestShipping: (body: ShippingRequest) => {
     const user = me();
     const box = user && boxOf(user.id);
@@ -722,7 +674,6 @@ export const mockApi: Api = {
       customer_phone: user.phone,
       package_ids: chosen.map((p) => p.id),
       city: body.city,
-      // Baghdad: west of the Tigris is Karkh, east is Rusafa (roughly: the river runs near 44.39° E here).
       zone: zonesOf(body.city).length === 1 ? zonesOf(body.city)[0].id : body.longitude < 44.39 ? "baghdad_karkh" : "baghdad_rusafa",
       address: body.address,
       latitude: body.latitude,

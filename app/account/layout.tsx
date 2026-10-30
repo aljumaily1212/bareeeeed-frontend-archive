@@ -23,10 +23,8 @@ const NAV: { href: string; label: MessageKey; icon: typeof House }[] = [
   { href: "/account/profile", label: "account.nav.profile", icon: UserRound },
 ];
 
-// Login and sign-up live under /account too, but they are open to everyone.
 const PUBLIC = ["/account/login", "/account/register"];
 
-/** The customer area: the same things the mobile app does, on the web. Only for customer accounts. */
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -35,12 +33,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const isPublic = PUBLIC.includes(pathname);
   const allowed = session?.user.role === "customer";
   const [leaving, setLeaving] = useState(false);
-  // The real name and photo come from GET /me (the login only gives the role). Loaded again on every page,
-  // so a new photo from the profile page shows up here too.
-  // The key includes `allowed`: on a fresh load the session is not known on the first render, so it loads again once it is.
   const { state: profile } = useLoad(() => (allowed && !isPublic ? api.myProfile() : Promise.resolve(null)), `${pathname}|${allowed}`);
 
-  // Not logged in as a customer (or the session expired) → customer login.
   useEffect(() => {
     if (!isPublic && ready && !allowed) router.replace("/account/login");
   }, [isPublic, ready, allowed, router]);
@@ -59,7 +53,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
   function logout() {
     setLeaving(true);
-    void api.logout(); // reads the refresh token now, before the session is cleared
+    void api.logout();
     clearSession();
     router.replace("/");
   }
@@ -90,7 +84,6 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           </div>
         </div>
 
-        {/* Tabs, like the bottom bar of the mobile app. `replace` keeps Back going to the landing page. */}
         <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto scrollbar-thin px-4 pb-2">
           {NAV.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;

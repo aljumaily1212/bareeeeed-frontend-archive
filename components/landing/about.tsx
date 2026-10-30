@@ -15,8 +15,6 @@ import {
 import { useT, type MessageKey } from "@/lib/i18n";
 import { EASE, Reveal } from "./motion-helpers";
 
-// ---------- Data (real numbers only: the team and the project) ----------
-
 const STATS: { value: number; label: MessageKey; icon: LucideIcon }[] = [
   { value: 6, label: "landing.about.stat.team", icon: Users },
   { value: 4, label: "landing.about.stat.weeks", icon: Clock },
@@ -30,14 +28,11 @@ const VALUES: { icon: LucideIcon; title: MessageKey; text: MessageKey }[] = [
   { icon: ShieldCheck, title: "landing.about.value.careful.title", text: "landing.about.value.careful.text" },
 ];
 
-// ---------- Section ----------
-
 export function About() {
   const { t } = useT();
   return (
     <section id="about" className="scroll-mt-20 py-20 md:py-28">
       <div className="mx-auto max-w-6xl px-4 md:px-8">
-        {/* Story + globe */}
         <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
           <Reveal>
             <span className="inline-flex rounded-full border border-brand-200 bg-white px-3 py-1 text-xs font-semibold text-brand-700">
@@ -52,7 +47,6 @@ export function About() {
           </Reveal>
         </div>
 
-        {/* Numbers */}
         <div className="mt-16 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {STATS.map((s, i) => (
             <motion.div
@@ -72,7 +66,6 @@ export function About() {
           ))}
         </div>
 
-        {/* Values */}
         <Reveal className="mt-20 text-center">
           <h3 className="text-2xl font-bold tracking-tight text-slate-900">{t("landing.about.valuesTitle")}</h3>
         </Reveal>
@@ -104,7 +97,6 @@ export function About() {
   );
 }
 
-/** A number that counts up from 0 when it scrolls into view. */
 function CountUp({ to }: { to: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.8 });
@@ -116,12 +108,8 @@ function CountUp({ to }: { to: number }) {
   return <motion.span ref={ref}>{text}</motion.span>;
 }
 
-// ---------- Globe (inline SVG) ----------
-
-// The flight path from the US (left) to Iraq (right); the plane follows the same path.
 const ARC = "M 92 150 Q 170 40 262 140";
 
-/** A globe whose lines move as if it spins, with a route drawn from the US to Iraq. */
 function Globe() {
   const reduceMotion = useReducedMotion();
   return (
@@ -132,7 +120,6 @@ function Globe() {
             <circle cx="180" cy="180" r="140" />
           </clipPath>
         </defs>
-        {/* soft halo */}
         <motion.circle
           cx="180"
           cy="180"
@@ -143,11 +130,9 @@ function Globe() {
         />
         <circle cx="180" cy="180" r="140" className="fill-brand-50 stroke-brand-200" strokeWidth="2" />
         <g clipPath="url(#globe-clip)" className="stroke-brand-200" fill="none" strokeWidth="1.5">
-          {/* latitude lines */}
           {[-90, -45, 0, 45, 90].map((dy) => (
             <ellipse key={dy} cx="180" cy={180 + dy} rx={Math.sqrt(140 * 140 - dy * dy)} ry={10} />
           ))}
-          {/* longitude lines: their width changes over time → looks like spinning */}
           {[0, 1, 2, 3].map((i) => (
             <motion.ellipse
               key={i}
@@ -161,7 +146,6 @@ function Globe() {
           ))}
         </g>
 
-        {/* the route draws itself, then the plane flies it */}
         <motion.path
           id="about-arc"
           d={ARC}
@@ -198,7 +182,6 @@ function Globe() {
         <text x="262" y="172" textAnchor="middle" fontSize="13" fontWeight="700" className="fill-slate-700">
           Iraq
         </text>
-        {/* plane flying along the same path (SVG animateMotion: scales with the drawing, turns with the route) */}
         {!reduceMotion && (
           <g opacity="0">
             <circle r="13" fill="#ffffff" stroke="#c7d2fe" strokeWidth="1.5" />

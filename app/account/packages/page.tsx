@@ -41,7 +41,6 @@ export default function MyPackagesPage() {
   }
 
   const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-  // Only packages still in the warehouse can be shipped (business rule 3).
   const weight = Math.round(packages.filter((p) => selected.includes(p.id)).reduce((sum, p) => sum + p.weight_kg, 0) * 100) / 100;
 
   return (
@@ -82,10 +81,8 @@ export default function MyPackagesPage() {
   );
 }
 
-/** Space under the sticky header of the customer area (px). */
 const STICKY_TOP = 144;
 
-/** City + address in Iraq with its map pin, the price for the chosen packages, then POST /shipments. */
 function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; weight: number; rates: CityRate[] }) {
   const router = useRouter();
   const { t, locale } = useT();
@@ -96,20 +93,17 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
     formState: { errors, isSubmitting },
   } = useForm<ShippingForm>({ resolver: zodResolver(shippingSchema), defaultValues: { city: rates[0]?.city ?? "", address: "" } });
   const city = useWatch({ control, name: "city" });
-  // The pin belongs to the city it was dropped in: picking another city starts without a pin.
   const [dropped, setDropped] = useState<{ city: string; pin: Pin } | null>(null);
   const pin = dropped?.city === city ? dropped.pin : null;
   const [pinError, setPinError] = useState("");
 
-  // Sticky next to the list. Under the header when it fits on the screen; when it is taller (with the map),
-  // it sticks by its bottom instead, so the page scrolls normally and the button always comes into view.
   const cardRef = useRef<HTMLDivElement>(null);
   const [stickyTop, setStickyTop] = useState(STICKY_TOP);
   useEffect(() => {
     const el = cardRef.current;
     if (!el) return;
     const update = () => setStickyTop(Math.min(STICKY_TOP, window.innerHeight - el.offsetHeight - 16));
-    const observer = new ResizeObserver(update); // also runs once right away
+    const observer = new ResizeObserver(update);
     observer.observe(el);
     window.addEventListener("resize", update);
     return () => {
@@ -127,7 +121,6 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
     setPinError(pinInCity(p, city) ? "" : t("map.pinOutside", { city: cityLabel(city) }));
   }
 
-  // The price from the API for this weight and city (the same quote the mobile app shows).
   const { state: quote } = useLoad(
     () => (weight > 0 && city ? api.quote(weight, city) : Promise.resolve(null)),
     `${weight}|${city}`,
@@ -179,14 +172,12 @@ function RequestShipping({ packageIds, weight, rates }: { packageIds: number[]; 
           <Field label={t("account.ship.address")} error={errors.address?.message}>
             <Input placeholder={t("account.ship.addressHint")} invalid={!!errors.address} maxLength={LIMITS.address} {...register("address")} />
           </Field>
-          {/* Not a <label> like the fields above: a click on the map would be passed on to the "My location" button. */}
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">{t("map.pin")}</p>
             <MapPicker city={city} value={pin} onChange={dropPin} />
             <p className={`text-xs ${pinError ? "text-destructive" : "text-muted-foreground"}`}>{pinError || t("map.pinHint")}</p>
           </div>
 
-          {/* Payment: cash on delivery is the only method for now. */}
           <div>
             <p className="mb-2 text-sm font-medium">{t("payment.label")}</p>
             <div className="flex items-center gap-3 rounded-lg border-2 border-brand-600 bg-brand-50 p-3">

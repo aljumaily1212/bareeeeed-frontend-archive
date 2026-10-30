@@ -10,10 +10,6 @@ import { Logo, LogoMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { EASE } from "@/components/landing/motion-helpers";
 
-/**
- * Full-page message for 404 (not found) and 401 (login needed), in the site's style:
- * the code with the logo box in place of the 0 — "4📦4" / "4📦1".
- */
 export function StatusPage({ code }: { code: 404 | 401 }) {
   const { t } = useT();
   const router = useRouter();
@@ -35,7 +31,6 @@ export function StatusPage({ code }: { code: 404 | 401 }) {
       <main className="flex flex-1 items-center justify-center px-4 pb-16">
         <div className="tape-stripes w-full max-w-xl rounded-[2rem] bg-brand-600 p-6 sm:p-10">
           <div className="rounded-3xl bg-white p-8 text-center shadow-xl shadow-brand-900/20 sm:p-10">
-            {/* 4 📦 4 — the box gently bounces like a lost parcel */}
             <div dir="ltr" className="flex items-center justify-center gap-3 text-7xl font-extrabold text-slate-900 sm:text-8xl">
               <span>{first}</span>
               <motion.span

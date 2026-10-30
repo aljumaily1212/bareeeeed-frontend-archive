@@ -17,7 +17,6 @@ import { Warehouse } from "./warehouse";
 import { WelcomePrompt } from "./welcome-prompt";
 import { buttonClass } from "@/components/common";
 
-/** Public landing page (also the APK download page). Animations respect "reduce motion" settings. */
 export function LandingPage() {
   const { t } = useT();
   const isStaff = useIsStaff();

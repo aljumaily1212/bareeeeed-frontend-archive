@@ -6,7 +6,6 @@ import { useT } from "@/lib/i18n";
 import { WAREHOUSES, setWarehouse, useWarehouse, warehouseName } from "@/lib/warehouses";
 import { Select, buttonClass } from "@/components/common";
 
-/** Picks the warehouse the staff member works in. Saved in this browser. */
 export function WarehouseSelect({ className = "" }: { className?: string }) {
   const { t, locale } = useT();
   const { id } = useWarehouse();
@@ -22,7 +21,6 @@ export function WarehouseSelect({ className = "" }: { className?: string }) {
   );
 }
 
-/** "Showing Baghdad warehouse only" above a filtered list, with a link to change it. */
 export function WarehouseNote() {
   const { t, locale } = useT();
   const { current } = useWarehouse();

@@ -9,13 +9,6 @@ export type LoadState<T> =
 
 type Result<T> = { key: string; at: number } & ({ status: "error"; error: unknown } | { status: "success"; data: T });
 
-/**
- * Loads data when the page opens (and again when `key` changes or `reload()` is called).
- * Returns { state, reload, setData, updatedAt } where state is loading / error / success.
- *
- * `every` (ms) keeps the data fresh in the background: it refetches on a timer and when the tab
- * becomes visible again, without going back to "loading" (no skeleton). Used for live tracking.
- */
 export function useLoad<T>(fetcher: () => Promise<T>, key = "", options: { every?: number } = {}) {
   const fetcherRef = useRef(fetcher);
   useEffect(() => {
@@ -37,13 +30,12 @@ export function useLoad<T>(fetcher: () => Promise<T>, key = "", options: { every
     };
   }, [fullKey]);
 
-  // Background refresh: only replaces data that already loaded fine; a failed refresh keeps the last data.
   const { every } = options;
   useEffect(() => {
     if (!every) return;
     let cancelled = false;
     const refresh = () => {
-      if (document.hidden) return; // don't call the server for a tab nobody is looking at
+      if (document.hidden) return;
       fetcherRef.current().then(
         (data) =>
           !cancelled &&
@@ -62,12 +54,10 @@ export function useLoad<T>(fetcher: () => Promise<T>, key = "", options: { every
   }, [every, fullKey]);
 
   const state: LoadState<T> = !result || result.key !== fullKey ? { status: "loading" } : result;
-  /** When the shown data was last loaded (ms), or null while loading. */
   const updatedAt = result && result.key === fullKey ? result.at : null;
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
-  /** Change the loaded data locally (e.g. after a successful update) without reloading. */
   const setData = useCallback(
     (update: (data: T) => T) =>
       setResult((r) => (r && r.status === "success" ? { ...r, data: update(r.data) } : r)),

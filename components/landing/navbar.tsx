@@ -24,7 +24,6 @@ export function Navbar() {
   const isCustomer = useIsCustomer();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
-  // White background + shadow once the page is scrolled a little.
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 12));
 
   return (
@@ -52,7 +51,6 @@ export function Navbar() {
               {t(l.label)}
             </a>
           ))}
-          {/* The guide for new customers (its own page). */}
           <Link
             href="/tutorial"
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
@@ -65,17 +63,14 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <LanguageSwitch />
-          {/* Customers: their account (same as the mobile app), or the customer login. */}
           <Link
             href={isCustomer ? "/account" : "/account/login"}
-            // On phones only the icon shows, so the link keeps its name for screen readers.
             aria-label={isCustomer ? t("landing.nav.account") : t("landing.nav.customer")}
             className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-brand-700"
           >
             <UserRound className="h-4 w-4" aria-hidden />
             <span className="hidden sm:inline">{isCustomer ? t("landing.nav.account") : t("landing.nav.customer")}</span>
           </Link>
-          {/* Logged-in staff go straight to the dashboard; everyone else sees "Staff login". */}
           <Link
             href={isStaff ? "/shipments/requests" : "/login"}
             aria-label={isStaff ? t("landing.nav.dashboard") : t("landing.nav.staff")}

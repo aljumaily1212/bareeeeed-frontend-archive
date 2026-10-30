@@ -3,13 +3,10 @@
 import { useSyncExternalStore } from "react";
 import type { Role, User } from "./api/types";
 
-// The session (token + user) is kept in localStorage so a page refresh keeps you logged in.
-
 const KEY = "bareeed.session";
 
 export interface Session {
   token: string;
-  /** Swapped for a new token when the API says the old one expired (POST /auth/refresh). */
   refreshToken?: string;
   user: User;
 }
@@ -43,7 +40,6 @@ export function getRefreshToken(): string | null {
   return readSession()?.refreshToken ?? null;
 }
 
-/** After a refresh: the same user with the new tokens. */
 export function updateTokens(token: string, refreshToken: string) {
   const session = readSession();
   if (session) saveSession({ ...session, token, refreshToken });
@@ -58,7 +54,6 @@ export function clearSession() {
   try {
     localStorage.removeItem(KEY);
   } catch {
-    // ignore
   }
   emit();
 }
@@ -73,10 +68,6 @@ function subscribe(listener: () => void) {
   };
 }
 
-/**
- * `ready` is false while rendering on the server / before hydration (we don't know yet).
- * After that, `session` is the logged-in user or null.
- */
 export function useSession(): { session: Session | null; ready: boolean } {
   const raw = useSyncExternalStore(subscribe, readRaw, () => undefined);
   if (raw === undefined) return { session: null, ready: false };
@@ -88,18 +79,15 @@ export function useSession(): { session: Session | null; ready: boolean } {
   }
 }
 
-/** Which roles may use the dashboard. The API still checks every permission. */
 export function canUseDashboard(role: Role) {
   return role === "staff";
 }
 
-/** True when a staff account is logged in (used to show "Dashboard" instead of "Staff login"). */
 export function useIsStaff(): boolean {
   const { session } = useSession();
   return !!session && canUseDashboard(session.user.role);
 }
 
-/** True when a customer account is logged in (the customer area at /account). */
 export function useIsCustomer(): boolean {
   const { session } = useSession();
   return session?.user.role === "customer";

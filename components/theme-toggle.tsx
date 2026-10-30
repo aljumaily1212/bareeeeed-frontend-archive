@@ -6,10 +6,6 @@ import { useT } from "@/lib/i18n";
 import { setTheme, useTheme } from "@/lib/theme";
 import { circleSwitch } from "@/lib/view-transition";
 
-/**
- * Switches between light and dark mode.
- * The new mode spreads as a circle from the button, and the icon spins into the next one.
- */
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const { t } = useT();
   const theme = useTheme();

@@ -27,11 +27,9 @@ import { EASE, Reveal, scrollToSection } from "./motion-helpers";
 import { PublicHeader } from "./public-header";
 import { buttonClass } from "@/components/common";
 
-// Example customer used in the pictures (not a real account). Same address format as the hero.
 const BOX = "BRD-100001";
 const ADDRESS = ["Your Name", `4120 Commerce Blvd, Suite ${BOX}`, "Wilmington, DE 19801, USA"];
 
-/** Famous US stores. Any store that delivers to a US address works the same way. */
 const STORES: { name: string; url: string; color: string; text: string; about: { ar: string; en: string } }[] = [
   { name: "Amazon", url: "https://www.amazon.com", color: "#FF9900", text: "#111", about: { ar: "تقريباً كلشي", en: "Almost everything" } },
   { name: "eBay", url: "https://www.ebay.com", color: "#E53238", text: "#fff", about: { ar: "جديد ومستعمل ومزادات", en: "New, used and auctions" } },
@@ -47,7 +45,6 @@ const STORES: { name: string; url: string; color: string; text: string; about: {
 
 type Step = { icon: LucideIcon; title: MessageKey; text: MessageKey; art: ReactNode };
 
-/** The customer guide: from creating an account to getting the package at home in Iraq. */
 export function TutorialPage() {
   const { t } = useT();
   const isCustomer = useIsCustomer();
@@ -67,7 +64,6 @@ export function TutorialPage() {
       <PublicHeader />
 
       <main className="overflow-x-clip">
-        {/* Intro */}
         <section className="relative border-b border-slate-200 py-16 md:py-24">
           <div className="mx-auto max-w-4xl px-4 text-center md:px-8">
             <motion.span
@@ -98,7 +94,6 @@ export function TutorialPage() {
               {t("tutorial.subtitle")}
             </motion.p>
 
-            {/* The 7 steps at a glance; each jumps to its step. */}
             <motion.ol
               initial="hidden"
               animate="show"
@@ -123,7 +118,6 @@ export function TutorialPage() {
           </div>
         </section>
 
-        {/* Steps: a line runs down the middle, each step has its text and a small picture of the screen. */}
         <section className="relative mx-auto max-w-6xl px-4 py-16 md:px-8 md:py-24">
           <div className="absolute inset-y-24 start-[1.45rem] w-0.5 bg-gradient-to-b from-brand-200 via-brand-400 to-brand-200 md:start-1/2 md:-translate-x-1/2 rtl:md:translate-x-1/2" aria-hidden />
           <ol className="space-y-20 md:space-y-28">
@@ -152,7 +146,6 @@ export function TutorialPage() {
                     {s.art}
                   </Reveal>
                 </div>
-                {/* The step number sits on the line. */}
                 <motion.span
                   initial={{ scale: 0 }}
                   whileInView={{ scale: 1 }}
@@ -171,7 +164,6 @@ export function TutorialPage() {
         <Stores />
         <Tips />
 
-        {/* Ready? */}
         <section className="px-4 pb-24 md:px-8">
           <Reveal className="tape-stripes mx-auto max-w-4xl rounded-[2rem] bg-brand-600 p-4 sm:p-6">
             <div className="rounded-3xl bg-white px-6 py-12 text-center">
@@ -211,7 +203,6 @@ function StepText({ n, icon: Icon, title, text, children }: { n: number; icon: L
   );
 }
 
-/** A rounded "phone screen" frame for the pictures. */
 function Screen({ children, tilt = 0 }: { children: ReactNode; tilt?: number }) {
   return (
     <motion.div
@@ -282,12 +273,10 @@ function PoBoxArt() {
 function CopyArt() {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
-  // A real copy of the example, so the customer can try the button.
   async function copy() {
     try {
       await navigator.clipboard.writeText(ADDRESS.join(", "));
     } catch {
-      // clipboard not allowed — still show the feedback
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -317,12 +306,10 @@ function CopyArt() {
   );
 }
 
-/** What a US store's shipping form looks like, filled with the customer's US address. */
 function CheckoutArt() {
   const { t } = useT();
   return (
     <Screen>
-      {/* US stores are in English, left to right. */}
       <div dir="ltr" className="flex items-center justify-between">
         <p className="font-semibold">Shipping address</p>
         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">Checkout</span>
@@ -460,7 +447,6 @@ function Stores() {
           ))}
         </ul>
         <p className="mt-8 text-center text-slate-500">{t("tutorial.stores.more")}</p>
-        {/* Not everything can be shipped: the list is in the rules (clause 7). */}
         <p className="mx-auto mt-4 flex w-fit flex-wrap items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
           <ShieldAlert className="size-4" aria-hidden />
           {t("tutorial.stores.prohibited")}

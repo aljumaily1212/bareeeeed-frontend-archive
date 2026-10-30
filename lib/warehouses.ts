@@ -3,12 +3,9 @@
 import { useSyncExternalStore } from "react";
 import type { Locale } from "./i18n";
 
-// The Iraq warehouses. Each one serves the city it is in, so a shipment goes to the warehouse of its city
-// (the API's cities are exactly these four). The API has no warehouses yet, so the list lives here.
-
 export type Warehouse = {
   id: string;
-  city: string; // same spelling as the API's city
+  city: string;
   name: { ar: string; en: string };
   area: { ar: string; en: string };
 };
@@ -20,10 +17,8 @@ export const WAREHOUSES: Warehouse[] = [
   { id: "basra", city: "Basra", name: { ar: "مستودع البصرة", en: "Basra warehouse" }, area: { ar: "العشار", en: "Al-Ashar" } },
 ];
 
-/** Every shipment arrives in this warehouse first; from there it is moved to a city warehouse or sent out. */
 export const HUB_WAREHOUSE = "baghdad";
 
-/** The warehouse that handles shipments going to this city (null for a city with no warehouse). */
 export function warehouseForCity(city: string) {
   return WAREHOUSES.find((w) => w.city.toLowerCase() === city.trim().toLowerCase()) ?? null;
 }
@@ -32,13 +27,9 @@ export function warehouseName(w: Warehouse, locale: Locale) {
   return w.name[locale];
 }
 
-/** True when the shipment is in the warehouse of its own city: only then can a delivery time be picked. */
 export function atOwnWarehouse(s: { city: string; status: string; current_warehouse?: string | null }) {
   return s.status === "arrived_in_iraq" && !!s.current_warehouse && s.current_warehouse === warehouseForCity(s.city)?.id;
 }
-
-// ---------- The warehouse the staff member works in (saved in this browser) ----------
-// "all" shows every warehouse's shipments.
 
 const KEY = "bareeed.warehouse";
 const listeners = new Set<() => void>();
@@ -61,12 +52,10 @@ export function setWarehouse(id: string) {
   try {
     localStorage.setItem(KEY, id);
   } catch {
-    // ignore
   }
   listeners.forEach((l) => l());
 }
 
-/** The chosen warehouse ("all" or a warehouse id), and whether a shipment to `city` belongs to it. */
 export function useWarehouse() {
   const id = useSyncExternalStore(subscribe, read, () => "all");
   const current = WAREHOUSES.find((w) => w.id === id) ?? null;

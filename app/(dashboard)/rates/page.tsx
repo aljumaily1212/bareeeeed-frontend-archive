@@ -29,7 +29,6 @@ export default function RatesPage() {
   );
 }
 
-// Grid: city | price per kg | delivery fee
 const ROW = "grid grid-cols-[minmax(0,1fr)_96px_96px] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_140px_140px] sm:gap-3";
 
 function RatesForm({ initial }: { initial: CityRate[] }) {
@@ -43,7 +42,6 @@ function RatesForm({ initial }: { initial: CityRate[] }) {
     reset,
     formState: { errors, isSubmitting },
   } = useForm<RatesFormValues>({ resolver: zodResolver(ratesSchema), defaultValues: { cities: initial } });
-  // The cities are fixed (the four warehouses): only their prices change, they can't be added, renamed or removed.
   const { fields } = useFieldArray({ control, name: "cities" });
 
   async function onSubmit(values: RatesFormValues) {
@@ -104,13 +102,11 @@ function RatesForm({ initial }: { initial: CityRate[] }) {
         </form>
       </Card>
 
-      {/* key: start fresh when the saved rates change */}
       <PriceCheck key={JSON.stringify(saved)} rates={saved} />
     </div>
   );
 }
 
-/** Business rule 4: price = weight × city rate + that city's delivery fee. Uses the last saved rates. */
 function PriceCheck({ rates }: { rates: CityRate[] }) {
   const { t, locale } = useT();
   const [city, setCity] = useState(rates[0]?.city ?? "");

@@ -3,8 +3,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { THEME_KEY } from "./boot";
 
-// Light / dark mode. Saved in localStorage; the first time it follows the device setting.
-
 export type Theme = "light" | "dark";
 
 const listeners = new Set<() => void>();
@@ -31,9 +29,7 @@ export function setTheme(theme: Theme) {
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {
-    // ignore
   }
-  // Apply right away (not only in ThemeSync's effect), so the switch animation captures the new colors.
   document.documentElement.classList.toggle("dark", theme === "dark");
   listeners.forEach((l) => l());
 }
@@ -42,7 +38,6 @@ export function useTheme(): Theme {
   return useSyncExternalStore(subscribe, readTheme, () => "light");
 }
 
-/** Keeps the "dark" class on <html> in sync with the chosen theme. Render once in the root layout. */
 export function ThemeSync() {
   const theme = useTheme();
   useEffect(() => {
@@ -50,4 +45,3 @@ export function ThemeSync() {
   }, [theme]);
   return null;
 }
-

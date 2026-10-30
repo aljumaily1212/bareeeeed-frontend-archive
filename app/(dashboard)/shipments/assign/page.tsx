@@ -19,7 +19,6 @@ import { ScheduleCapacity, SlotForm } from "@/components/schedule";
 import { WarehouseNote } from "@/components/warehouse";
 import { Button, EmptyState, ErrorState, PageHeader, Select, buttonClass, money } from "@/components/common";
 
-// useSearchParams needs a Suspense boundary around the page.
 export default function AssignDriverPage() {
   return (
     <Suspense>
@@ -31,18 +30,14 @@ export default function AssignDriverPage() {
 function AssignDriver() {
   const { t, locale } = useT();
   const router = useRouter();
-  // Opened from the board with ?id=N: show only that shipment.
   const onlyId = Number(useSearchParams().get("id")) || null;
   const { inWarehouse, current } = useWarehouse();
-  // Shipments that arrived in Iraq wait here for a driver. Assigning one sends the shipment
-  // out for delivery, so it leaves this list. A failed delivery comes back here.
   const { state, reload, setData } = useLoad(async () => {
     const [shipments, drivers] = await Promise.all([api.listShipments("arrived_in_iraq"), api.listDrivers()]);
     return { shipments, drivers };
   });
   const [choice, setChoice] = useState<Record<number, string>>({});
   const [busyId, setBusyId] = useState<number | null>(null);
-  // Staff can pick the delivery time for a customer (for example over the phone).
   const [slotFor, setSlotFor] = useState<number | null>(null);
 
   function replace(updated: Shipment) {
@@ -53,7 +48,7 @@ function AssignDriver() {
     try {
       const updated = await api.setShipmentZone(shipmentId, zone);
       setData((d) => ({ ...d, shipments: d.shipments.map((s) => (s.id === shipmentId ? { ...s, zone: updated.zone } : s)) }));
-      setChoice((c) => ({ ...c, [shipmentId]: "" })); // another zone has other drivers
+      setChoice((c) => ({ ...c, [shipmentId]: "" }));
     } catch (err) {
       toast.error(errorText(err, t));
     }
@@ -71,7 +66,6 @@ function AssignDriver() {
       setData((d) => ({ ...d, shipments: d.shipments.filter((s) => s.id !== shipmentId) }));
       const name = driverName(updated.driver_id, state.status === "success" ? state.data.drivers : []) ?? "";
       toast.success(t("toast.driverAssigned", { driver: name, id: shipmentId }));
-      // Came from the board for this one shipment: go back to the board.
       if (onlyId) router.replace("/shipments/board");
     } catch (err) {
       toast.error(errorText(err, t));
@@ -96,7 +90,6 @@ function AssignDriver() {
   if (state.status === "error") return <>{header}<ErrorState message={errorText(state.error, t)} onRetry={reload} /></>;
 
   const { drivers } = state.data;
-  // One shipment opened from the board, or every shipment of the chosen warehouse.
   const shipments = onlyId
     ? state.data.shipments.filter((s) => s.id === onlyId)
     : state.data.shipments.filter((s) => inWarehouse(s.city)).sort((a, b) => slotKey(a.delivery_date, a.delivery_shift).localeCompare(slotKey(b.delivery_date, b.delivery_shift)));
@@ -116,7 +109,6 @@ function AssignDriver() {
     );
   }
 
-  // Shipments grouped by zone (in the order of ZONES); ones without a known zone come last.
   const groups = [...ZONES.map((z) => z.id), null]
     .map((zone) => ({ zone, list: shipments.filter((s) => (zone ? s.zone === zone : !ZONES.some((z) => z.id === s.zone))) }))
     .filter((g) => g.list.length > 0);
@@ -131,7 +123,6 @@ function AssignDriver() {
           {t("assign.onlyOne", { id: onlyId })} {showAll}
         </p>
       )}
-      {/* Separated by zone: one group per zone, so a driver can take one area at a time. */}
       {groups.map(({ zone, list }) => (
         <section key={zone ?? "none"} className="mb-6">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -144,7 +135,6 @@ function AssignDriver() {
               const slot = slotLabel(s.delivery_date, s.delivery_shift, t, locale);
               const zoneDrivers = drivers.filter((d) => s.zone && d.zone === s.zone);
               const warehouse = warehouseForCity(s.city);
-              // A shipment for another city is moved from Baghdad to its city's warehouse first (on the board).
               const notThere = !atOwnWarehouse(s);
               return (
                 <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4">
@@ -182,7 +172,6 @@ function AssignDriver() {
                       {t(s.redelivery_needed ? "redelivery.waiting" : s.extra_fees ? "redelivery.badge" : "assign.noDriver")}
                     </span>
                   </div>
-                  {/* The shipment's zone: Baghdad is split in two (set by staff); other cities are one zone. */}
                   {(zonesOf(s.city).length > 1 || !s.zone) && (
                     <label className="mt-3 flex items-center gap-2 text-sm">
                       <span className="shrink-0 text-slate-500">{t("zones.shipment")}</span>
@@ -196,7 +185,6 @@ function AssignDriver() {
                       </Select>
                     </label>
                   )}
-                  {/* No time yet: staff can set it for the customer (once it is in its city's warehouse). */}
                   {!s.redelivery_needed && !notThere && (slotFor === s.id ? (
                     <SlotForm
                       shipment={s}

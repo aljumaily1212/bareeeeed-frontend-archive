@@ -1,6 +1,3 @@
-// English texts. Every key here must also exist in ar.ts (TypeScript checks this).
-// Use {name} for values that are filled in, e.g. t("toast.packageCreated", { id: 5 }).
-
 export const en = {
   "app.name": "Bareeeeed",
   "app.subtitle": "Warehouse dashboard",
@@ -386,7 +383,6 @@ export const en = {
   "v.addressMin": "Write the full address (at least 5 characters).",
   "v.addressMax": "Too long (max 200 characters).",
 
-  // ---------- Customer area ----------
   "rules.title": "Rules & Regulations",
   "rules.subtitle": "The same terms apply on the website and in the app. Please read them before using the service.",
   "rules.contents": "Contents",
@@ -501,7 +497,6 @@ export const en = {
   "fail.refused": "refused",
   "fail.other": "other reason",
 
-  // ---------- Landing page ----------
   "landing.nav.customer": "Customer login",
   "landing.nav.account": "My account",
   "landing.nav.how": "How it works",

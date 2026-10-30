@@ -22,7 +22,6 @@ export function HowItWorks() {
         </Reveal>
 
         <div className="relative mt-14 grid gap-6 md:grid-cols-3">
-          {/* Dashed line that draws itself between the steps (desktop) */}
           <motion.div
             aria-hidden
             className="absolute top-12 right-[16%] left-[16%] hidden h-px origin-left border-t-2 border-dashed border-brand-200 md:block rtl:origin-right"

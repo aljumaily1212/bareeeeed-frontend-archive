@@ -6,7 +6,6 @@ import type { ShipmentStatus } from "@/lib/api/types";
 import { useT } from "@/lib/i18n";
 import { EASE, Reveal } from "./motion-helpers";
 
-// Same forward-only flow as the dashboard (business rule 5), from the customer's point of view.
 const STEPS: { status: ShipmentStatus; icon: LucideIcon }[] = [
   { status: "packing", icon: Box },
   { status: "shipped", icon: Plane },
@@ -28,7 +27,6 @@ export function Journey() {
         </Reveal>
 
         <div className="relative mt-16">
-          {/* Track + progress bar that fills step by step */}
           <div className="absolute top-7 right-[10%] left-[10%] h-1 rounded-full bg-white/10" aria-hidden />
           <motion.div
             aria-hidden

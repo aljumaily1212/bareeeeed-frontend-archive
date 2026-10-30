@@ -40,7 +40,6 @@ function CalculatorForm({ rates }: { rates: CityRate[] }) {
   const [city, setCity] = useState(rates[0].city);
   const [weight, setWeight] = useState(2);
 
-  // Each city has its own price per kg and delivery fee.
   const selected = rates.find((c) => c.city === city) ?? rates[0];
   const rate = selected.price_per_kg;
   const shipping = weight * rate;
@@ -48,7 +47,6 @@ function CalculatorForm({ rates }: { rates: CityRate[] }) {
 
   return (
     <div>
-      {/* Cities as buttons */}
       <p className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700">
         <MapPin className="h-4 w-4 text-brand-600" aria-hidden />
         {t("landing.calc.city")}
@@ -80,7 +78,6 @@ function CalculatorForm({ rates }: { rates: CityRate[] }) {
         })}
       </div>
 
-      {/* Weight slider */}
       <div className="mt-7">
         <div className="mb-2 flex items-center justify-between text-sm font-medium text-slate-700">
           <span className="flex items-center gap-2">
@@ -110,7 +107,6 @@ function CalculatorForm({ rates }: { rates: CityRate[] }) {
         />
       </div>
 
-      {/* Result */}
       <div className="mt-7 rounded-2xl bg-brand-600 p-5 text-white">
         <div className="space-y-1.5 text-sm text-white/80">
           <div className="flex justify-between gap-3">

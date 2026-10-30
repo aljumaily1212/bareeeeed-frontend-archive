@@ -6,19 +6,11 @@ import { Check, ChevronDown } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/**
- * A dropdown with the site's own list (rounded, shadow, ✓ on the chosen one, dark mode) instead of the
- * browser's grey one. It is used exactly like <select> with <option> children, also with react-hook-form's
- * register(): a hidden real <select> keeps the value and gets a real "change" event when something is picked.
- */
-
-// Radix can't use "" as an item value, but our "Choose…" options have value="".
 const EMPTY = "__empty__";
 const toRadix = (v: string) => (v === "" ? EMPTY : v);
 
 type Option = { value: string; label: ReactNode; disabled?: boolean };
 
-/** The <option> children as a list (conditional ones that are false are skipped). */
 function optionsOf(children: ReactNode): Option[] {
   return Children.toArray(children).flatMap((child) => {
     if (!isValidElement<{ value?: string | number; children?: ReactNode; disabled?: boolean }>(child) || child.type !== "option") return [];
@@ -36,7 +28,6 @@ export function Select({ invalid, className, children, value, onChange, disabled
   const { locale } = useT();
   const native = useRef<HTMLSelectElement | null>(null);
   const options = optionsOf(children);
-  // Without `value` (react-hook-form), the hidden <select> holds the value: read it after it is filled in.
   const [own, setOwn] = useState<string | null>(null);
   useEffect(() => {
     const el = native.current;
@@ -53,7 +44,6 @@ export function Select({ invalid, className, children, value, onChange, disabled
   const current = value !== undefined ? String(value) : (own ?? options[0]?.value ?? "");
   const chosen = options.find((o) => o.value === current);
 
-  /** Put the picked value in the real <select> and fire "change", so onChange / react-hook-form see it. */
   function pick(v: string) {
     const el = native.current;
     if (!el) return;
@@ -120,7 +110,6 @@ export function Select({ invalid, className, children, value, onChange, disabled
         </RadixSelect.Portal>
       </RadixSelect.Root>
 
-      {/* The real <select>: holds the value for forms and react-hook-form; hidden from the eye and from screen readers. */}
       <select
         ref={setRefs}
         {...rest}

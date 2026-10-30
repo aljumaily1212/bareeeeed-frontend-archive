@@ -49,7 +49,6 @@ export function DownloadApp() {
   );
 }
 
-/** A simple drawn phone showing the customer's packages, floating gently. */
 function PhoneMockup() {
   const { t } = useT();
   return (

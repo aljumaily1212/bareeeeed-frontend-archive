@@ -2,10 +2,6 @@ import type { CityRate, Shipment, ShipmentStatus, User } from "./api/types";
 import type { Locale, TFunction } from "./i18n";
 import { HUB_WAREHOUSE, WAREHOUSES, warehouseForCity, warehouseName } from "./warehouses";
 
-// Small helpers for showing API data. Shipments from the staff endpoints carry the customer's
-// name; if it's missing we fall back to the id. Drivers are looked up in the drivers list.
-
-/** What the driver collects: the price plus any re-delivery fees (the API's amount_due). */
 export function amountDue(s: Shipment) {
   return s.amount_due || s.price + (s.extra_fees ?? 0);
 }
@@ -19,16 +15,10 @@ export function driverName(driverId: number | null, drivers: User[]) {
   return drivers.find((d) => d.id === driverId)?.name ?? `#${driverId}`;
 }
 
-/** City name in the site's language (the API sends city_ar next to the English name). */
 export function cityName(rate: CityRate, locale: Locale) {
   return locale === "ar" && rate.city_ar ? rate.city_ar : rate.city;
 }
 
-/**
- * A shipment's status in words. "Arrived in Iraq" names the warehouse that holds it: Baghdad first,
- * then a city warehouse if staff moved it ("Arrived at Basra warehouse"). `short` is for small badges ("At Basra warehouse").
- * With the shipment's `city` (customer pages), a shipment still in Baghdad for another city is "On the way to Basra warehouse".
- */
 export function statusLabel(
   status: ShipmentStatus,
   warehouseId: string | null | undefined,

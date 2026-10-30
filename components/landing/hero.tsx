@@ -6,7 +6,6 @@ import { Camera, Check, Copy, Download, Plane, Calculator } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { EASE, scrollToSection } from "./motion-helpers";
 
-// Example address shown in the hero (not a real customer).
 const EXAMPLE_ADDRESS = ["Bareeeeed Warehouse", "4120 Commerce Blvd, Suite BRD-100001", "Wilmington, DE 19801, USA"];
 
 const container = {
@@ -17,8 +16,6 @@ const item = {
   hidden: { opacity: 0, y: 24 },
   show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
 };
-// The heading is the biggest thing on the first screen: it shows at once (no fade, which waits for the
-// JavaScript and makes the page look slow on phones) and only slides into place.
 const heading = {
   hidden: { y: 24 },
   show: { y: 0, transition: { duration: 0.7, ease: EASE } },
@@ -31,7 +28,6 @@ export function Hero() {
     <section className="relative overflow-hidden border-b border-slate-200 pt-28 pb-20 md:pt-36 md:pb-28">
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 md:px-8 lg:grid-cols-[1.1fr_1fr]">
-        {/* Text */}
         <motion.div variants={container} initial="hidden" animate="show">
           <motion.span
             variants={item}
@@ -80,7 +76,6 @@ export function Hero() {
           </motion.div>
         </motion.div>
 
-        {/* Visual */}
         <HeroVisual />
       </div>
     </section>
@@ -97,7 +92,6 @@ function HeroVisual() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // clipboard not allowed — ignore
     }
   }
 
@@ -108,7 +102,6 @@ function HeroVisual() {
       transition={{ duration: 0.9, delay: 0.3, ease: EASE }}
       className="tape-stripes relative mx-auto w-full max-w-lg rounded-[2rem] bg-brand-600 p-6 sm:p-10"
     >
-      {/* Address card */}
       <div className="relative rounded-3xl bg-white p-6 shadow-xl shadow-brand-900/20">
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-slate-500">{t("landing.hero.addressLabel")}</p>
@@ -134,7 +127,6 @@ function HeroVisual() {
         <Route />
       </div>
 
-      {/* Floating chips */}
       <motion.div
         className="absolute -top-6 -end-4 flex items-center gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-2 text-sm font-medium shadow-xl sm:-end-10"
         initial={{ opacity: 0, y: 10 }}
@@ -162,10 +154,8 @@ function HeroVisual() {
   );
 }
 
-// The plane follows this path in pixels, so the box around it has a fixed size (280 × 80).
 const FLIGHT_PATH = "M 20 58 Q 140 -6 260 58";
 
-/** Dashed flight path from the US to Iraq with a plane flying along it. Always drawn left → right like a map. */
 function Route() {
   return (
     <div dir="ltr" className="mt-6 flex justify-center rounded-2xl bg-slate-100 py-2">
