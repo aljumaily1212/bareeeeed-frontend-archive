@@ -18,23 +18,16 @@ export function DownloadApp() {
             <p className="mt-4 max-w-lg text-lg text-white/80">{t("landing.app.text")}</p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              {APK_URL ? (
-                <motion.a
-                  href={APK_URL}
-                  download
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.97 }}
-                  className="inline-flex items-center gap-3 rounded-2xl bg-white px-6 py-3.5 font-semibold text-brand-700 shadow-xl"
-                >
-                  <Download className="h-5 w-5" aria-hidden />
-                  {t("landing.app.download")}
-                </motion.a>
-              ) : (
-                <span className="inline-flex cursor-not-allowed items-center gap-3 rounded-2xl bg-white/20 px-6 py-3.5 font-semibold text-white/90">
-                  <Download className="h-5 w-5" aria-hidden />
-                  {t("landing.app.download")} · {t("landing.app.soon")}
-                </span>
-              )}
+              <motion.a
+                href={APK_URL}
+                download
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center gap-3 rounded-2xl bg-white px-6 py-3.5 font-semibold text-brand-700 shadow-xl"
+              >
+                <Download className="h-5 w-5" aria-hidden />
+                {t("landing.app.download")}
+              </motion.a>
               <span className="flex items-center gap-2 text-sm text-white/80">
                 <Smartphone className="h-4 w-4" aria-hidden />
                 {t("landing.app.apk")}
