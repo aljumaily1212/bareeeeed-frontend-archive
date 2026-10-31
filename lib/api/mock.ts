@@ -35,8 +35,8 @@ import type {
   WarehouseStats,
 } from "./types";
 
-export const MOCK_LOGIN = { phone: "07700000000", password: "staff123" };
-export const MOCK_CUSTOMER_LOGIN = { phone: "07701111111", password: "customer123" };
+export const MOCK_LOGIN = { phone: "07800000001", password: "password123" };
+export const MOCK_CUSTOMER_LOGIN = { phone: "07800000003", password: "password123" };
 
 type MockUser = ManagedUser & { password: string };
 
@@ -44,9 +44,9 @@ const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 
 const users: MockUser[] = [
   { id: 1, name: "Warehouse Staff", phone: MOCK_LOGIN.phone, role: "staff", password: MOCK_LOGIN.password, is_active: true, created_at: ago(40) },
-  { id: 2, name: "Ali Hassan", phone: "07701111111", role: "customer", password: "customer123", is_active: true, created_at: ago(30) },
+  { id: 2, name: "Ali Hassan", phone: MOCK_CUSTOMER_LOGIN.phone, role: "customer", password: MOCK_CUSTOMER_LOGIN.password, is_active: true, created_at: ago(30) },
   { id: 3, name: "Sara Kareem", phone: "07702222222", role: "customer", password: "customer123", is_active: true, created_at: ago(25) },
-  { id: 4, name: "Mustafa Driver", phone: "07703333333", role: "driver", password: "driver123", is_active: true, created_at: ago(20), zone: "baghdad_karkh" },
+  { id: 4, name: "Mustafa Driver", phone: "07800000002", role: "driver", password: "password123", is_active: true, created_at: ago(20), zone: "baghdad_karkh" },
   { id: 5, name: "Hussein Driver", phone: "07704444444", role: "driver", password: "driver123", is_active: true, created_at: ago(18), zone: "baghdad_rusafa" },
   { id: 8, name: "Ahmed Driver", phone: "07707777777", role: "driver", password: "driver123", is_active: true, created_at: ago(15), zone: "basra" },
   { id: 9, name: "Karim Driver", phone: "07709999990", role: "driver", password: "driver123", is_active: true, created_at: ago(14), zone: "najaf" },

@@ -28,7 +28,7 @@ Open http://localhost:3000.
 **Real API (default):** log in with a staff account from the backend team.
 
 **Mock mode** (when the API is down or a feature isn't ready yet): set `NEXT_PUBLIC_USE_MOCK=true`,
-restart `npm run dev`, and log in with phone `07700000000`, password `staff123` (staff) or `07701111111`, `customer123` (customer).
+restart `npm run dev`, and log in with phone `07800000001` (staff) or `07800000003` (customer), password `password123`.
 Mock data resets when you reload the page.
 
 Other commands: `npm run lint`, `npm run build`.
