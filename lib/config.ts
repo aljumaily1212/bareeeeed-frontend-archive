@@ -8,4 +8,4 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, 
 
 export { default as PRIVATE_PATHS } from "./private-paths.json";
 
-export const APK_URL = process.env.NEXT_PUBLIC_APK_URL ?? "";
+export const APK_URL = process.env.NEXT_PUBLIC_APK_URL || "/downloads/bareed.apk";

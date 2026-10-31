@@ -633,7 +633,6 @@ export const en = {
   "landing.app.title": "Your US address, in your pocket",
   "landing.app.text": "See your packages, check prices, request shipping and track it — all from the Bareeeeed app.",
   "landing.app.download": "Download for Android",
-  "landing.app.soon": "Coming soon",
   "landing.app.apk": "APK file · Android",
 } as const;
 

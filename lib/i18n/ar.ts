@@ -635,6 +635,5 @@ export const ar: Record<MessageKey, string> = {
   "landing.app.title": "عنوانك الأمريكي بجيبك",
   "landing.app.text": "شوف طرودك، واعرف الأسعار، واطلب الشحن وتابعه — كلشي من تطبيق بريييد.",
   "landing.app.download": "نزّله للأندرويد",
-  "landing.app.soon": "قريباً",
   "landing.app.apk": "ملف APK · أندرويد",
 };
